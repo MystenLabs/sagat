@@ -43,34 +43,38 @@ describe('migration upgrade path', () => {
 			journalEntry(c.baseline);
 			journalEntry(c.target);
 
-			await withScratchDb(`up${c.target}`, async (db) => {
-				await db.migrateTo(c.baseline);
-				expect(await appliedMigrationCount(db)).toBe(
-					c.baseline + 1,
-				);
-
-				await db.pool.query(c.seed);
-				const before = await Promise.all(
-					c.preserved.map((p) => db.rows(p.before)),
-				);
-				for (const [i, rows] of before.entries())
-					expect(
-						rows.length,
-						`seed has no rows for ${c.preserved[i].label}`,
-					).toBeGreaterThan(0);
-
-				await db.migrateTo(c.target);
-				expect(await appliedMigrationCount(db)).toBe(
-					c.target + 1,
-				);
-
-				for (const [i, p] of c.preserved.entries())
-					expect(await db.rows(p.after), p.label).toEqual(
-						before[i],
+			await withScratchDb(
+				`up${c.target}`,
+				async (db) => {
+					await db.migrateTo(c.baseline);
+					expect(await appliedMigrationCount(db)).toBe(
+						c.baseline + 1,
 					);
 
-				await c.verify(db);
-			});
+					await db.pool.query(c.seed);
+					const before = await Promise.all(
+						c.preserved.map((p) => db.rows(p.before)),
+					);
+					for (const [i, rows] of before.entries())
+						expect(
+							rows.length,
+							`seed has no rows for ${c.preserved[i].label}`,
+						).toBeGreaterThan(0);
+
+					await db.migrateTo(c.target);
+					expect(await appliedMigrationCount(db)).toBe(
+						c.target + 1,
+					);
+
+					for (const [i, p] of c.preserved.entries())
+						expect(await db.rows(p.after), p.label).toEqual(
+							before[i],
+						);
+
+					await c.verify(db);
+				},
+				{ timeZone: c.timeZone },
+			);
 		});
 	}
 });

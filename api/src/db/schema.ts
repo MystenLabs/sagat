@@ -78,7 +78,7 @@ const accounts = pgTable('accounts', {
 	name: varchar('name', {
 		length: MAX_ACCOUNT_NAME_LENGTH,
 	}),
-	createdAt: timestamp('created_at')
+	createdAt: timestamp('created_at', { withTimezone: true })
 		.notNull()
 		.default(sql`NOW()`),
 });
@@ -180,7 +180,9 @@ const proposals = pgTable(
 		// the network of the proposal
 		network: text('network').notNull(),
 		// The creation time of the proposal.
-		createdAt: timestamp('created_at')
+		createdAt: timestamp('created_at', {
+			withTimezone: true,
+		})
 			.notNull()
 			.default(sql`NOW()`),
 		// The address of the signer set used at execution.
@@ -227,7 +229,7 @@ const accountProposers = pgTable(
 			.references(() => accounts.address),
 		address: text('address').notNull(),
 		addedBy: text('added_by').notNull(),
-		addedAt: timestamp('added_at')
+		addedAt: timestamp('added_at', { withTimezone: true })
 			.notNull()
 			.default(sql`NOW()`),
 	},
@@ -323,7 +325,9 @@ const accountSignerSets = pgTable(
 			.notNull()
 			.default(AccountSignerSetStatus.DRAFT),
 		draftedBy: text('drafted_by').notNull(),
-		createdAt: timestamp('created_at')
+		createdAt: timestamp('created_at', {
+			withTimezone: true,
+		})
 			.notNull()
 			.default(sql`NOW()`),
 	},
@@ -371,7 +375,9 @@ const accountKeys = pgTable(
 			length: MAX_KEY_LABEL_LENGTH,
 		}),
 		updatedBy: text('updated_by').notNull(),
-		updatedAt: timestamp('updated_at')
+		updatedAt: timestamp('updated_at', {
+			withTimezone: true,
+		})
 			.notNull()
 			.default(sql`NOW()`),
 	},
