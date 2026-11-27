@@ -309,8 +309,8 @@ export function isProposalExpired(
  * Which of the proposals page's pending tabs a pending proposal belongs
  * on: Expired once its transaction can't execute, whatever its
  * signatures; else Ready at the threshold, unless a signer change is
- * `held` for its new signers; else Awaiting others when `publicKey`
- * signed it, To sign when not.
+ * `held` for those of its new signers who haven't signed; else To sign
+ * when `publicKey` can still sign it, Awaiting others when not.
  */
 export function pendingFilter(
 	proposal: Pick<
@@ -323,11 +323,11 @@ export function pendingFilter(
 	{
 		publicKey,
 		epochInfo,
-		held = false,
+		held = null,
 	}: {
 		publicKey: string | undefined;
 		epochInfo: EpochInfo | undefined;
-		held?: boolean;
+		held?: readonly string[] | null;
 	},
 ): 'expired' | 'ready' | 'waiting' | 'pending' {
 	if (isProposalExpired(proposal, epochInfo))
@@ -339,7 +339,8 @@ export function pendingFilter(
 		return 'ready';
 	return proposal.signatures.some(
 		(sig) => sig.publicKey === publicKey,
-	)
+	) ||
+		(held && !held.some((key) => key === publicKey))
 		? 'waiting'
 		: 'pending';
 }

@@ -136,13 +136,14 @@ export function useProposalsQueries({
 				epochInfo,
 				// The hold only matters once the threshold is reached.
 				held:
-					proposalStatusKey(proposal) === 'ready' &&
-					changeHold(
-						proposal,
-						'ready',
-						aliases,
-						new Map(),
-					) !== null,
+					proposalStatusKey(proposal) === 'ready'
+						? (changeHold(
+								proposal,
+								'ready',
+								aliases,
+								new Map(),
+							)?.notSigned ?? null)
+						: null,
 			}),
 		[epochInfo, publicKey, aliases],
 	);

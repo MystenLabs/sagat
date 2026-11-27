@@ -296,7 +296,7 @@ describe('pendingFilter', () => {
 		).toBe(false);
 	});
 
-	it('files a held signer change at the threshold by whether the viewer signed, not as ready', async () => {
+	it('files a held signer change at the threshold by whether the viewer can still sign it, not as ready', async () => {
 		const atThreshold = {
 			status: 'PENDING' as const,
 			transactionBytes: await transfer({ Epoch: 10 }),
@@ -309,16 +309,18 @@ describe('pendingFilter', () => {
 		};
 		const filed = (
 			publicKey: string | undefined,
-			held: boolean,
+			held: string[] | null,
 		) =>
 			pendingFilter(atThreshold, {
 				publicKey,
 				epochInfo,
 				held,
 			});
-		expect(filed('signer', true)).toBe('waiting');
-		expect(filed(undefined, true)).toBe('pending');
-		expect(filed('signer', false)).toBe('ready');
+		expect(filed('signer', ['new'])).toBe('waiting');
+		expect(filed('new', ['new'])).toBe('pending');
+		// A member the held change doesn't wait for has nothing to sign.
+		expect(filed('other', ['new'])).toBe('waiting');
+		expect(filed('signer', null)).toBe('ready');
 	});
 });
 
