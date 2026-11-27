@@ -90,7 +90,25 @@ export function ChangeSignersPage() {
 	const { data: details, isError } = useGetMultisig(
 		multisig?.address,
 	);
-	const cards = useSignerSetCards(multisig);
+	const live = useSignerSetCards(multisig);
+	// A node read that fails once the editor is open keeps the cards it opened with: Review reads the node again and offers a retry.
+	const pod = `${network}:${address}`;
+	const unidentified =
+		multisig?.acting?.state === 'ok'
+			? multisig.acting.unidentified
+			: [];
+	const [opened, setOpened] = useState({
+		pod,
+		cards: live,
+		unidentified,
+	});
+	if (live && (live !== opened.cards || pod !== opened.pod))
+		setOpened({ pod, cards: live, unidentified });
+	const kept =
+		!live &&
+		multisig?.acting?.state === 'unchecked' &&
+		opened.pod === pod;
+	const cards = kept ? opened.cards : live;
 	const {
 		proposals: aliasProposals,
 		failed: aliasListFailed,
@@ -144,9 +162,7 @@ export function ChangeSignersPage() {
 			}))}
 			signerSets={[
 				...cards.map((card) => card.address),
-				...(multisig.acting?.state === 'ok'
-					? multisig.acting.unidentified
-					: []),
+				...(kept ? opened.unidentified : unidentified),
 			]}
 			membersPath={members}
 		/>
