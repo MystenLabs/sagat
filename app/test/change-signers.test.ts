@@ -76,14 +76,14 @@ const check = (
 	current: CurrentSet,
 	rows: ChangeRow[],
 	threshold = current.threshold,
-	signerSets = [current.address],
+	aliases = [current.address],
 ) =>
 	checkChange({
 		current,
 		rows,
 		threshold,
 		lookups: {},
-		signerSets,
+		aliases,
 	});
 
 const rowsOf = (current: CurrentSet & { viewer: string }) =>
@@ -167,10 +167,8 @@ describe('what blocks Review', () => {
 			[1, 1, 1],
 			3,
 		).address!;
-		const signerSets = [current.address, other];
-		expect(
-			check(current, rows, 3, signerSets),
-		).toMatchObject({
+		const aliases = [current.address, other];
+		expect(check(current, rows, 3, aliases)).toMatchObject({
 			canReview: false,
 			error: COPY.alreadySignerSet,
 		});
@@ -178,7 +176,7 @@ describe('what blocks Review', () => {
 			i === 2 ? { ...row, weight: 2 } : row,
 		);
 		expect(
-			check(current, heavier, 3, signerSets),
+			check(current, heavier, 3, aliases),
 		).toMatchObject({ canReview: true, error: null });
 	});
 

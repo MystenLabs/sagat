@@ -160,7 +160,7 @@ export function ChangeSignersPage() {
 						weight,
 					})),
 			}))}
-			signerSets={[
+			aliases={[
 				...cards.map((card) => card.address),
 				...(kept ? opened.unidentified : unidentified),
 			]}
@@ -179,7 +179,7 @@ function ChangeSignersWizard({
 	multisig,
 	current,
 	known,
-	signerSets,
+	aliases,
 	membersPath,
 }: {
 	multisig: MultisigWithMembersForPublicKey;
@@ -187,7 +187,7 @@ function ChangeSignersWizard({
 	/** The acting sets' compositions, checked by the app. */
 	known: Composition[];
 	/** The pod's aliases on the network: the acting sets' addresses and those no shown set rebuilds. */
-	signerSets: string[];
+	aliases: string[];
 	membersPath: string;
 }) {
 	const navigate = useNavigate();
@@ -246,9 +246,9 @@ function ChangeSignersWizard({
 				rows,
 				threshold,
 				lookups: failedLookups,
-				signerSets,
+				aliases,
 			}),
-		[current, rows, threshold, failedLookups, signerSets],
+		[current, rows, threshold, failedLookups, aliases],
 	);
 	const list = useMemo(
 		() => rowDifferences(current, rows, threshold),

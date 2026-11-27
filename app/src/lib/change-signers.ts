@@ -156,14 +156,14 @@ export function checkChange({
 	rows,
 	threshold,
 	lookups,
-	signerSets,
+	aliases,
 }: {
 	current: CurrentSet;
 	rows: ChangeRow[];
 	threshold: number;
 	lookups: Record<string, FailedLookup>;
 	/** The addresses of the pod's signer sets on the network. */
-	signerSets: readonly string[];
+	aliases: readonly string[];
 }): ChangeCheck {
 	const kept = rows.filter((row) => !row.removed);
 	const signers = checkSigners({
@@ -196,8 +196,8 @@ export function checkChange({
 				)
 			: address &&
 				  !sameAddress(address, current.address) &&
-				  signerSets.some((set) =>
-						sameAddress(set, address),
+				  aliases.some((alias) =>
+						sameAddress(alias, address),
 				  )
 				? COPY.alreadySignerSet
 				: null;
