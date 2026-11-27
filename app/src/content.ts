@@ -1180,7 +1180,10 @@ export const content = {
 					`${names} ${count === 1 ? 'hasn’t' : 'haven’t'} signed yet. It can be executed here once the new signers reach their threshold.`,
 				/** In place of `body` when the pod’s alias set read now doesn’t check the change. */
 				moved:
-					'This pod’s signer sets changed after this was proposed. Cancel it and propose the change again.',
+					'This pod’s signer sets changed after this was proposed.',
+				/** After `moved`, for a viewer offered Cancel. */
+				movedCancel:
+					'Cancel it and propose the change again.',
 				/** Under the Sign button, for a signer the change removes. */
 				removed:
 					'You’re being removed in this change, so you can’t cancel it. You can still sign it.',

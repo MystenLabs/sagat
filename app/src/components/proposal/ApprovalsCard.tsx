@@ -669,7 +669,12 @@ export function ApprovalsCard({
 					<div className="font-medium">
 						{COPY.signerChange.title}
 					</div>
-					<div>{hold.line}</div>
+					<div>
+						{hold.line}
+						{hold.moved && canCancel && (
+							<> {COPY.signerChange.movedCancel}</>
+						)}
+					</div>
 				</Alert>
 			)}
 			{actions && (

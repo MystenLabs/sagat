@@ -516,7 +516,7 @@ describe('changeHold', () => {
 		});
 	});
 
-	it('holds from the bytes’ own note, saying to propose it again, when the alias set read doesn’t check the change', async () => {
+	it('holds from the bytes’ own note, saying the pod’s signer sets changed, when the alias set read doesn’t check the change', async () => {
 		const newKey = signer('New', 2);
 		const transactionBytes = await changeTo(
 			setOf(3, [maya, daniel, newKey]),
