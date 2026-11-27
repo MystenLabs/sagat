@@ -108,10 +108,11 @@ export function ProposalRow({
 	const status = expired
 		? 'expired'
 		: proposalStatusKey(proposal);
-	const shown = shownStatus(
-		status,
-		changeHold(proposal, status, aliases, labels),
+	const hold = useMemo(
+		() => changeHold(proposal, status, aliases, labels),
+		[proposal, status, aliases, labels],
 	);
+	const shown = shownStatus(status, hold);
 	const pending = proposal.status === 'PENDING';
 	const signed =
 		pending &&

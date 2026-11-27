@@ -45,7 +45,10 @@ import { useProposalProposerCheck } from '@/hooks/useProposerProofs';
 import { useSignProposal } from '@/hooks/useSignProposal';
 import { useUserMultisigs } from '@/hooks/useUserMultisigs';
 import { type AliasRead } from '@/lib/alias-set';
-import { removedBy } from '@/lib/change-signers';
+import {
+	removedBy,
+	signerChangeIn,
+} from '@/lib/change-signers';
 import {
 	networkLabel,
 	type SuiNetwork,
@@ -53,6 +56,7 @@ import {
 import {
 	checkProposalIntegrity,
 	checkSignerOnNetwork,
+	signerSetRemoved,
 	type ShownPod,
 } from '@/lib/proposal-integrity';
 import {
@@ -80,7 +84,6 @@ import {
 	type ProposalStatusKey,
 } from '@/lib/proposalUtils';
 import { signRefusedLine } from '@/lib/signers-refused';
-import { sameAddress } from '@/lib/sui-utils';
 import {
 	namedChain,
 	readTransactionBytes,
@@ -283,14 +286,15 @@ export function ApprovalsCard({
 	const unchecked =
 		!refusing && onNetwork === 'unchecked' && awaitingSign;
 	const checkingSigners = onNetwork === 'checking';
-	// A signer the change removes can't cancel it while the set it replaces still acts.
-	const removed = removedBy(change, viewerPublicKey);
+	// A signer the change removes can't cancel it while the set it replaces acts; the note decides until the alias read checks it, as in the API.
+	const noted =
+		change ??
+		signerChangeIn(proposal.transactionBytes, null);
+	const removed = removedBy(noted, viewerPublicKey);
 	const oldSetGone =
-		!!change &&
-		aliases?.kind === 'read' &&
-		!aliases.aliases.some((alias) =>
-			sameAddress(alias, change.oldSet.address),
-		);
+		!!noted &&
+		!!aliases &&
+		signerSetRemoved(noted.oldSet.address, aliases);
 	// Cancelling signs a message for the API session.
 	const canCancel =
 		cancelAllowed &&
@@ -534,7 +538,7 @@ export function ApprovalsCard({
 							{signLabel()}
 						</Button>
 					</ButtonRow>
-					{removed && (
+					{removed && !oldSetGone && (
 						<p
 							className="text-13 text-muted-foreground"
 							data-testid="signer-change-removed"

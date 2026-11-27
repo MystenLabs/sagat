@@ -568,7 +568,6 @@ export const shownStatus = (
 
 type ListedProposal = Pick<
 	CountedProposal,
-	| 'signatures'
 	| 'transactionBytes'
 	| 'signerChange'
 	| 'accountAddress'

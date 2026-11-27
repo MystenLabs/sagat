@@ -139,7 +139,7 @@ export function useProposalsQueries({
 					proposalStatusKey(proposal) === 'ready' &&
 					changeHold(
 						proposal,
-						proposalStatusKey(proposal),
+						'ready',
 						aliases,
 						new Map(),
 					) !== null,

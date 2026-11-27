@@ -574,6 +574,18 @@ describe('shownStatus', () => {
 		expect(
 			shown([maya, daniel], proposal().transactionBytes),
 		).toBe('ready');
+		// A held change still pending reads pending.
+		const pending = changeHold(
+			{
+				...proposal({ signedBy: [maya] }),
+				transactionBytes,
+			},
+			'pending',
+			{ kind: 'failed' },
+			labels,
+		);
+		expect(pending).not.toBeNull();
+		expect(shownStatus('pending', pending)).toBe('pending');
 	});
 });
 
