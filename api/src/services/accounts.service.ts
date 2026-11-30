@@ -24,6 +24,7 @@ import {
 	aliasObjectExists,
 	refreshStaleAliases,
 	requireFreshAliases,
+	waitForAliasReads,
 } from './aliases.service';
 import { validateIsoExpiry } from './auth.service';
 import { answerInvitation } from './invitations.service';
@@ -271,8 +272,6 @@ export const listAccountInvitations = async ({
 	);
 };
 
-const OTHER_NETWORKS_WAIT_MS = 2_000;
-
 // One read per network and address while it is in flight.
 const otherNetworkReads = new Map<
 	string,
@@ -318,18 +317,13 @@ export const getAccount = async ({
 	});
 
 	// Only to compare with; a failed or slow read there is ignored.
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	await Promise.race([
+	await waitForAliasReads(
 		Promise.all(
 			networks
 				.filter((other) => other !== network)
 				.map((other) => readOtherNetwork(address, other)),
 		),
-		new Promise((resolve) => {
-			timer = setTimeout(resolve, OTHER_NETWORKS_WAIT_MS);
-		}),
-	]);
-	clearTimeout(timer);
+	);
 	const [signerChangesEnabled, differentOn, changes] =
 		await Promise.all([
 			state.outcome === 'failed'

@@ -527,6 +527,25 @@ export const aliasObjectExists = async (
 		accountAddress,
 	)?.exists ?? false;
 
+const ALIAS_READ_WAIT_MS = 2_000;
+
+// For readers that answer from the mirror: a read still out after the wait finishes on its own.
+export const waitForAliasReads = async (
+	reads: Promise<unknown>,
+) => {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		await Promise.race([
+			reads,
+			new Promise((resolve) => {
+				timer = setTimeout(resolve, ALIAS_READ_WAIT_MS);
+			}),
+		]);
+	} finally {
+		clearTimeout(timer);
+	}
+};
+
 // For writers: throws when the account needed a refresh and it failed.
 export const requireFreshAliases = async (
 	accountAddress: string,

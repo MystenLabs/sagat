@@ -16,7 +16,11 @@ import { eq } from 'drizzle-orm';
 import { db } from '../src/db';
 import { SchemaAccountAliasState } from '../src/db/schema';
 import { ServedByV1OnlyError } from '../src/errors';
-import { refuseChangedAccount } from '../src/services/changed-accounts.service';
+import { createAliasSetLoaders } from '../src/loaders/alias-set.loader';
+import {
+	listChangedAccounts,
+	refuseChangedAccount,
+} from '../src/services/changed-accounts.service';
 import {
 	ApiTestFramework,
 	buildTransfer,
@@ -29,6 +33,7 @@ import {
 	SERVED_BY_V1,
 	setAliases,
 } from './setup/acting-sets';
+import { serving } from './setup/alias-reader';
 import {
 	expectSuccess,
 	multisigSigner,
@@ -67,6 +72,30 @@ describe('changed accounts', () => {
 		await refuseChangedAccount(account, 'write', {
 			networks: ['localnet'],
 		});
+	});
+
+	test('a listing answers from the mirror when one network’s read does not come back', async () => {
+		const { multisig } =
+			await framework.createVerifiedMultisig(2, 1);
+		const account = multisig.address;
+		await setAliases(account, 'testnet', [
+			account,
+			newUser().address,
+		]);
+		await ageAliasState(account, 'testnet');
+		const hanging = serving(() => new Promise(() => {}));
+		const chain = createAliasSetLoaders();
+
+		expect(
+			await listChangedAccounts([account], {
+				networks: ['localnet', 'testnet'],
+				loaders: (network) =>
+					network === 'testnet'
+						? hanging.loaders(network)
+						: chain(network),
+			}),
+		).toEqual(new Set([account]));
+		expect(hanging.calls()).toBe(1);
 	});
 
 	test('refuses an account whose stale alias state refreshes to a changed alias set, but not one that only enabled signer changes', async () => {

@@ -14,6 +14,7 @@ import { isAccount } from './accounts.service';
 import {
 	refreshStaleAliases,
 	requireFreshAliases,
+	waitForAliasReads,
 } from './aliases.service';
 import { changedAccounts } from './signers.service';
 
@@ -22,7 +23,7 @@ type ChangedAccountOptions = {
 	loaders?: AliasSetLoaders;
 };
 
-// A failed read keeps the mirror as it is.
+// A failed read, or one still out after the wait, keeps the mirror as it is.
 export const listChangedAccounts = async (
 	accountAddresses: string[],
 	{
@@ -32,9 +33,11 @@ export const listChangedAccounts = async (
 ): Promise<Set<string>> => {
 	const accounts = [...new Set(accountAddresses)];
 	if (accounts.length === 0) return new Set();
-	await Promise.all(
-		networks.map((network) =>
-			refreshStaleAliases(accounts, network, loaders),
+	await waitForAliasReads(
+		Promise.all(
+			networks.map((network) =>
+				refreshStaleAliases(accounts, network, loaders),
+			),
 		),
 	);
 	return changedAccounts(accounts, networks);
