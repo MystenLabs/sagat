@@ -234,16 +234,19 @@ const acceptKeysThatSigned = async (
 			),
 		);
 	for (const change of changes) {
-		const read = signerChangeIn(
+		const signerChange = signerChangeIn(
 			change.transactionBytes,
 		)?.change;
-		if (!read || !added.includes(read.newSet.address))
+		if (
+			!signerChange ||
+			!added.includes(signerChange.newSet.address)
+		)
 			continue;
 		const replaced = new Set(
-			read.oldSet.members.map((m) => m.publicKey),
+			signerChange.oldSet.members.map((m) => m.publicKey),
 		);
 		const newKeys = new Set(
-			read.newSet.members
+			signerChange.newSet.members
 				.map((m) => m.publicKey)
 				.filter((key) => !replaced.has(key)),
 		);

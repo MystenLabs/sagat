@@ -296,7 +296,7 @@ describe('POST /v1/proposals with a signer change', () => {
 					session,
 					k1,
 					A,
-					await removal(cast, A, [A, k1.address]),
+					await removal(cast, A, [A]),
 				),
 			),
 		).toEqual({
