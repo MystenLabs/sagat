@@ -296,7 +296,7 @@
 					"labels": {
 						"type": "array",
 						"items": { "type": ["string", "null"] },
-						"description": "For a signer change that adds a signer set: what the account calls each of its keys, in the order of the composition note. Only keys new to the account are labelled."
+						"description": "For a signer change: what the account calls each key of the set it adds, in the order of the composition note. Only keys new to the account are labelled."
 					}
 				},
 				"required": [

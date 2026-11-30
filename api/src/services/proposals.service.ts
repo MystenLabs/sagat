@@ -134,7 +134,7 @@ export type ProposalProgress = {
 	signers: AccountSigners;
 	// One per acting set, in the order of `signers.actingSets`; for a signer change, only the old set: while pending, only while it acts.
 	sets: SignerSetProgress[];
-	// True when any one set reached its own threshold; for a pending signer change, only once a new set's signers also met theirs.
+	// True when any one set reached its own threshold; for a pending signer change, only once the new set's signers also met theirs.
 	hasReachedThreshold: boolean;
 	signerChange: ReturnType<typeof signerChangeIn>;
 };
@@ -572,7 +572,7 @@ export type CreateProposalInput = {
 	// Unvalidated until `normalizeText`.
 	description?: unknown;
 	network: string;
-	// For a signer change that adds a set, aligned with its members. Unvalidated until `normalizeKeyLabels`.
+	// For a signer change, aligned with the added set's members. Unvalidated until `normalizeKeyLabels`.
 	labels?: unknown;
 };
 

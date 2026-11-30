@@ -709,8 +709,7 @@ describe('POST /v1/proposals with a signer change', () => {
 			),
 		).toEqual({
 			status: 400,
-			message:
-				'labels are taken only for a signer change that adds a signer set.',
+			message: 'labels are taken only for a signer change.',
 		});
 	});
 });

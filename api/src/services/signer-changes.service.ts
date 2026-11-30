@@ -100,7 +100,7 @@ export const signerChangeLabels = (
 	if (labels === undefined || labels === null) return [];
 	if (!note)
 		throw new ValidationError(
-			'labels are taken only for a signer change that adds a signer set.',
+			'labels are taken only for a signer change.',
 		);
 	return normalizeKeyLabels(
 		labels,

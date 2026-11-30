@@ -454,7 +454,7 @@ export const CreateProposalRequestSchema = z
 		description: z.string().optional(),
 		labels: z.array(z.string().nullable()).optional().meta({
 			description:
-				'For a signer change that adds a signer set: what the account calls each of its keys, in the order of the composition note. Only keys new to the account are labelled.',
+				'For a signer change: what the account calls each key of the set it adds, in the order of the composition note. Only keys new to the account are labelled.',
 		}),
 	})
 	.meta({ id: 'CreateProposalRequest' });
