@@ -395,6 +395,29 @@ describe('composition note', () => {
 		);
 	});
 
+	test('refuses a note that does not hold the composition of the removed or the added set', () => {
+		const calls: ['add' | 'remove', string][] = [
+			['add', addressOf(S2)],
+			['remove', A],
+		];
+		for (const known of [[S2], [S1]])
+			expectReason(
+				() =>
+					readCompositionNote(
+						handWritten(
+							calls,
+							compositionNote({
+								account: A,
+								before: [A],
+								after: [addressOf(S2)],
+								known,
+							}),
+						).getData(),
+					),
+				'composition',
+			);
+	});
+
 	test('refuses another command next to the alias calls', () => {
 		const tx = change();
 		const [coin] = tx.splitCoins(tx.gas, [1]);
