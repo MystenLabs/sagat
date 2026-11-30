@@ -67,6 +67,7 @@ import {
 	foldedSignerSetsLine,
 	gasEstimate,
 	hasSigned,
+	heldAfterSigning,
 	newSignerSet,
 	withReason,
 	wouldReachThreshold,
@@ -178,6 +179,16 @@ export function ApprovalsCard({
 
 	const signed = hasSigned(proposal, viewerPublicKey);
 	const held = hold !== null;
+	const heldAfterYours = useMemo(
+		() =>
+			heldAfterSigning(
+				proposal,
+				status,
+				aliases,
+				viewerPublicKey,
+			),
+		[proposal, status, aliases, viewerPublicKey],
+	);
 	const reaches = wouldReachThreshold(
 		proposal,
 		viewerPublicKey,
@@ -367,6 +378,7 @@ export function ApprovalsCard({
 		executing: isExecuting,
 		gas,
 		held,
+		heldAfterYours,
 	});
 
 	const onSign = () => {
@@ -667,7 +679,9 @@ export function ApprovalsCard({
 					data-testid="signer-change-warning"
 				>
 					<div className="font-medium">
-						{COPY.signerChange.title}
+						{hold.addsKey
+							? COPY.signerChange.title
+							: COPY.signerChange.signaturesTitle}
 					</div>
 					<div>
 						{hold.line}

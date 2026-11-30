@@ -257,7 +257,7 @@ export function ReviewStep({
 	);
 }
 
-/** The differences as a bordered list, with the Sui addresses an add, remove or replace names under it, and `summary` as the last line; a line naming `you` (a key) is marked. */
+/** The differences as a bordered list, with the Sui addresses an add, remove or replace names under it, and `summary` as the last line; a line naming `you` (a key) is marked, a replace on its Was or New address. */
 export function ChangeList({
 	list,
 	summary,
@@ -271,6 +271,7 @@ export function ChangeList({
 		<ul className="rounded-lg border">
 			{list.map((item) => {
 				const Icon = ICONS[item.kind];
+				const replace = !!item.newAddress;
 				return (
 					<li
 						key={item.text}
@@ -283,8 +284,8 @@ export function ChangeList({
 							<span>
 								{item.text}
 								{you &&
-									(item.publicKey === you ||
-										item.newKey === you) && (
+									!replace &&
+									item.publicKey === you && (
 										<>
 											{' '}
 											<span className="text-muted-foreground">
@@ -295,10 +296,13 @@ export function ChangeList({
 							</span>
 							{item.address && (
 								<ChangeAddress
-									label={
-										item.newAddress ? COPY.row.was : null
-									}
+									label={replace ? COPY.row.was : null}
 									address={item.address}
+									you={
+										replace &&
+										!!you &&
+										item.publicKey === you
+									}
 								/>
 							)}
 							{item.newAddress && (
@@ -306,6 +310,7 @@ export function ChangeList({
 									label={COPY.chips.new}
 									name={newKeyName(item)}
 									address={item.newAddress}
+									you={!!you && item.newKey === you}
 								/>
 							)}
 						</span>
@@ -326,35 +331,45 @@ export function ChangeList({
 	);
 }
 
-/** A change line's whole Sui address with its copy button, after `label` and the key's `name` when there are. */
+/** A change line's whole Sui address with its copy button, after `label`, the key's `name` and "(you)" when there are. */
 function ChangeAddress({
 	label,
 	name,
 	address,
+	you = false,
 }: {
 	label: string | null;
 	name?: string | null;
 	address: string;
+	you?: boolean;
 }) {
 	return (
 		<span
-			className="flex min-w-0 items-center gap-1 text-12 text-muted-foreground"
+			className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-12 text-muted-foreground"
 			data-testid="change-address"
 		>
 			{label && <span className="shrink-0">{label}</span>}
 			{name && (
-				<span className="min-w-0 truncate text-foreground">
+				<span className="max-w-full shrink-0 truncate text-foreground">
 					{name}
 				</span>
 			)}
-			<span className="min-w-0 font-mono break-all">
-				{address}
+			{you && (
+				<span className="shrink-0">
+					{content.signers.markers.you.parens}
+				</span>
+			)}
+			{/* Without room on the name's line, the address takes the next one whole. */}
+			<span className="flex max-w-full shrink-0 items-center gap-1">
+				<span className="min-w-0 font-mono break-all">
+					{address}
+				</span>
+				<CopyButton
+					value={address}
+					size="inline"
+					successMessage={content.toasts.addressCopied}
+				/>
 			</span>
-			<CopyButton
-				value={address}
-				size="inline"
-				successMessage={content.toasts.addressCopied}
-			/>
 		</span>
 	);
 }

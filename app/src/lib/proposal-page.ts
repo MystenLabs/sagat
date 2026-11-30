@@ -7,6 +7,7 @@
 import {
 	proofWeight,
 	signerChangeProof,
+	signersWhoStay,
 	type SignerChange,
 } from '@mysten/sagat';
 import { formatAddress } from '@mysten/sui/utils';
@@ -501,11 +502,12 @@ export function approvalsStatus(
 	return null;
 }
 
-/** What holds an open signer change's Execute: the line to show and the new set's keys that haven't signed; `moved` when the alias read doesn't check the bytes. */
+/** What holds an open signer change's Execute: the line to show and the new set's keys that haven't signed; `moved` when the alias read doesn't check the bytes; `addsKey` when the new set holds a key the old one doesn't. */
 export interface ChangeHold {
 	line: string;
 	notSigned: string[];
 	moved: boolean;
+	addsKey: boolean;
 }
 
 /**
@@ -514,10 +516,9 @@ export interface ChangeHold {
  * checked against the alias read, the bytes' own note decides.
  */
 export function changeHold(
-	proposal: Pick<
-		PageProposal,
-		'signatures' | 'transactionBytes'
-	>,
+	proposal: Pick<PageProposal, 'transactionBytes'> & {
+		signatures: readonly { publicKey: string }[];
+	},
 	status: ProposalStatusKey,
 	aliases: AliasRead | undefined,
 	labels: Labels,
@@ -545,26 +546,59 @@ export function changeHold(
 	const names = proof.notSigned.map((key) =>
 		keyName(key, labels),
 	);
+	const addsKey =
+		signersWhoStay(change.oldSet, change.newSet).length <
+		change.newSet.members.length;
+	const body = addsKey
+		? SIGNER_CHANGE.body
+		: SIGNER_CHANGE.signaturesBody;
 	return {
 		line: moved
 			? SIGNER_CHANGE.moved
-			: SIGNER_CHANGE.body(
-					joinList(names, 'and'),
-					names.length,
-				),
+			: body(joinList(names, 'and'), names.length),
 		notSigned: proof.notSigned,
 		moved,
+		addsKey,
 	};
 }
 
-/** What a proposal's status chip says: `waiting` instead of `ready` while a signer change's Execute is held. */
-export type ShownStatus = ProposalStatusKey | 'waiting';
+/** Whether a signer change would still be held with `publicKey`'s signature added. */
+export function heldAfterSigning(
+	proposal: Pick<
+		PageProposal,
+		'signatures' | 'transactionBytes'
+	>,
+	status: ProposalStatusKey,
+	aliases: AliasRead | undefined,
+	publicKey: string | null | undefined,
+) {
+	return (
+		!!publicKey &&
+		changeHold(
+			{
+				transactionBytes: proposal.transactionBytes,
+				signatures: [...proposal.signatures, { publicKey }],
+			},
+			status,
+			aliases,
+			new Map(),
+		) !== null
+	);
+}
+
+/** What a proposal's status chip says: `waiting`, or `waitingForSignatures` for a change that adds no key, instead of `ready` while a signer change's Execute is held. */
+export type ShownStatus =
+	ProposalStatusKey | 'waiting' | 'waitingForSignatures';
 
 export const shownStatus = (
 	status: ProposalStatusKey,
 	hold: ChangeHold | null,
 ): ShownStatus =>
-	status === 'ready' && hold ? 'waiting' : status;
+	status === 'ready' && hold
+		? hold.addsKey
+			? 'waiting'
+			: 'waitingForSignatures'
+		: status;
 
 type ListedProposal = Pick<
 	CountedProposal,
@@ -650,8 +684,10 @@ export interface ApprovalsNoteInput {
 	executing: boolean;
 	/** The dry run's gas cost, from `gasEstimate`. */
 	gas: string | null;
-	/** Execute is held until a signer change's new signers confirm it. */
+	/** A signer change's Execute is held, from `changeHold`, pending or ready. */
 	held?: boolean;
+	/** A signer change would still be held with the viewer's signature added, from `heldAfterSigning`. */
+	heldAfterYours?: boolean;
 }
 
 /** The note under the Approvals card's actions. */
@@ -666,6 +702,7 @@ export function approvalsNote({
 	executing,
 	gas,
 	held = false,
+	heldAfterYours = false,
 }: ApprovalsNoteInput): string | null {
 	if (executing) return NOTES.executing;
 	if (status === 'executed') return null;
@@ -686,12 +723,18 @@ export function approvalsNote({
 	const shown = shownSignerSet(proposal.checkedSignerSets);
 	if (!shown) return null;
 	const missing = missingWeight(shown);
+	// The signer change warning names who a held change still needs.
 	if (hasSigned(proposal, publicKey))
-		return waitingNote(proposal, labels, publicKey);
+		return held
+			? null
+			: waitingNote(proposal, labels, publicKey);
 	if (simulation === 'pending') return null;
 	if (simulation === 'failed') return NOTES.signingFailing;
 	if (simulation === 'unknown') return NOTES.notSimulated;
-	if (wouldReachThreshold(proposal, publicKey))
+	if (
+		!heldAfterYours &&
+		wouldReachThreshold(proposal, publicKey)
+	)
 		return executeAfterSigning
 			? NOTES.reachesThresholdGas
 			: NOTES.reachesThreshold;

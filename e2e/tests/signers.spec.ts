@@ -1313,6 +1313,9 @@ test.describe('overview and signers', () => {
 				),
 			).toContainText(content.signers.markers.you.parens);
 			await expect(
+				carol.page.getByTestId('change-address').first(),
+			).toContainText(content.signers.markers.you.parens);
+			await expect(
 				carol.page.getByTestId('cancel-proposal-button'),
 			).toHaveCount(0);
 			await signProposal(bob, change);

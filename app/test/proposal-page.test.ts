@@ -20,6 +20,7 @@ import {
 	cancelVariant,
 	changeHold,
 	foldedSignerSetsLine,
+	heldAfterSigning,
 	newSignerKey,
 	newSignerSet,
 	shownChange,
@@ -444,9 +445,10 @@ describe('changeHold', () => {
 		// The threshold rises from 2 to 4.
 		const raised = await changeTo(setOf(4));
 		expect(hold(raised, [alice])).toEqual({
-			line: COPY.body('Maya and Daniel', 2),
+			line: COPY.signaturesBody('Maya and Daniel', 2),
 			notSigned: [maya.publicKey, daniel.publicKey],
 			moved: false,
+			addsKey: false,
 		});
 		expect(hold(raised, [alice, maya, daniel])).toBeNull();
 		expect(
@@ -462,6 +464,7 @@ describe('changeHold', () => {
 			line: COPY.body(formatAddress(newKey.address), 1),
 			notSigned: [newKey.publicKey],
 			moved: false,
+			addsKey: true,
 		};
 		expect(hold(transactionBytes, [maya, daniel])).toEqual(
 			waiting,
@@ -533,6 +536,7 @@ describe('changeHold', () => {
 			line: COPY.moved,
 			notSigned: [newKey.publicKey],
 			moved: true,
+			addsKey: true,
 		});
 		expect(
 			hold(transactionBytes, [maya, newKey], moved),
@@ -541,7 +545,30 @@ describe('changeHold', () => {
 			line: COPY.body(formatAddress(newKey.address), 1),
 			notSigned: [newKey.publicKey],
 			moved: false,
+			addsKey: true,
 		});
+	});
+
+	it('waits for signatures, not new signers, when the change adds no key', async () => {
+		// Alice leaves, at 2 of 2: Maya and Daniel stay.
+		const removal = hold(
+			await changeTo(setOf(2, [maya, daniel])),
+			[alice],
+		);
+		expect(removal?.line).toBe(
+			COPY.signaturesBody('Maya and Daniel', 2),
+		);
+		expect(shownStatus('ready', removal)).toBe(
+			'waitingForSignatures',
+		);
+		// Alice leaves for a new key: it waits for new signers.
+		const added = hold(
+			await changeTo(
+				setOf(3, [maya, daniel, signer('New', 2)]),
+			),
+			[maya, daniel],
+		);
+		expect(shownStatus('ready', added)).toBe('waiting');
 	});
 });
 
@@ -666,6 +693,43 @@ describe('approvalsNote', () => {
 		).toBe(
 			'You signed. Needs 3 more weight from the other signers.',
 		);
+	});
+
+	it('names nobody once the viewer signed a held signer change', () => {
+		expect(
+			approvalsNote({
+				...base,
+				proposal: proposal({
+					threshold: 3,
+					signedBy: [maya, daniel],
+				}),
+				held: true,
+			}),
+		).toBeNull();
+	});
+
+	it('says the viewer’s signature reaches the threshold only when it also releases a held signer change', async () => {
+		// The threshold rises from 2 to 3; Daniel signed.
+		const pending = {
+			...proposal(),
+			transactionBytes: await changeTo(setOf(3)),
+		};
+		const note = (viewer: typeof maya) =>
+			approvalsNote({
+				...base,
+				proposal: pending,
+				publicKey: viewer.publicKey,
+				held: true,
+				heldAfterYours: heldAfterSigning(
+					pending,
+					'pending',
+					{ kind: 'read', aliases: [pod] },
+					viewer.publicKey,
+				),
+			});
+		// Maya reaches the old 2 but leaves the new 3 unmet.
+		expect(note(maya)).toBeNull();
+		expect(note(alice)).toBe(NOTES.reachesThresholdGas);
 	});
 
 	it('names the one signer left in each signer set who is enough alone', () => {
