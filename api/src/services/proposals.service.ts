@@ -1004,16 +1004,16 @@ export const cancelProposal = async ({
 		)?.actingSets.some(
 			(set) => set.address === change.oldSet.address,
 		);
+	// A note that no longer checks is never ready, so it is cancelled as any proposal is.
 	if (
-		stored &&
+		change &&
 		!(
 			isMember &&
 			(!oldSetActs ||
-				(change &&
-					signersWhoStay(
-						change.oldSet,
-						change.newSet,
-					).includes(pubKey.toSuiPublicKey())))
+				signersWhoStay(
+					change.oldSet,
+					change.newSet,
+				).includes(pubKey.toSuiPublicKey()))
 		)
 	)
 		throw new ApiAuthError('CancelBySignerWhoStays');

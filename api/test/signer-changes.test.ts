@@ -306,6 +306,22 @@ describe('POST /v1/proposals with a signer change', () => {
 		});
 	});
 
+	test('a stored change whose note no longer checks is cancelled like any proposal', async () => {
+		const cast = await createCast(session);
+		const { k1, A } = cast;
+		// A note that only removes, as a head that allowed one could store.
+		const stored = await insertProposal(
+			A,
+			'localnet',
+			k1.address,
+			{ transactionBytes: await removal(cast, A, [A]) },
+		);
+
+		expect(
+			(await session.cancelProposal(k1, stored)).status,
+		).toBe('CANCELLED');
+	});
+
 	test('a change built before the alias set changed on chain, and one that replaces an alias the API cannot identify, are refused', async () => {
 		const cast = await createCast(session);
 		const { k1, k2, A, S1, S2 } = cast;
