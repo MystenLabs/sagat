@@ -507,6 +507,22 @@ describe('verifyAcceptedBySignerChange', () => {
 			).status,
 		).toBe('invalid');
 	});
+
+	test('is invalid for a key the change keeps', async () => {
+		const { event, proposal } = await signedChange(
+			added,
+			k1,
+		);
+		expect(
+			(
+				await verifyAcceptedBySignerChange(
+					{ ...event, actor: k1.toSuiAddress() },
+					proposal,
+					{ accountAddress: A },
+				)
+			).status,
+		).toBe('invalid');
+	});
 });
 
 describe('verifyProposer', () => {

@@ -419,10 +419,12 @@ async function checkAcceptedBySignerChange(
 	const note = readCompositionNote(
 		Transaction.from(transaction.bytes).getData(),
 	);
+	const isActor = (m: { publicKey: string }) =>
+		sameAddress(keyAddress(m.publicKey), event.actor);
+	// A key the change adds: in the added set and not in the removed one.
 	if (
-		!note?.added.members.some((m) =>
-			sameAddress(keyAddress(m.publicKey), event.actor),
-		)
+		!note?.added.members.some(isActor) ||
+		note.removed.members.some(isActor)
 	)
 		return result('invalid', event);
 
@@ -441,7 +443,7 @@ async function checkAcceptedBySignerChange(
 	return result('verified', event, address);
 }
 
-/** Checks an `account.accepted` proof of kind `signer_change.sign`: the actor's signature over a signer change, sent by `accountAddress`, whose note adds a set holding the actor's key. That the change executed is the chain's to say. */
+/** Checks an `account.accepted` proof of kind `signer_change.sign`: the actor's signature over a signer change, sent by `accountAddress`, whose note adds the actor's key, in the added set and not the removed one. That the change executed is the chain's to say. */
 export function verifyAcceptedBySignerChange(
 	event: AccountEvent | null | undefined,
 	proposal: SignerChangeProposal,
