@@ -9,25 +9,35 @@ import {
 	test,
 } from 'bun:test';
 
-import {
-	rpcRequestDuration,
-	rpcRequestErrors,
-} from '../src/metrics';
+import { rpcRequestErrors } from '../src/metrics';
 import {
 	ApiTestFramework,
 	errorOf,
 	signedBy,
 } from './framework/api-test-framework';
-import { metricValue } from './setup/rpc-calls';
+import { metricValue, rpcCalls } from './setup/rpc-calls';
 import { offlineTransfer } from './setup/v1-proposals';
 
 setDefaultTimeout(30_000);
+
+// How many chain identifier reads the node has received.
+let serviceInfoRequests = 0;
+let serviceInfoRequested = Promise.withResolvers<void>();
 
 // A node that takes every request and never answers.
 const server = Bun.serve({
 	port: 0,
 	idleTimeout: 0,
-	fetch: () => new Promise<Response>(() => {}),
+	fetch: (request) => {
+		if (
+			request.url.endsWith('LedgerService/GetServiceInfo')
+		) {
+			serviceInfoRequests++;
+			serviceInfoRequested.resolve();
+			serviceInfoRequested = Promise.withResolvers<void>();
+		}
+		return new Promise<Response>(() => {});
+	},
 });
 afterAll(() => server.stop(true));
 
@@ -50,13 +60,6 @@ const timeouts = async (method: string) =>
 		method,
 		error_type: 'timeout',
 	})) ?? 0;
-
-const calls = async (method: string) =>
-	(await metricValue(
-		rpcRequestDuration,
-		{ network: 'localnet', method },
-		'rpc_request_duration_seconds_count',
-	)) ?? 0;
 
 test('a legacy write whose node read outlasts the deadline is refused with a 503 and counted as a timeout', async () => {
 	const framework = new ApiTestFramework(
@@ -98,7 +101,7 @@ test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are
 	const before = await Promise.all(
 		methods.map(async (method) => [
 			await timeouts(method),
-			await calls(method),
+			await rpcCalls(method),
 		]),
 	);
 	const client = getSuiClient('localnet');
@@ -120,8 +123,23 @@ test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are
 		await Promise.all(
 			methods.map(async (method) => [
 				await timeouts(method),
-				await calls(method),
+				await rpcCalls(method),
 			]),
 		),
 	).toEqual(before.map(([t, c]) => [t! + 1, c! + 1]));
+});
+
+test('a chain identifier read that timed out is read from the node again instead of joining the hung request', async () => {
+	const client = getSuiClient('localnet');
+	await client.getChainIdentifier().catch(() => {});
+	const before = serviceInfoRequests;
+
+	// A call made while the timed-out request is being dropped joins it and fails at once.
+	while (serviceInfoRequests === before)
+		await Promise.race([
+			client.getChainIdentifier().catch(() => {}),
+			serviceInfoRequested.promise,
+		]);
+
+	expect(serviceInfoRequests).toBe(before + 1);
 });

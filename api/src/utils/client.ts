@@ -91,6 +91,16 @@ export const getSuiClient = (network: SuiNetwork) => {
 			new SuiGrpcClient({
 				network,
 				baseUrl: SUI_RPC_URL[network],
+				// The SDK sends its shared chain identifier read without a signal.
+				fetch: ((input, init) =>
+					fetch(input, {
+						...init,
+						signal:
+							init?.signal ??
+							AbortSignal.timeout(
+								LIMITS.nodeCallDeadlineMs,
+							),
+					})) as typeof fetch,
 			}),
 		);
 		clients.set(network, client);
