@@ -36,6 +36,10 @@ import {
 } from '../src/errors';
 import { createAliasSetLoaders } from '../src/loaders/alias-set.loader';
 import {
+	aliasReadLastSuccess,
+	aliasReads,
+} from '../src/metrics';
+import {
 	ALIAS_STATE_MAX_AGE_MS,
 	refreshAliases,
 	refreshStaleAliases,
@@ -58,6 +62,7 @@ import {
 	run,
 	type Signer,
 } from './setup/localnet-transactions';
+import { metricValue } from './setup/rpc-calls';
 import {
 	createTestApp,
 	setupSharedTestEnvironment,
@@ -781,5 +786,25 @@ describe('Alias mirror', () => {
 				executedVia: K.toSuiAddress(),
 			},
 		]);
+	});
+
+	test('18. a refresh that reads the account from the node counts a successful read and records when', async () => {
+		const successes = async () =>
+			(await metricValue(aliasReads, {
+				network: NETWORK,
+				status: 'success',
+			})) ?? 0;
+		const before = await successes();
+		const start = Date.now() / 1000;
+
+		await refreshA();
+
+		const end = Date.now() / 1000;
+		expect(await successes()).toBe(before + 1);
+		const last = await metricValue(aliasReadLastSuccess, {
+			network: NETWORK,
+		});
+		expect(last).toBeGreaterThanOrEqual(start);
+		expect(last).toBeLessThanOrEqual(end);
 	});
 });

@@ -113,6 +113,28 @@ export const rpcRequestErrors = new Counter({
 	registers: [register],
 });
 
+// Alias Read Metrics
+export const aliasReads = new Counter({
+	name: 'alias_reads_total',
+	help: 'Total number of account alias sets read from a node',
+	labelNames: ['network', 'status'],
+	registers: [register],
+});
+
+export const aliasReadLastSuccess = new Gauge({
+	name: 'alias_read_last_success_timestamp_seconds',
+	help: 'Unix time of the newest successful alias read',
+	labelNames: ['network'],
+	registers: [register],
+});
+
+export const aliasStateUnavailable = new Counter({
+	name: 'alias_state_unavailable_total',
+	help: 'Total number of requests refused because the alias state could not be checked',
+	labelNames: ['network', 'use'],
+	registers: [register],
+});
+
 // No database polling needed!
 // All multisig state is derived from event counters using PromQL
 // This is real-time, accurate, and has zero database overhead

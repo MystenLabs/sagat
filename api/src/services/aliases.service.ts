@@ -28,6 +28,10 @@ import {
 	aliasSetLoaders,
 	type AliasSetLoaders,
 } from '../loaders/alias-set.loader';
+import {
+	aliasReadLastSuccess,
+	aliasReads,
+} from '../metrics';
 import { type SuiNetwork } from '../utils/client';
 import { chunk } from '../utils/collections';
 import {
@@ -462,6 +466,13 @@ export const refreshAliases = async (
 
 	const readAt = new Date();
 	const reads = await loaders(network).loadMany(accounts);
+	for (const read of reads)
+		aliasReads.inc({
+			network,
+			status: read instanceof Error ? 'failed' : 'success',
+		});
+	if (reads.some((read) => !(read instanceof Error)))
+		aliasReadLastSuccess.setToCurrentTime({ network });
 	const readOf = new Map(
 		accounts.map((account, i) => [account, reads[i]]),
 	);

@@ -16,3 +16,27 @@ export async function rpcCalls(method: string) {
 		)?.value ?? 0
 	);
 }
+
+// A metric's sample whose labels include `labels`; `name` picks a histogram's `_count` or `_sum`.
+export async function metricValue(
+	metric: {
+		get(): Promise<{
+			values: {
+				value: number;
+				labels: Record<string, string | number | undefined>;
+				metricName?: string;
+			}[];
+		}>;
+	},
+	labels: Record<string, string>,
+	name?: string,
+) {
+	const { values } = await metric.get();
+	return values.find(
+		(value) =>
+			(name === undefined || value.metricName === name) &&
+			Object.entries(labels).every(
+				([key, label]) => value.labels[key] === label,
+			),
+	)?.value;
+}

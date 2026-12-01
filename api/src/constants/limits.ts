@@ -24,4 +24,7 @@ export const LIMITS = {
 	/** The largest request body, which fits the largest transaction in
 	 * base64 (about 350 KB) with its signature and description. */
 	maxRequestBodyBytes: 512 * 1024,
+	/** How long one call to a Sui node may take before it fails as timed
+	 * out. */
+	nodeCallDeadlineMs: 5_000,
 };

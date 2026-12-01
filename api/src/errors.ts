@@ -9,6 +9,7 @@ import { HTTPException } from 'hono/http-exception';
 import { DatabaseError } from 'pg';
 import { type z } from 'zod';
 
+import { aliasStateUnavailable } from './metrics';
 import { ValidationError } from './validation-error';
 
 export { ValidationError };
@@ -134,6 +135,13 @@ export const appErrorHandler: ErrorHandler = (err, c) => {
 	if (err instanceof AliasStateUnavailableError) {
 		// eslint-disable-next-line no-console
 		console.error(err.message, err.cause);
+		aliasStateUnavailable.inc({
+			network: err.network,
+			use:
+				c.req.method === 'GET' || c.req.method === 'HEAD'
+					? 'read'
+					: 'write',
+		});
 		return c.json({ error: err.message }, 503);
 	}
 

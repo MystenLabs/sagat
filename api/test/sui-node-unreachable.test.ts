@@ -9,6 +9,11 @@ import { fromBase64 } from '@mysten/sui/utils';
 import { expect, test } from 'bun:test';
 
 import {
+	aliasReadLastSuccess,
+	aliasReads,
+	aliasStateUnavailable,
+} from '../src/metrics';
+import {
 	ApiTestFramework,
 	buildTransfer,
 	errorOf,
@@ -17,6 +22,7 @@ import {
 	sign,
 	signedBy,
 } from './framework/api-test-framework';
+import { metricValue } from './setup/rpc-calls';
 import { changeProposer } from './setup/v1-accounts';
 import {
 	insertProposal,
@@ -243,4 +249,41 @@ test('a legacy write is refused with a 503; legacy reads trust an aged mirror, s
 		.map((m) => m.address);
 	expect(listed).toContain(account);
 	expect(listed).not.toContain(changed);
+});
+
+test('a write refused because the alias read failed counts the failed read and the refusal, and records no successful read', async () => {
+	const framework = new ApiTestFramework(
+		await createTestApp(),
+	);
+	const { session, users, multisig } =
+		await framework.createVerifiedMultisig(2, 2);
+	const transactionBytes = await offlineTransfer(
+		multisig.address,
+	);
+	const counts = async () => [
+		(await metricValue(aliasReads, {
+			network: 'localnet',
+			status: 'failed',
+		})) ?? 0,
+		(await metricValue(aliasStateUnavailable, {
+			network: 'localnet',
+			use: 'write',
+		})) ?? 0,
+	];
+	const [reads, refusals] = await counts();
+
+	const response = await session.post('/proposals', {
+		multisigAddress: multisig.address,
+		network: 'localnet',
+		transactionBytes,
+		signature: await signedBy(users[0]!, transactionBytes),
+	});
+
+	expect(response.status).toBe(503);
+	expect(await counts()).toEqual([reads + 1, refusals + 1]);
+	expect(
+		await metricValue(aliasReadLastSuccess, {
+			network: 'localnet',
+		}),
+	).toBeUndefined();
 });
