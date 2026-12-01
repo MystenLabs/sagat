@@ -31,6 +31,14 @@ const IN_THIS_STATE =
 /** A signer change whose Execute waits for its new signers: its status chip and its warning’s title. */
 const WAITING_FOR_NEW_SIGNERS = 'Waiting for new signers';
 
+/** The same, for a change that adds no key. */
+const WAITING_FOR_SIGNATURES = 'Waiting for signatures';
+
+/** A held signer change’s warning, before what it waits for. */
+function notSignedYet(names: string, count: number) {
+	return `${names} ${count === 1 ? 'hasn’t' : 'haven’t'} signed yet.`;
+}
+
 /** Above the pod's address when its alias set holds an address no shown signer set rebuilds. */
 const OTHER_SIGNER_SETS = {
 	title: 'This address has other signer sets',
@@ -1019,6 +1027,8 @@ export const content = {
 			ready: 'Ready',
 			/** Ready, but a signer change's Execute waits for its new signers. */
 			waiting: WAITING_FOR_NEW_SIGNERS,
+			/** `waiting`, for a signer change that adds no key. */
+			waitingForSignatures: WAITING_FOR_SIGNATURES,
 			pending: 'Pending',
 			expired: 'Expired',
 		},
@@ -1177,7 +1187,11 @@ export const content = {
 			signerChange: {
 				title: WAITING_FOR_NEW_SIGNERS,
 				body: (names: string, count: number) =>
-					`${names} ${count === 1 ? 'hasn’t' : 'haven’t'} signed yet. It can be executed here once the new signers reach their threshold.`,
+					`${notSignedYet(names, count)} It can be executed here once the new signers reach their threshold.`,
+				/** `title` and `body`, for a change that adds no key. */
+				signaturesTitle: WAITING_FOR_SIGNATURES,
+				signaturesBody: (names: string, count: number) =>
+					`${notSignedYet(names, count)} It can be executed here once signatures reach the new threshold.`,
 				/** In place of `body` when the pod’s alias set read now doesn’t check the change. */
 				moved:
 					'This pod’s signer sets changed after this was proposed.',

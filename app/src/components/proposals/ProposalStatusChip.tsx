@@ -17,6 +17,10 @@ const STATUS_CHIP = {
 	failed: { variant: 'error', label: STATUS.failed },
 	ready: { variant: 'info', label: STATUS.ready },
 	waiting: { variant: 'warning', label: STATUS.waiting },
+	waitingForSignatures: {
+		variant: 'warning',
+		label: STATUS.waitingForSignatures,
+	},
 	pending: { variant: 'warning', label: STATUS.pending },
 	expired: { variant: 'neutral', label: STATUS.expired },
 } as const satisfies Record<
