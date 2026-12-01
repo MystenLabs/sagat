@@ -113,6 +113,8 @@ export function ChangeSignersPage() {
 		proposals: aliasProposals,
 		failed: aliasListFailed,
 	} = useAliasProposals(address ?? '');
+	// From submit until the create fails: the change it opens must not send the page to Members.
+	const [creating, setCreating] = useState(false);
 	const loading = (
 		<SkeletonPage
 			message={content.common.states.loadingPod}
@@ -138,8 +140,8 @@ export function ChangeSignersPage() {
 			main.set,
 			currentAddress?.address,
 		) ||
-		details.openSignerChange ||
-		aliasProposals?.length
+		(!creating &&
+			(details.openSignerChange || aliasProposals?.length))
 	)
 		return <Navigate to={members} replace />;
 	return (
@@ -165,6 +167,7 @@ export function ChangeSignersPage() {
 				...(kept ? opened.unidentified : unidentified),
 			]}
 			membersPath={members}
+			onCreating={setCreating}
 		/>
 	);
 }
@@ -181,6 +184,7 @@ function ChangeSignersWizard({
 	known,
 	aliases,
 	membersPath,
+	onCreating,
 }: {
 	multisig: MultisigWithMembersForPublicKey;
 	current: CurrentSet;
@@ -189,6 +193,7 @@ function ChangeSignersWizard({
 	/** The pod's aliases on the network: the acting sets' addresses and those no shown set rebuilds. */
 	aliases: string[];
 	membersPath: string;
+	onCreating: (creating: boolean) => void;
 }) {
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -346,6 +351,7 @@ function ChangeSignersWizard({
 		if (!built?.bytes || creating || submitting.current)
 			return;
 		submitting.current = true;
+		onCreating(true);
 		create.mutate(
 			{
 				multisig,
@@ -370,6 +376,7 @@ function ChangeSignersWizard({
 					});
 				},
 				onError: (error) => {
+					onCreating(false);
 					if (error instanceof SignatureDeclinedError)
 						toast.error(NEW_PROPOSAL.signatureDeclined);
 				},
