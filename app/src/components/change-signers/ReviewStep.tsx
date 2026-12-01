@@ -48,6 +48,7 @@ import { sumWeight } from '@/lib/threshold';
 const COPY = content.changeSigners;
 const FIELDS = content.common.fields;
 const CREATE = content.createMultisig;
+const MARKERS = content.signers.markers;
 
 const LIST_CHIPS: Partial<Record<ChangeKind, RowChip>> = {
 	add: 'new',
@@ -289,7 +290,7 @@ export function ChangeList({
 										<>
 											{' '}
 											<span className="text-muted-foreground">
-												{content.signers.markers.you.parens}
+												{MARKERS.you.parens}
 											</span>
 										</>
 									)}
@@ -356,7 +357,7 @@ function ChangeAddress({
 			)}
 			{you && (
 				<span className="shrink-0">
-					{content.signers.markers.you.parens}
+					{MARKERS.you.parens}
 				</span>
 			)}
 			{/* Without room on the name's line, the address takes the next one whole. */}

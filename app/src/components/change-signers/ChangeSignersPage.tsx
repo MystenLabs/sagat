@@ -113,8 +113,8 @@ export function ChangeSignersPage() {
 		proposals: aliasProposals,
 		failed: aliasListFailed,
 	} = useAliasProposals(address ?? '');
-	// From submit until the create fails: the change it opens must not send the page to Members.
-	const [creating, setCreating] = useState(false);
+	// From submit until the create fails or the wizard unmounts: the change it opens must not send the page to Members.
+	const [holdRedirect, setHoldRedirect] = useState(false);
 	const loading = (
 		<SkeletonPage
 			message={content.common.states.loadingPod}
@@ -140,7 +140,7 @@ export function ChangeSignersPage() {
 			main.set,
 			currentAddress?.address,
 		) ||
-		(!creating &&
+		(!holdRedirect &&
 			(details.openSignerChange || aliasProposals?.length))
 	)
 		return <Navigate to={members} replace />;
@@ -167,7 +167,7 @@ export function ChangeSignersPage() {
 				...(kept ? opened.unidentified : unidentified),
 			]}
 			membersPath={members}
-			onCreating={setCreating}
+			onHoldRedirect={setHoldRedirect}
 		/>
 	);
 }
@@ -184,7 +184,7 @@ function ChangeSignersWizard({
 	known,
 	aliases,
 	membersPath,
-	onCreating,
+	onHoldRedirect,
 }: {
 	multisig: MultisigWithMembersForPublicKey;
 	current: CurrentSet;
@@ -193,7 +193,7 @@ function ChangeSignersWizard({
 	/** The pod's aliases on the network: the acting sets' addresses and those no shown set rebuilds. */
 	aliases: string[];
 	membersPath: string;
-	onCreating: (creating: boolean) => void;
+	onHoldRedirect: (hold: boolean) => void;
 }) {
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -338,6 +338,11 @@ function ChangeSignersWizard({
 	}, [step]);
 
 	const submitting = useRef(false);
+	// The create's callbacks don't run once this unmounts: the page's redirect comes back.
+	useEffect(
+		() => () => onHoldRedirect(false),
+		[onHoldRedirect],
+	);
 	const submit = () => {
 		// A declined signature keeps the bytes; the click goes to the wallet again.
 		if (
@@ -351,7 +356,7 @@ function ChangeSignersWizard({
 		if (!built?.bytes || creating || submitting.current)
 			return;
 		submitting.current = true;
-		onCreating(true);
+		onHoldRedirect(true);
 		create.mutate(
 			{
 				multisig,
@@ -376,7 +381,7 @@ function ChangeSignersWizard({
 					});
 				},
 				onError: (error) => {
-					onCreating(false);
+					onHoldRedirect(false);
 					if (error instanceof SignatureDeclinedError)
 						toast.error(NEW_PROPOSAL.signatureDeclined);
 				},

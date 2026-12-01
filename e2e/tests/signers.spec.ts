@@ -1313,7 +1313,12 @@ test.describe('overview and signers', () => {
 				),
 			).toContainText(content.signers.markers.you.parens);
 			await expect(
-				carol.page.getByTestId('change-address').first(),
+				carol.page
+					.locator(
+						'[data-testid="change-item"][data-kind="replace"]',
+					)
+					.getByTestId('change-address')
+					.first(),
 			).toContainText(content.signers.markers.you.parens);
 			await expect(
 				carol.page.getByTestId('cancel-proposal-button'),
@@ -1570,6 +1575,14 @@ test.describe('overview and signers', () => {
 		await expect(
 			davePage.getByTestId('signer-change-changes'),
 		).toBeVisible();
+		await expect(
+			davePage
+				.locator(
+					'[data-testid="change-item"][data-kind="replace"]',
+				)
+				.getByTestId('change-address')
+				.last(),
+		).toContainText(content.signers.markers.you.parens);
 		await expect(
 			davePage.getByTestId('cancel-proposal-button'),
 		).toHaveCount(0);
