@@ -25,6 +25,8 @@ export interface MigrationCase {
 		after: string;
 	}[];
 	verify: (db: ScratchDb) => Promise<void>;
+	/** Session time zone of the scratch database; the server default if unset. */
+	timeZone?: string;
 }
 
 const accountRotation: MigrationCase = {
@@ -478,9 +480,71 @@ const accountAcceptances: MigrationCase = {
 	},
 };
 
+const timestampRowKeys = `
+	SELECT 'accounts', address FROM accounts
+	UNION ALL SELECT 'account_signer_sets', account_address || '/' || signer_set_address FROM account_signer_sets
+	UNION ALL SELECT 'account_proposers', account_address || '/' || address FROM account_proposers
+	UNION ALL SELECT 'proposals', id::text FROM proposals
+	UNION ALL SELECT 'account_keys', account_address || '/' || public_key FROM account_keys
+	ORDER BY 1, 2`;
+
+const timestampsWithTimeZone: MigrationCase = {
+	name: '0013 timestamps with time zone',
+	baseline: 12,
+	target: 13,
+	// Fixed offset, no DST: the conversion must not assume the session is at UTC.
+	timeZone: 'Asia/Tokyo',
+	// One query, one transaction: account_events.created_at is the instant NOW() gave every row.
+	seed: `
+		INSERT INTO addresses (public_key, address) VALUES ('AKEY1', '0xa1');
+		INSERT INTO accounts (address, name) VALUES ('0xacc', 'Treasury');
+		INSERT INTO signer_sets (address, is_verified, threshold, name) VALUES
+			('0xacc', true, 1, 'Treasury');
+		INSERT INTO account_signer_sets (account_address, signer_set_address, label, status, drafted_by) VALUES
+			('0xacc', '0xacc', 'Treasury', 'verified', '0xacc');
+		INSERT INTO account_proposers (account_address, address, added_by) VALUES
+			('0xacc', '0xbot', '0xa1');
+		INSERT INTO proposals (account_address, digest, transaction_bytes, proposer_address, network) VALUES
+			('0xacc', 'DIGEST_1', 'BYTES_1', '0xa1', 'testnet');
+		INSERT INTO account_keys (account_address, public_key, updated_by) VALUES
+			('0xacc', 'AKEY1', '0xa1');
+		INSERT INTO account_events (account_address, actor, action) VALUES
+			('0xacc', '0xa1', 'proposer.added');
+	`,
+	preserved: [
+		{
+			label: 'row keys',
+			before: timestampRowKeys,
+			after: timestampRowKeys,
+		},
+	],
+	verify: async (db) => {
+		// Each time NOW() wrote before the migration is still that instant.
+		expect(
+			await db.rows(`
+				SELECT t.col, t.at = (SELECT created_at FROM account_events)
+				FROM (
+					SELECT 'accounts.created_at' AS col, created_at AS at FROM accounts
+					UNION ALL SELECT 'account_signer_sets.created_at', created_at FROM account_signer_sets
+					UNION ALL SELECT 'account_proposers.added_at', added_at FROM account_proposers
+					UNION ALL SELECT 'proposals.created_at', created_at FROM proposals
+					UNION ALL SELECT 'account_keys.updated_at', updated_at FROM account_keys
+				) t
+				ORDER BY t.col COLLATE "C"`),
+		).toEqual([
+			['account_keys.updated_at', true],
+			['account_proposers.added_at', true],
+			['account_signer_sets.created_at', true],
+			['accounts.created_at', true],
+			['proposals.created_at', true],
+		]);
+	},
+};
+
 export const migrationCases: MigrationCase[] = [
 	accountRotation,
 	accountKeys,
 	accountEvents,
 	accountAcceptances,
+	timestampsWithTimeZone,
 ];

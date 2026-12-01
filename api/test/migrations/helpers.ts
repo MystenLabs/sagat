@@ -199,11 +199,17 @@ export interface ScratchDb {
 export async function withScratchDb(
 	label: string,
 	fn: (db: ScratchDb) => Promise<void>,
+	options: { timeZone?: string } = {},
 ) {
 	const name = `mig_${label}_${Date.now()}_${Math.random()
 		.toString(36)
 		.slice(2, 8)}`;
 	await adminQuery(`CREATE DATABASE ${name}`);
+	// Every session opened on the database starts in this zone.
+	if (options.timeZone)
+		await adminQuery(
+			`ALTER DATABASE ${name} SET timezone TO '${options.timeZone}'`,
+		);
 	const pool = new Pool({ connectionString: urlFor(name) });
 	// Notices (e.g. from DO blocks) are expected; keep them out of the output.
 	pool.on('connect', (client) => {
