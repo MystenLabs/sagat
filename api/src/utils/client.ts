@@ -37,14 +37,16 @@ const withDeadlineAndMetrics = (
 				typeof value !== 'function'
 			)
 				return value;
-			return (options?: object) => {
+			return (options?: { signal?: AbortSignal }) => {
 				const deadline = AbortSignal.timeout(
 					LIMITS.nodeCallDeadlineMs,
 				);
 				const start = Date.now();
 				const result: unknown = value.call(target, {
 					...options,
-					signal: deadline,
+					signal: options?.signal
+						? AbortSignal.any([options.signal, deadline])
+						: deadline,
 				});
 				// resolveTransactionPlugin calls no node.
 				if (!(result instanceof Promise)) return result;

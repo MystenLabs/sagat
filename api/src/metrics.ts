@@ -131,7 +131,7 @@ export const aliasReadLastSuccess = new Gauge({
 export const aliasStateUnavailable = new Counter({
 	name: 'alias_state_unavailable_total',
 	help: 'Total number of requests refused because the alias state could not be checked',
-	labelNames: ['network', 'use'],
+	labelNames: ['network'],
 	registers: [register],
 });
 

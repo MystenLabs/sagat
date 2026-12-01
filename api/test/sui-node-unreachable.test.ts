@@ -267,7 +267,6 @@ test('a write refused because the alias read failed counts the failed read and t
 		})) ?? 0,
 		(await metricValue(aliasStateUnavailable, {
 			network: 'localnet',
-			use: 'write',
 		})) ?? 0,
 	];
 	const [reads, refusals] = await counts();

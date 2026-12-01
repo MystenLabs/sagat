@@ -31,6 +31,7 @@ import {
 import {
 	aliasReadLastSuccess,
 	aliasReads,
+	aliasStateUnavailable,
 } from '../metrics';
 import { type SuiNetwork } from '../utils/client';
 import { chunk } from '../utils/collections';
@@ -567,12 +568,17 @@ export const requireFreshAliases = async (
 > => {
 	const account = normalizeSuiAddress(accountAddress);
 	// A lock timeout keeps the API's own "busy" answer.
-	const unavailable = (cause: unknown) =>
-		isLockTimeout(cause)
-			? cause
-			: new AliasStateUnavailableError(account, network, {
-					cause,
-				});
+	const unavailable = (cause: unknown) => {
+		if (isLockTimeout(cause)) return cause;
+		aliasStateUnavailable.inc({ network });
+		return new AliasStateUnavailableError(
+			account,
+			network,
+			{
+				cause,
+			},
+		);
+	};
 	let result: StaleAliasRefreshResult;
 	try {
 		[result] = await refreshStaleAliases(

@@ -135,10 +135,15 @@ test('a chain identifier read that timed out is read from the node again instead
 	const before = serviceInfoRequests;
 
 	// A call made while the timed-out request is being dropped joins it and fails at once.
-	while (serviceInfoRequests === before)
+	for (
+		let attempt = 0;
+		serviceInfoRequests === before && attempt < 100;
+		attempt++
+	)
 		await Promise.race([
 			client.getChainIdentifier().catch(() => {}),
 			serviceInfoRequested.promise,
+			Bun.sleep(10),
 		]);
 
 	expect(serviceInfoRequests).toBe(before + 1);
