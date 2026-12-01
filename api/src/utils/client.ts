@@ -5,8 +5,9 @@ import {
 	ObjectError,
 	type SuiClientTypes,
 } from '@mysten/sui/client';
-import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { RpcError, SuiGrpcClient } from '@mysten/sui/grpc';
 
+import { LIMITS } from '../constants/limits';
 import { SUI_RPC_URL } from '../db/env';
 import { ValidationError } from '../errors';
 import {
@@ -17,54 +18,69 @@ import {
 export type SuiNetwork =
 	'mainnet' | 'testnet' | 'devnet' | 'localnet';
 
-// Wraps an RPC method to record its duration and errors. The wrapper keeps
-// the method's own (generic) signature, so it doesn't need updating when the
-// SDK's types change.
-const withMetrics = <
-	F extends (...args: never[]) => Promise<unknown>,
->(
-	network: SuiNetwork,
-	method: string,
-	fn: F,
-): F =>
-	(async (...args: Parameters<F>) => {
-		const start = Date.now();
-		try {
-			return await fn(...args);
-		} catch (error) {
-			rpcRequestErrors.inc({
-				network,
-				method,
-				error_type:
-					error instanceof Error ? error.name : 'unknown',
-			});
-			throw error;
-		} finally {
-			rpcRequestDuration.observe(
-				{ network, method },
-				(Date.now() - start) / 1000,
-			);
-		}
-	}) as F;
-
-// Create a wrapper that instruments RPC calls with metrics
-const createInstrumentedClient = (
+// Gives every node call a deadline and records its duration and errors.
+const withDeadlineAndMetrics = (
 	network: SuiNetwork,
 	client: SuiGrpcClient,
-) => {
-	client.getObjects = withMetrics(
-		network,
-		'getObjects',
-		client.getObjects.bind(client),
-	);
-	client.getTransaction = withMetrics(
-		network,
-		'getTransaction',
-		client.getTransaction.bind(client),
-	);
-
-	return client;
-};
+) =>
+	new Proxy(client, {
+		get(target, property) {
+			const value: unknown = Reflect.get(
+				target,
+				property,
+				target,
+			);
+			if (
+				typeof property !== 'string' ||
+				property === 'constructor' ||
+				!Object.hasOwn(SuiGrpcClient.prototype, property) ||
+				typeof value !== 'function'
+			)
+				return value;
+			return (options?: { signal?: AbortSignal }) => {
+				const deadline = AbortSignal.timeout(
+					LIMITS.nodeCallDeadlineMs,
+				);
+				const start = Date.now();
+				const result: unknown = value.call(target, {
+					...options,
+					signal: options?.signal
+						? AbortSignal.any([options.signal, deadline])
+						: deadline,
+				});
+				// resolveTransactionPlugin calls no node.
+				if (!(result instanceof Promise)) return result;
+				return result
+					.catch((error: unknown) => {
+						rpcRequestErrors.inc({
+							network,
+							method: property,
+							error_type: deadline.aborted
+								? 'timeout'
+								: error instanceof Error
+									? error.name
+									: 'unknown',
+						});
+						// The shared chain identifier read rejects with the signal's reason.
+						if (
+							deadline.aborted &&
+							!(error instanceof RpcError)
+						)
+							throw new RpcError(
+								`${property} timed out`,
+								'DEADLINE_EXCEEDED',
+							);
+						throw error;
+					})
+					.finally(() =>
+						rpcRequestDuration.observe(
+							{ network, method: property },
+							(Date.now() - start) / 1000,
+						),
+					);
+			};
+		},
+	});
 
 // One client per network, shared between requests.
 const clients = new Map<SuiNetwork, SuiGrpcClient>();
@@ -72,11 +88,21 @@ const clients = new Map<SuiNetwork, SuiGrpcClient>();
 export const getSuiClient = (network: SuiNetwork) => {
 	let client = clients.get(network);
 	if (!client) {
-		client = createInstrumentedClient(
+		client = withDeadlineAndMetrics(
 			network,
 			new SuiGrpcClient({
 				network,
 				baseUrl: SUI_RPC_URL[network],
+				// The SDK sends its shared chain identifier read without a signal.
+				fetch: ((input, init) =>
+					fetch(input, {
+						...init,
+						signal:
+							init?.signal ??
+							AbortSignal.timeout(
+								LIMITS.nodeCallDeadlineMs,
+							),
+					})) as typeof fetch,
 			}),
 		);
 		clients.set(network, client);

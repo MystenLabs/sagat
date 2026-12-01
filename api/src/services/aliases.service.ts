@@ -28,6 +28,11 @@ import {
 	aliasSetLoaders,
 	type AliasSetLoaders,
 } from '../loaders/alias-set.loader';
+import {
+	aliasReadLastSuccess,
+	aliasReads,
+	aliasStateUnavailable,
+} from '../metrics';
 import { type SuiNetwork } from '../utils/client';
 import { chunk } from '../utils/collections';
 import {
@@ -462,6 +467,13 @@ export const refreshAliases = async (
 
 	const readAt = new Date();
 	const reads = await loaders(network).loadMany(accounts);
+	for (const read of reads)
+		aliasReads.inc({
+			network,
+			status: read instanceof Error ? 'failed' : 'success',
+		});
+	if (reads.some((read) => !(read instanceof Error)))
+		aliasReadLastSuccess.setToCurrentTime({ network });
 	const readOf = new Map(
 		accounts.map((account, i) => [account, reads[i]]),
 	);
@@ -556,12 +568,17 @@ export const requireFreshAliases = async (
 > => {
 	const account = normalizeSuiAddress(accountAddress);
 	// A lock timeout keeps the API's own "busy" answer.
-	const unavailable = (cause: unknown) =>
-		isLockTimeout(cause)
-			? cause
-			: new AliasStateUnavailableError(account, network, {
-					cause,
-				});
+	const unavailable = (cause: unknown) => {
+		if (isLockTimeout(cause)) return cause;
+		aliasStateUnavailable.inc({ network });
+		return new AliasStateUnavailableError(
+			account,
+			network,
+			{
+				cause,
+			},
+		);
+	};
 	let result: StaleAliasRefreshResult;
 	try {
 		[result] = await refreshStaleAliases(
