@@ -7,14 +7,14 @@ import {
 	requestSuiFromFaucetV2,
 } from '@mysten/sui/faucet';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
-import { getJsonRpcFullnodeUrl } from '@mysten/sui/jsonRpc';
 import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
 
 export function getLocalClient(): SuiGrpcClient {
 	return new SuiGrpcClient({
 		network: 'localnet',
-		baseUrl: getJsonRpcFullnodeUrl('localnet'),
+		baseUrl: 'http://127.0.0.1:9000',
+		restrictedMoveCalls: [],
 	});
 }
 

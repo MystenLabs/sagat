@@ -33,9 +33,8 @@ const REFUSED_CODES = [
 	'OUT_OF_RANGE',
 ];
 
-// The node refuses an expired transaction with INTERNAL, the code the SDK
-// also uses for a node it can't reach, so this one is told by the node's
-// message.
+// The node refuses an expired transaction with INTERNAL, the code a failing
+// node also answers with, so this one is told by the node's message.
 const EXPIRED_MESSAGE = 'Transaction Expired';
 
 /** Whether the node refused the transaction because it has expired. */
@@ -76,6 +75,7 @@ export function useDryRun() {
 					balanceChanges: true,
 					events: true,
 					transaction: true,
+					bcs: true,
 					objectTypes: true,
 				},
 			});

@@ -10,6 +10,7 @@ import {
 	mountAndRegisterDevWallet,
 } from '@mysten-incubation/dev-wallet';
 import { InMemorySignerAdapter } from '@mysten-incubation/dev-wallet/adapters';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 
 // Each demo signer's Ed25519 secret key is sha256("sagat-demo:<name>"),
@@ -66,6 +67,12 @@ export async function registerDevWallet() {
 				DEFAULT_NETWORK_URLS.localnet,
 		},
 		activeNetwork: 'localnet',
+		clientFactory: (network, url) =>
+			new SuiGrpcClient({
+				network,
+				baseUrl: url,
+				restrictedMoveCalls: [],
+			}),
 		autoApprove: false,
 		autoConnect: false,
 		mountUI: true,

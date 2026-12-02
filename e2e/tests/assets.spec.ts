@@ -21,7 +21,6 @@ import {
 } from '../support/test-coin';
 
 // Whether `request` is a call of the node's `method` that mentions `text`.
-// The body of a gRPC-web request is base64.
 function asksFor(
 	request: Request,
 	method: string,
@@ -29,9 +28,7 @@ function asksFor(
 ) {
 	return (
 		request.url().endsWith(`/${method}`) &&
-		Buffer.from(request.postData() ?? '', 'base64')
-			.toString('latin1')
-			.includes(text)
+		!!request.postDataBuffer()?.includes(text)
 	);
 }
 

@@ -33,6 +33,7 @@ export class Chain {
 	readonly client = new SuiGrpcClient({
 		network: 'localnet',
 		baseUrl: E2E.rpcUrl,
+		restrictedMoveCalls: [],
 	});
 
 	// The local faucet sends 1,000 SUI per request.
@@ -335,7 +336,7 @@ export async function reportEpoch(
 		async (route) => {
 			const response = await route.fetch();
 			const body = rewriteGrpcWebMessages(
-				fromGrpcWebText(await response.text()),
+				new Uint8Array(await response.body()),
 				(message) => {
 					const { epoch: info } =
 						GrpcTypes.GetEpochResponse.fromBinary(message);
@@ -353,16 +354,9 @@ export async function reportEpoch(
 			);
 			await route.fulfill({
 				response,
-				body: toBase64(body),
+				body: Buffer.from(body),
 			});
 		},
-	);
-}
-
-// A grpc-web-text body can be several base64 chunks, each padded.
-function fromGrpcWebText(text: string) {
-	return concatBytes(
-		(text.match(/[^=]+=*/g) ?? []).map(fromBase64),
 	);
 }
 

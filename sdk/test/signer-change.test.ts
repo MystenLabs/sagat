@@ -134,7 +134,9 @@ const change = (
 };
 
 const fromBytes = async (tx: Transaction) =>
-	Transaction.from(await tx.build()).getData();
+	Transaction.from(
+		await tx.build({ restrictedMoveCalls: [] }),
+	).getData();
 
 // A transaction with A's alias calls and the given note texts.
 function handWritten(

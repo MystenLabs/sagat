@@ -264,7 +264,9 @@ async function checkAccountEvent(
 
 	const message = new TextEncoder().encode(text);
 	const signer = await recoverSigner(signature, () =>
-		verifyPersonalMessageSignature(message, signature),
+		verifyPersonalMessageSignature(message, signature, {
+			offline: true,
+		}),
 	);
 	if (signer === null) return result('unverified', event);
 	if (signer === 'invalid') return result('invalid', event);
@@ -363,6 +365,7 @@ async function checkProposalCreated(
 		verifyTransactionSignature(
 			transaction.bytes,
 			signature,
+			{ offline: true },
 		),
 	);
 	if (signer === null) return result('unverified', event);
@@ -432,6 +435,7 @@ async function checkAcceptedBySignerChange(
 		verifyTransactionSignature(
 			transaction.bytes,
 			signature,
+			{ offline: true },
 		),
 	);
 	if (signer === null) return result('unverified', event);
@@ -500,6 +504,7 @@ const proposerVoteStatus = async (
 			verifyTransactionSignature(
 				transaction.bytes,
 				signature,
+				{ offline: true },
 			),
 		);
 		if (signer === null) continue;

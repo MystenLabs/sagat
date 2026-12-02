@@ -89,5 +89,10 @@ export async function signerChange(
 		chain: toBase58(new Uint8Array(32).fill(7)),
 		epoch: 5,
 	});
-	return { pod, bytes: toBase64(await tx.build()) };
+	return {
+		pod,
+		bytes: toBase64(
+			await tx.build({ restrictedMoveCalls: [] }),
+		),
+	};
 }

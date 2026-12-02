@@ -10,6 +10,7 @@ import { messageWithIntent } from '@mysten/sui/cryptography';
 import {
 	Transaction,
 	TransactionDataBuilder,
+	type TransactionData,
 } from '@mysten/sui/transactions';
 import {
 	fromBase64,
@@ -33,6 +34,7 @@ export type SimulatedTransaction =
 		balanceChanges: true;
 		events: true;
 		transaction: true;
+		bcs: true;
 		objectTypes: true;
 	}>;
 
@@ -93,9 +95,9 @@ export interface TransactionPreviewModel {
 	objectTypes: Record<string, string>;
 	events: SuiClientTypes.Event[];
 	/** The parsed transaction (inputs, commands), from the bytes. */
-	transaction: SuiClientTypes.TransactionData;
-	/** The dry run's payload for the Raw JSON tab, or null. */
-	raw: SimulatedTransaction | null;
+	transaction: TransactionData;
+	/** The dry run's payload for the Raw JSON tab, without its bytes, or null. */
+	raw: Partial<SimulatedTransaction> | null;
 }
 
 /** The `0x`-hex blake2b-256 of the intent message, what a Ledger shows. */
@@ -192,30 +194,27 @@ export function gasLabel(cost: bigint): string {
 export function readTransactionBytes(bytes: string): {
 	decoded: Uint8Array;
 	digest: string;
-	transaction: SuiClientTypes.TransactionData;
+	transaction: TransactionData;
 } {
 	const decoded = fromBase64(bytes);
 	return {
 		decoded,
 		digest:
 			TransactionDataBuilder.getDigestFromBytes(decoded),
-		transaction: Transaction.from(
-			bytes,
-		).getData() as SuiClientTypes.TransactionData,
+		transaction: Transaction.from(bytes).getData(),
 	};
 }
 
 /** The chain a transaction's expiration names, base58 like the node's chain identifier; null when it names none. */
 export function namedChain(
-	transaction: SuiClientTypes.TransactionData,
+	transaction: TransactionData,
 ): string | null {
 	const { expiration } = transaction;
-	if (!expiration) return null;
-	if ('ValidDuring' in expiration)
-		return expiration.ValidDuring.chain;
-	if ('Validity' in expiration)
-		return expiration.Validity.chain;
-	return null;
+	return (
+		expiration?.ValidDuring?.chain ??
+		expiration?.Validity?.chain ??
+		null
+	);
 }
 
 /** Everything the Transaction preview block shows, from the bytes and the dry run. */
@@ -308,6 +307,6 @@ export function buildTransactionPreview(
 		objectTypes: result?.objectTypes ?? {},
 		events: result?.events ?? [],
 		transaction,
-		raw: result,
+		raw: result && { ...result, bcs: undefined },
 	};
 }

@@ -373,7 +373,9 @@ describe('POST /v1/proposals with a signer change', () => {
 		) => {
 			const tx = Transaction.from(bytes);
 			tx.setExpiration(expiration);
-			return toBase64(await tx.build());
+			return toBase64(
+				await tx.build({ restrictedMoveCalls: [] }),
+			);
 		};
 		const { ValidDuring } =
 			Transaction.from(bytes).getData().expiration!;

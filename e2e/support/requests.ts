@@ -17,9 +17,9 @@ const BATCH_GET_OBJECTS =
 
 /** Whether `request` is a node read of `pod`'s alias set. */
 export function isAliasRead(request: Request, pod: string) {
-	return Buffer.from(request.postData() ?? '', 'base64')
-		.toString('latin1')
-		.includes(deriveAliasesObjectId(pod));
+	return !!request
+		.postDataBuffer()
+		?.includes(deriveAliasesObjectId(pod));
 }
 
 /**

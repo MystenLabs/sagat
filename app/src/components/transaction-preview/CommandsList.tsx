@@ -1,7 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SuiClientTypes } from '@mysten/sui/client';
+import type { TransactionData } from '@mysten/sui/transactions';
 import { type ReactNode } from 'react';
 
 import { content } from '@/content';
@@ -13,9 +13,8 @@ import { ArgBox, EmptyPanel, Field } from './parts';
 
 const COPY = content.transactionPreview.commands;
 
-type TxData = SuiClientTypes.TransactionData;
-type TxInput = TxData['inputs'][number];
-type Command = TxData['commands'][number];
+type TxInput = TransactionData['inputs'][number];
+type Command = TransactionData['commands'][number];
 type Argument = Record<string, unknown>;
 
 // The commands' shapes vary per kind and the SDK types them as a union
@@ -297,7 +296,7 @@ function CommandBody({
 export function CommandsList({
 	transaction,
 }: {
-	transaction: TxData;
+	transaction: TransactionData;
 }) {
 	if (transaction.commands.length === 0) {
 		return <EmptyPanel>{COPY.empty}</EmptyPanel>;

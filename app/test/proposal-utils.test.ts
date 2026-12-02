@@ -554,7 +554,11 @@ describe('rowExecuteSet', () => {
 		expect(
 			rowExecuteSet({
 				checkedSignerSets,
-				transactionBytes: toBase64(await aliasCall.build()),
+				transactionBytes: toBase64(
+					await aliasCall.build({
+						restrictedMoveCalls: [],
+					}),
+				),
 			}),
 		).toBeNull();
 	});
@@ -568,7 +572,9 @@ describe('enablesSignerChanges', () => {
 				tx.moveCall({
 					target: `0x2::address_alias::${fn}`,
 				});
-			return toBase64(await tx.build());
+			return toBase64(
+				await tx.build({ restrictedMoveCalls: [] }),
+			);
 		};
 		// The same enable call without the transfer.
 		const enableOnly = TransactionDataBuilder.fromBytes(
@@ -579,7 +585,11 @@ describe('enablesSignerChanges', () => {
 			false,
 		);
 		expect(
-			enablesSignerChanges(toBase64(enableOnly.build())),
+			enablesSignerChanges(
+				toBase64(
+					enableOnly.build({ restrictedMoveCalls: [] }),
+				),
+			),
 		).toBe(true);
 		expect(
 			enablesSignerChanges(await withCalls('enable')),

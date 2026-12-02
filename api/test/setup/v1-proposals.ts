@@ -56,7 +56,7 @@ export const insertProposal = async (
 			accountAddress: account,
 			digest: await Transaction.from(
 				transactionBytes,
-			).getDigest(),
+			).getDigest({ restrictedMoveCalls: [] }),
 			transactionBytes,
 			proposerAddress,
 			network,

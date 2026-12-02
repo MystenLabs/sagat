@@ -22,6 +22,7 @@ import {
 	decodeSuiPrivateKey,
 	Signer,
 } from '@mysten/sui/cryptography';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import { toZkLoginPublicIdentifier } from '@mysten/sui/zklogin';
@@ -199,6 +200,12 @@ async function registerE2EWallet(config: E2EWalletConfig) {
 		adapters: [adapter],
 		networks: { [network]: config.rpcUrl },
 		activeNetwork: network,
+		clientFactory: (network, url) =>
+			new SuiGrpcClient({
+				network,
+				baseUrl: url,
+				restrictedMoveCalls: [],
+			}),
 		autoApprove: true,
 		autoConnect: true,
 	});
