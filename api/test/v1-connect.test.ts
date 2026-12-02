@@ -312,6 +312,23 @@ describe('Pods Connect', () => {
 			).toBe(401);
 		});
 
+		test('an app session is no sign-in as a cookie either', async () => {
+			const { session: token } = await open();
+
+			for (const cookie of [
+				`__Host-connected-wallet=${token}`,
+				`connected-wallet=${token}`,
+			])
+				expect(
+					(
+						await app.request(
+							'/v1/accounts?network=localnet',
+							{ headers: { Cookie: cookie } },
+						)
+					).status,
+				).toBe(401);
+		});
+
 		test('a script token is no app session', async () => {
 			const expiry = defaultExpiry();
 			const response = await app.request(

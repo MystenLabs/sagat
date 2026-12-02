@@ -88,7 +88,7 @@ To wait for the result the adapter polls `GET /v1/connect/proposals/{digest}` wi
 - **A session covers every network the API serves.** The proposer is checked on the proposal's network when they propose.
 - **The window stays open as the proposal's page.** The app that opened a window can navigate it later, as it can any wallet's window, and here the viewer may go on to execute in it. Closing it and leaving the proposal to the app's own tab list is the alternative.
 - **Following a ready proposal reads the chain.** While a proposal has its signatures and is not executed, each poll of a waiting app is one node read. The adapter backs off to one poll per 15 seconds.
-- **The window's copy and layout are ours.** There are no design frames for it yet, and its dark values come from the existing tokens.
+- **The window's copy and layout are provisional.** It was built without design frames: the design file was not at hand, so whether frames for it exist is not known. It uses the existing tokens and components only, in light and dark.
 
 ## Known gaps
 
