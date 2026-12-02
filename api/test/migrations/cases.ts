@@ -541,10 +541,51 @@ const timestampsWithTimeZone: MigrationCase = {
 	},
 };
 
+const proposalColumns = `SELECT id, account_address, digest, status, transaction_bytes, proposer_address, description, network, created_at, executed_via FROM proposals ORDER BY 1`;
+
+const proposalOrigin: MigrationCase = {
+	name: '0014 proposal origin',
+	baseline: 13,
+	target: 14,
+	seed: `
+		INSERT INTO accounts (address, name) VALUES ('0xacc', 'Treasury');
+		INSERT INTO proposals (account_address, digest, status, transaction_bytes, proposer_address, description, network, executed_via) VALUES
+			('0xacc', 'DIGEST_1', 0, 'BYTES_1', '0xa1', 'Pay vendor', 'testnet', NULL),
+			('0xacc', 'DIGEST_2', 2, 'BYTES_2', '0xa1', NULL, 'mainnet', '0xacc');
+	`,
+	preserved: [
+		{
+			label: 'proposals',
+			before: proposalColumns,
+			after: proposalColumns,
+		},
+	],
+	verify: async (db) => {
+		// No proposal made before Pods Connect has an origin.
+		expect(
+			await db.rows(
+				`SELECT digest, origin FROM proposals ORDER BY 1`,
+			),
+		).toEqual([
+			['DIGEST_1', null],
+			['DIGEST_2', null],
+		]);
+		await db.pool.query(
+			`UPDATE proposals SET origin = 'https://app.example' WHERE digest = 'DIGEST_1'`,
+		);
+		expect(
+			await db.value(
+				`SELECT origin FROM proposals WHERE digest = 'DIGEST_1'`,
+			),
+		).toBe('https://app.example');
+	},
+};
+
 export const migrationCases: MigrationCase[] = [
 	accountRotation,
 	accountKeys,
 	accountEvents,
 	accountAcceptances,
 	timestampsWithTimeZone,
+	proposalOrigin,
 ];

@@ -453,7 +453,14 @@ const getProposalsByAccountAddress = async ({
  */
 const lookupAndVerifyProposal = async (
 	proposal: ProposalWithSignatures,
-	{ checkThreshold = false }: { checkThreshold?: boolean },
+	{
+		checkThreshold = false,
+		pendingWhenNotOnChain = false,
+	}: {
+		checkThreshold?: boolean;
+		// Answers PENDING, instead of refusing, for a transaction the chain does not have.
+		pendingWhenNotOnChain?: boolean;
+	},
 ): Promise<ProposalStatus> => {
 	const isPending =
 		proposal.status === ProposalStatus.PENDING;
@@ -489,7 +496,8 @@ const lookupAndVerifyProposal = async (
 		proposal.digest,
 	);
 	if (!outcome) {
-		if (!isPending) return proposal.status;
+		if (!isPending || pendingWhenNotOnChain)
+			return proposal.status;
 		// TODO: a transaction that isn't on-chain may also never be able to
 		// run, e.g. when one of its owned inputs was spent elsewhere. Such a
 		// proposal stays pending and blocks new proposals that use the same
@@ -574,6 +582,8 @@ export type CreateProposalInput = {
 	network: string;
 	// For a signer change, aligned with the added set's members. Unvalidated until `normalizeKeyLabels`.
 	labels?: unknown;
+	// The origin of the app that asked for the transaction, from its app session.
+	origin?: string | null;
 };
 
 /**
@@ -587,6 +597,7 @@ export const createProposal = async ({
 	description: rawDescription,
 	network: rawNetwork,
 	labels: rawLabels,
+	origin = null,
 	scopeKind,
 }: CreateProposalInput & {
 	scopeKind: SignerScopeKind;
@@ -792,6 +803,7 @@ export const createProposal = async ({
 				proposerAddress: pubKey.toSuiAddress(),
 				description,
 				network,
+				origin,
 			})
 			.returning();
 
@@ -1142,6 +1154,37 @@ export const verifyProposalByDigest = async (
 			checkThreshold: scopeKind === 'original',
 		},
 	);
+
+/**
+ * A proposal `mayRead` allows, else not found. While it is pending and its
+ * signatures reach a threshold of a set the mirror lists, the chain is asked
+ * for its outcome, which is recorded: the app that asked for the proposal
+ * waits on this, and whoever executed it may never have called verify.
+ */
+export const settleProposal = async (
+	digest: string,
+	mayRead: (proposal: Proposal) => boolean,
+): Promise<Proposal> => {
+	const proposal = await getProposal({ digest });
+	if (!mayRead(proposal)) throw new NotFoundError();
+	if (proposal.status !== ProposalStatus.PENDING)
+		return proposal;
+	const signers = await resolveAccountSigners(
+		proposal.accountAddress,
+		actingSetsOn(proposal.network as SuiNetwork),
+	);
+	if (
+		!signers ||
+		!proposalProgress(proposal, signers).hasReachedThreshold
+	)
+		return proposal;
+	return {
+		...proposal,
+		status: await lookupAndVerifyProposal(proposal, {
+			pendingWhenNotOnChain: true,
+		}),
+	};
+};
 
 type ListInput = {
 	multisigAddress: string;

@@ -53,6 +53,7 @@ import {
 	suiKey,
 	type Difference,
 } from '@/lib/change-signers';
+import { originLabel } from '@/lib/connect';
 import { joinList } from '@/lib/create-multisig';
 import { formatDateTime } from '@/lib/dates';
 import {
@@ -378,6 +379,20 @@ export function ProposalView({
 								</>
 							)}
 						</span>
+						{proposal.origin && (
+							<span
+								className="inline-flex min-w-0 items-center gap-1.5"
+								data-testid="proposal-origin"
+							>
+								<span aria-hidden>·</span>
+								<span className="min-w-0 break-all">
+									{SHARED.requestedBy}{' '}
+									<span className="font-mono text-12">
+										{originLabel(proposal.origin)}
+									</span>
+								</span>
+							</span>
+						)}
 						{createdAt && (
 							<span className="inline-flex items-center gap-1.5 whitespace-nowrap">
 								<span aria-hidden>·</span>

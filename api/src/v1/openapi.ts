@@ -21,6 +21,10 @@ import {
 	ValidationError,
 } from '../errors';
 import {
+	readAppSession,
+	type AppSession,
+} from '../services/app-sessions.service';
+import {
 	authMiddleware,
 	type AuthEnv,
 } from '../services/auth.service';
@@ -155,6 +159,33 @@ const readSession: MiddlewareHandler<AuthEnv> = async (
 	await next();
 };
 export const sessionIfAny = { middleware: readSession };
+
+// Pods Connect: the app's own session, as a bearer token. Never the caller's cookie.
+export type AppSessionEnv = {
+	Variables: { appSession: AppSession };
+};
+const readAppSessionToken: MiddlewareHandler<
+	AppSessionEnv
+> = async (c, next) => {
+	const [scheme, token, ...rest] = (
+		c.req.header('Authorization') ?? ''
+	).split(' ');
+	const session =
+		scheme === 'Bearer' && token && rest.length === 0
+			? await readAppSession(token)
+			: null;
+	if (!session)
+		return c.json({ error: 'Unauthorized' }, 401);
+	c.set('appSession', session);
+	return next();
+};
+export const withAppSession = {
+	middleware: readAppSessionToken,
+	security: [{ appSessionAuth: [] }] as Record<
+		string,
+		string[]
+	>[],
+};
 
 export const unauthorized = error('No valid session.');
 

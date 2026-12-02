@@ -14,6 +14,12 @@
 				"scheme": "bearer",
 				"bearerFormat": "JWT",
 				"description": "A script token from `POST /auth/script-connect`."
+			},
+			"appSessionAuth": {
+				"type": "http",
+				"scheme": "bearer",
+				"bearerFormat": "JWT",
+				"description": "An app session from `POST /v1/accounts/{address}/app-sessions`."
 			}
 		},
 		"schemas": {
@@ -86,6 +92,10 @@
 						"type": ["string", "null"],
 						"description": "The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read."
 					},
+					"origin": {
+						"type": ["string", "null"],
+						"description": "The origin of the app that asked for the transaction through Pods Connect, from the app session the proposal was created with. Only the API’s word, and the session is one a signer of the account opened: read the transaction, not the origin. Null for a proposal made without an app session."
+					},
 					"signerSetsStale": {
 						"type": "boolean",
 						"description": "True when the alias set could not be read from the chain, so the signer sets are as last read."
@@ -108,6 +118,7 @@
 					"signerChange",
 					"events",
 					"executedVia",
+					"origin",
 					"signerSetsStale"
 				]
 			},
@@ -297,6 +308,10 @@
 						"type": "array",
 						"items": { "type": ["string", "null"] },
 						"description": "For a signer change: what the account calls each key of the set it adds, in the order of the composition note. Only keys new to the account are labelled."
+					},
+					"appSession": {
+						"type": "string",
+						"description": "The app session of the app that asked for the transaction, from `POST /v1/accounts/{address}/app-sessions`. It has to cover the account on the network. Its origin is stored as the proposal’s `origin`."
 					}
 				},
 				"required": [
@@ -704,6 +719,139 @@
 				},
 				"required": ["removed", "cancelledProposals"],
 				"description": "What this call did. A request whose signature is already recorded does nothing."
+			},
+			"CreatedAppSession": {
+				"type": "object",
+				"properties": {
+					"session": {
+						"type": "string",
+						"description": "The app session: a signed token the app keeps and sends back as `Authorization: Bearer`. Its claims are the ones a wallet standard window wallet session carries."
+					},
+					"origin": {
+						"type": "string",
+						"description": "The origin of the app the session is for."
+					},
+					"accounts": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/AppSessionAccount"
+						},
+						"description": "One entry: the account the app uses."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "date-time"
+					}
+				},
+				"required": [
+					"session",
+					"origin",
+					"accounts",
+					"expiresAt"
+				]
+			},
+			"AppSessionAccount": {
+				"type": "object",
+				"properties": {
+					"address": {
+						"type": "string",
+						"description": "A Sui address."
+					},
+					"publicKey": {
+						"type": "string",
+						"description": "The multisig public key of the account’s original signer set, Sui-encoded (with its flag) in base64. Empty when that set does not make up the address."
+					},
+					"label": {
+						"type": "string",
+						"description": "The account’s name, when it has one."
+					},
+					"chains": {
+						"type": "array",
+						"items": { "type": "string" },
+						"description": "`sui:<network>` for each network the API serves."
+					},
+					"features": {
+						"type": "array",
+						"items": { "type": "string" },
+						"description": "The wallet standard features the account offers an app: only `sui:signAndExecuteTransaction`."
+					}
+				},
+				"required": [
+					"address",
+					"publicKey",
+					"chains",
+					"features"
+				]
+			},
+			"CreateAppSessionRequest": {
+				"type": "object",
+				"properties": {
+					"origin": {
+						"type": "string",
+						"description": "The origin of the app the session is for, as `new URL(url).origin` gives it: `https`, or `http` on localhost."
+					}
+				},
+				"required": ["origin"]
+			},
+			"AppSession": {
+				"type": "object",
+				"properties": {
+					"origin": {
+						"type": "string",
+						"description": "The origin of the app the session is for."
+					},
+					"accounts": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/AppSessionAccount"
+						},
+						"description": "One entry: the account the app uses."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "date-time"
+					}
+				},
+				"required": ["origin", "accounts", "expiresAt"],
+				"description": "What an app session says, once checked."
+			},
+			"ConnectProposal": {
+				"type": "object",
+				"properties": {
+					"digest": {
+						"type": "string",
+						"description": "A Sui transaction digest."
+					},
+					"status": {
+						"$ref": "#/components/schemas/ProposalStatusName"
+					},
+					"transactionBytes": {
+						"type": "string",
+						"description": "The proposed transaction, as base64 BCS bytes."
+					},
+					"execution": {
+						"type": ["object", "null"],
+						"properties": {
+							"signature": {
+								"type": "string",
+								"description": "The signature that signed for the account on chain."
+							},
+							"effects": {
+								"type": "string",
+								"description": "The transaction’s effects, as base64 BCS bytes."
+							}
+						},
+						"required": ["signature", "effects"],
+						"description": "Read from the chain once the proposal is `SUCCESS` or `FAILURE`. Null until then, and while the node does not have the transaction."
+					}
+				},
+				"required": [
+					"digest",
+					"status",
+					"transactionBytes",
+					"execution"
+				],
+				"description": "What an app sees of a proposal it asked for: where it stands and, once executed, its result."
 			}
 		},
 		"parameters": {}
@@ -712,7 +860,7 @@
 		"/v1/proposals": {
 			"post": {
 				"summary": "Propose a transaction",
-				"description": "Signed over the transaction by an accepted key of an acting signer set, or by a proposer of the account. A member’s signature counts as its first vote. Only one proposal that calls `0x2::address_alias` per account and network is pending at a time. A signer change, recognised by its composition note, is checked against the account’s signers on the network, and the signer set it adds is written.",
+				"description": "Signed over the transaction by an accepted key of an acting signer set, or by a proposer of the account. A member’s signature counts as its first vote. With an app session, the proposal carries the origin of the app that asked for the transaction. Only one proposal that calls `0x2::address_alias` per account and network is pending at a time. A signer change, recognised by its composition note, is checked against the account’s signers on the network, and the signer set it adds is written.",
 				"parameters": [
 					{
 						"schema": {
@@ -746,7 +894,7 @@
 						}
 					},
 					"400": {
-						"description": "The request, transaction or signature is invalid, the network is not supported, or a signer change does not check.",
+						"description": "The request, transaction or signature is invalid, the network is not supported, a signer change does not check, or the app session is not valid for the account on the network.",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -1625,6 +1773,189 @@
 					},
 					"503": {
 						"description": "The signers of the account on the network could not be checked, or the account is busy.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/accounts/{address}/app-sessions": {
+			"post": {
+				"summary": "Open an app session",
+				"security": [
+					{ "cookieAuth": [] },
+					{ "bearerAuth": [] }
+				],
+				"description": "Pods Connect: lets the app at an origin use the account as its wallet. For a caller whose accepted key signs for the account on the network. The session names the origin and the account, lasts 30 days and cannot be revoked. It signs nothing: what the app asks to execute becomes a proposal only when a signer proposes it, and the app can read where those proposals stand.",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"description": "A Sui address in canonical form: `0x` and 64 lower-case hex digits."
+						},
+						"required": true,
+						"description": "A Sui address in canonical form: `0x` and 64 lower-case hex digits.",
+						"name": "address",
+						"in": "path"
+					},
+					{
+						"schema": {
+							"$ref": "#/components/schemas/Network"
+						},
+						"required": true,
+						"description": "A Sui network.",
+						"name": "network",
+						"in": "query"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateAppSessionRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "The app session.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CreatedAppSession"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "The address or origin is invalid, or the network is not supported.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No valid session.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "No caller key is an accepted key of an acting signer set of the account on the network.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "The signers of the account on the network could not be checked, or the account is busy.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/connect/session": {
+			"get": {
+				"summary": "Read an app session",
+				"security": [{ "appSessionAuth": [] }],
+				"description": "What the app session sent as the bearer token says. Open to any origin.",
+				"responses": {
+					"200": {
+						"description": "The origin and the account the session names.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AppSession"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No valid app session.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/connect/proposals/{digest}": {
+			"get": {
+				"summary": "Follow a proposal an app asked for",
+				"security": [{ "appSessionAuth": [] }],
+				"description": "For the app whose session is the bearer token, and only for a proposal created with a session of the same origin on the session’s account. Open to any origin. A pending proposal whose signatures reach a threshold is looked up on chain, and its outcome recorded.",
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"description": "A Sui transaction digest."
+						},
+						"required": true,
+						"description": "A Sui transaction digest.",
+						"name": "digest",
+						"in": "path"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Where the proposal stands and, once executed, its signature and effects from the chain.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConnectProposal"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "The digest is not a valid transaction digest.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "No valid app session.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "No proposal the app asked for on the account has this digest.",
 						"content": {
 							"application/json": {
 								"schema": {

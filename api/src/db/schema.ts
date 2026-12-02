@@ -187,6 +187,8 @@ const proposals = pgTable(
 			.default(sql`NOW()`),
 		// The address of the signer set used at execution.
 		executedVia: text('executed_via'),
+		// The origin of the app that asked for the transaction (Pods Connect).
+		origin: text('origin'),
 	},
 	(table) => [
 		index('proposals_addr_network_idx').on(

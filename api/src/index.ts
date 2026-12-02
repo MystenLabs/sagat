@@ -23,6 +23,7 @@ import multisigRouter from './routes/multisig';
 import proposalsRouter from './routes/proposals';
 import { optionalEnv } from './utils/env';
 import v1App from './v1';
+import { CONNECT_PATH_PREFIX } from './v1/connect';
 
 // Bun serves the default export only once this module has finished
 // evaluating, so no request reaches a database that is behind. Set
@@ -63,24 +64,28 @@ const isAllowedOrigin = (origin: string) =>
 	origin.startsWith('http://localhost:') ||
 	CORS_ALLOWED_ORIGINS.includes(origin);
 
-app.use(
-	'*',
-	cors({
-		origin: (origin) =>
-			isAllowedOrigin(origin)
-				? origin
-				: CORS_ALLOWED_ORIGINS[0],
-		allowMethods: [
-			'GET',
-			'POST',
-			'PUT',
-			'DELETE',
-			'OPTIONS',
-		],
-		allowHeaders: ['Content-Type', 'Authorization'],
-		maxAge: 600,
-		credentials: true,
-	}),
+const appCors = cors({
+	origin: (origin) =>
+		isAllowedOrigin(origin)
+			? origin
+			: CORS_ALLOWED_ORIGINS[0],
+	allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+	allowHeaders: ['Content-Type', 'Authorization'],
+	maxAge: 600,
+	credentials: true,
+});
+// Pods Connect: an app on any origin reads these with its app session as a
+// bearer token. Without credentials, so no cookie comes with the request.
+const anyOriginCors = cors({
+	origin: '*',
+	allowMethods: ['GET', 'OPTIONS'],
+	allowHeaders: ['Authorization'],
+	maxAge: 600,
+});
+app.use('*', (c, next) =>
+	c.req.path.startsWith(CONNECT_PATH_PREFIX)
+		? anyOriginCors(c, next)
+		: appCors(c, next),
 );
 // Form-like posts from a browser must come from an allowed origin. Requests
 // with neither Origin nor Sec-Fetch-Site aren't from a page and skip the check.
