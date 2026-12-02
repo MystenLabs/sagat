@@ -25,8 +25,6 @@ import { formatDateTime } from './dates';
 import { networkLabel, type SuiNetwork } from './network';
 import { sameAddress } from './sui-utils';
 
-export { namedChain } from '@mysten/sagat';
-
 const COPY = content.transactionPreview;
 
 /** The dry run's transaction payload, with everything the preview shows included. */

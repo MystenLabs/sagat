@@ -5,6 +5,7 @@ import {
 	useCurrentAccount,
 	useDAppKit,
 } from '@mysten/dapp-kit-react';
+import { namedChain } from '@mysten/sagat';
 import { Transaction } from '@mysten/sui/transactions';
 import {
 	useMutation,
@@ -33,10 +34,7 @@ import {
 	signRefusedLine,
 } from '@/lib/signers-refused';
 import { toast } from '@/lib/toast';
-import {
-	namedChain,
-	readTransactionBytes,
-} from '@/lib/transaction-preview';
+import { readTransactionBytes } from '@/lib/transaction-preview';
 
 import { apiV1Client } from '../lib/api';
 import { MutationKeys, QueryKeys } from '../lib/queryKeys';

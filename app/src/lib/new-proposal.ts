@@ -4,6 +4,7 @@
 // The rules of the new-proposal wizard, kept free of React: the proposal
 // types, what blocks Review on a transfer, the generated title, and how
 // pasted bytes are read. Its messages come from content.ts.
+import { namedChain } from '@mysten/sagat';
 import type { Account } from '@mysten/sagat/v1';
 import type { ClientWithCoreApi } from '@mysten/sui/client';
 import {
@@ -34,7 +35,6 @@ import {
 } from './create-multisig';
 import { checkPodSigners } from './proposal-integrity';
 import { sameAddress } from './sui-utils';
-import { namedChain } from './transaction-preview';
 import { errorMessage } from './utils';
 
 const COPY = content.newProposal;

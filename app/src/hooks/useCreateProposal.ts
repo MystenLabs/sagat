@@ -7,6 +7,7 @@ import {
 } from '@mysten/dapp-kit-react';
 import {
 	checkSignerChange,
+	namedChain,
 	readCompositionNote,
 } from '@mysten/sagat';
 import type { Account } from '@mysten/sagat/v1';
@@ -33,10 +34,7 @@ import {
 	SignersUncheckedError,
 } from '@/lib/signers-refused';
 import { toast } from '@/lib/toast';
-import {
-	namedChain,
-	readTransactionBytes,
-} from '@/lib/transaction-preview';
+import { readTransactionBytes } from '@/lib/transaction-preview';
 import { SignatureDeclinedError } from '@/lib/wallet-session';
 
 import { useNetwork } from '../contexts/NetworkContext';

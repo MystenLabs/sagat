@@ -1,6 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { namedChain } from '@mysten/sagat';
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { messageWithIntent } from '@mysten/sui/cryptography';
 import { Transaction } from '@mysten/sui/transactions';
@@ -18,7 +19,6 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { formatDateTime } from '../src/lib/dates';
 import {
 	buildTransactionPreview,
-	namedChain,
 	readTransactionBytes,
 	type SimulatedTransaction,
 	type TransactionPreviewInput,
