@@ -3,6 +3,7 @@
 
 import { JWT_COOKIE_NAME } from '../services/auth.service';
 import { accountRoutes } from './accounts';
+import { connectRoutes } from './connect';
 import { createV1App } from './openapi';
 import { proposalRoutes } from './proposals';
 
@@ -31,8 +32,21 @@ v1App.openAPIRegistry.registerComponent(
 	},
 );
 
+v1App.openAPIRegistry.registerComponent(
+	'securitySchemes',
+	'appSessionAuth',
+	{
+		type: 'http',
+		scheme: 'bearer',
+		bearerFormat: 'JWT',
+		description:
+			'An app session from `POST /v1/accounts/{address}/app-sessions`.',
+	},
+);
+
 proposalRoutes(v1App);
 accountRoutes(v1App);
+connectRoutes(v1App);
 
 export const getV1OpenAPIDocument = (): ReturnType<
 	typeof v1App.getOpenAPI31Document

@@ -1064,6 +1064,8 @@ export const content = {
 			heading: 'Proposal',
 			backLabel: 'Proposals',
 			proposedBy: 'Proposed by',
+			/** Before the origin of the app that asked for the transaction (Pods Connect). */
+			requestedBy: 'Requested by',
 			copyLink: 'Copy link',
 			execute: 'Execute',
 			executing: 'Executing…',
@@ -1723,6 +1725,97 @@ export const content = {
 			loadingCoin: 'Loading coin metadata…',
 			footnote:
 				'An estimate of the most this transaction can move out of the pod, not counting gas, and the objects it uses. Compare it with the simulation result and with your wallet before you sign.',
+		},
+	},
+	/** Pods Connect: the window an app opens to use a pod as its wallet. */
+	connect: {
+		/** Next to the wordmark in the window's header. */
+		windowLabel: 'Connect',
+		/** Under the title: what the app calls itself, which is only its word. */
+		appName: (name: string) =>
+			`The app calls itself “${name}”.`,
+		closeWindow: 'Close window',
+		/** Once the app has its answer and the window could not close itself. */
+		done: {
+			title: 'The app has its answer',
+			body: 'You can close this window.',
+		},
+		networkMenu: (network: string) => `Network: ${network}`,
+
+		connect: {
+			title: (origin: string) =>
+				`${origin} wants to use a pod as its wallet`,
+			terms: [
+				'It sees the pod’s address and name, and its signers’ public keys.',
+				'What it asks to execute becomes a proposal. Nothing runs until the pod’s signers approve it.',
+				'It can follow the proposals it asked for, and nothing else in the pod.',
+				'The connection lasts 30 days.',
+			],
+			choosePod: 'Choose a pod',
+			noPods: (network: string) =>
+				`You have no pods on ${network}. Switch network, or create a pod first.`,
+			podsFailed:
+				'Pods couldn’t load your pods. Check your connection and try again.',
+			/** Under a pod that failed a signers check. */
+			podRefused: 'Can’t verify this pod',
+			submit: 'Connect',
+			submitting: 'Connecting…',
+			failed:
+				'Pods couldn’t connect the app. Check your connection and try again.',
+		},
+
+		propose: {
+			title: (origin: string) =>
+				`${origin} asks to execute a transaction`,
+			lead: (pod: string) =>
+				`It becomes a proposal of ${pod}. Nothing runs until the pod’s signers approve it.`,
+			preparing: 'Preparing the transaction…',
+			/** The app session is not the requesting app's for this pod and network, or has expired. */
+			sessionInvalid:
+				'This app’s connection to Pods is no longer valid. Go back to the app and connect again.',
+			sessionUnchecked:
+				'Pods couldn’t check this app’s connection. Check your connection and try again.',
+			wrongNetwork: (network: string) =>
+				`This request is for ${network}.`,
+			switchNetwork: (network: string) =>
+				`Switch to ${network}`,
+			notYourPod: (network: string) =>
+				`You don’t sign for this pod on ${network}, so you can’t propose for it. Connect a wallet that does.`,
+			unreadable:
+				'Pods can’t read the transaction the app sent.',
+			/** Sent from, or its gas paid by, an address other than the pod. */
+			wrongSender:
+				'This transaction isn’t sent from the pod with the pod paying its gas. The app has to build it for the pod.',
+			/** Under the footer: what the app gets, and when. */
+			note: (origin: string) =>
+				`${origin} gets the result once the pod executes the proposal.`,
+		},
+
+		problems: {
+			none: {
+				title: 'Nothing to review',
+				body: 'Open this window from the app you want to connect.',
+			},
+			noOpener: {
+				title: 'This window lost its app',
+				body: 'The app’s tab was closed, or this window wasn’t opened by an app. Go back to the app and try again.',
+			},
+			unreadable: {
+				title: 'Pods can’t read this request',
+				body: 'Go back to the app and try again.',
+			},
+			unsupported: {
+				title: 'A pod can’t do this',
+				body: 'A pod executes transactions through proposals. It can’t sign a message, or sign a transaction without proposing it.',
+			},
+		},
+
+		/** Sent to the app, which shows them: why a request was turned down. */
+		reasons: {
+			unsupported:
+				'Sui Pods only executes transactions, through proposals.',
+			sessionInvalid:
+				'The connection to Sui Pods is no longer valid. Connect again.',
 		},
 	},
 	toasts: {

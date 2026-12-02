@@ -14,6 +14,7 @@ import { type PublicKey } from '@mysten/sui/cryptography';
 import { z } from 'zod';
 
 import { AccountKeyLabelsDataLoader } from '../loaders/account-keys.loader';
+import { originOfAppSession } from '../services/app-sessions.service';
 import { isAccountSigner } from '../services/membership.service';
 import {
 	cancelProposal,
@@ -56,7 +57,7 @@ const createProposalRoute = createRoute({
 	summary: 'Propose a transaction',
 	...sessionIfAny,
 	description:
-		'Signed over the transaction by an accepted key of an acting signer set, or by a proposer of the account. A member’s signature counts as its first vote. Only one proposal that calls `0x2::address_alias` per account and network is pending at a time. A signer change, recognised by its composition note, is checked against the account’s signers on the network, and the signer set it adds is written.',
+		'Signed over the transaction by an accepted key of an acting signer set, or by a proposer of the account. A member’s signature counts as its first vote. With an app session, the proposal carries the origin of the app that asked for the transaction. Only one proposal that calls `0x2::address_alias` per account and network is pending at a time. A signer change, recognised by its composition note, is checked against the account’s signers on the network, and the signer set it adds is written.',
 	request: {
 		query: networkQuery,
 		body: jsonBody(CreateProposalRequestSchema),
@@ -64,7 +65,7 @@ const createProposalRoute = createRoute({
 	responses: {
 		201: proposalResponse('The proposal, as created.'),
 		400: error(
-			'The request, transaction or signature is invalid, the network is not supported, or a signer change does not check.',
+			'The request, transaction or signature is invalid, the network is not supported, a signer change does not check, or the app session is not valid for the account on the network.',
 		),
 		403: error(
 			'The signer may not propose for the account on the network, the address is not an account, or the proposer of a signer change is not an accepted signer of the set it replaces who stays.',
@@ -224,11 +225,20 @@ const proposalAt = async (
 export const proposalRoutes = (app: V1App) => {
 	defineRoute(app, createProposalRoute, async (c) => {
 		const { network } = c.req.valid('query');
-		const { accountAddress, ...body } = c.req.valid('json');
+		const { accountAddress, appSession, ...body } =
+			c.req.valid('json');
 		const proposal = await createProposal({
 			...body,
 			multisigAddress: accountAddress,
 			network,
+			origin:
+				appSession === undefined
+					? null
+					: await originOfAppSession(
+							appSession,
+							accountAddress,
+							network,
+						),
 			scopeKind: 'acting',
 		});
 		return proposalAt(proposal.digest, c.get('publicKeys'));

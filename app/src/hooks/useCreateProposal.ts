@@ -97,6 +97,8 @@ interface CreateProposalParams {
 	description?: string;
 	/** For a signer change that adds a set: a name per key of it, null for none. */
 	labels?: (string | null)[];
+	/** Pods Connect: the app session of the app that asked for the transaction. */
+	appSession?: string;
 }
 
 export function useCreateProposal() {
@@ -116,6 +118,7 @@ export function useCreateProposal() {
 			transactionData,
 			description,
 			labels,
+			appSession,
 		}: CreateProposalParams) => {
 			if (!currentAddress || !currentAccount) {
 				throw new Error(content.errors.noConnectedAccount);
@@ -191,6 +194,7 @@ export function useCreateProposal() {
 				signature: signatureResult.signature as string,
 				description,
 				labels,
+				appSession,
 				network,
 			});
 		},

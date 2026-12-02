@@ -23,6 +23,8 @@ export const QueryKeys = {
 	ProposerProofs: 'proposer-proofs',
 	AliasSets: 'alias-sets',
 	ChainIdentifier: 'chain-identifier',
+	AppSession: 'app-session',
+	ConnectTransaction: 'connect-transaction',
 } as const;
 
 export const MutationKeys = {
@@ -36,6 +38,7 @@ export const MutationKeys = {
 	AcceptInvitation: 'accept-invitation',
 	ExecuteProposal: 'execute-proposal',
 	CreateProposal: 'create-proposal',
+	CreateAppSession: 'create-app-session',
 	VerifyProposal: 'verify-proposal',
 	CreateMultisig: 'create-multisig',
 	TransactionAnalysis: 'transaction-analysis',

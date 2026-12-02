@@ -1,7 +1,10 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-// Keep first: error reporting starts before the other modules load.
+// Keep first: it takes an app's Pods Connect request, and its app session,
+// out of the URL before anything can report the page's address.
+import './lib/connect-hash.ts';
+// Keep second: error reporting starts before the other modules load.
 import './instrument.ts';
 
 import React from 'react';

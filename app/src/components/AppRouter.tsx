@@ -15,12 +15,14 @@ import {
 
 import { content } from '@/content';
 import { getAuthLevel } from '@/lib/auth-level';
+import { CONNECT_PATH } from '@/lib/connect-hash';
 
 import { TOOLS } from '../config/tools';
 import { useApiAuth } from '../contexts/ApiAuthContext';
 import { useSessionBoot } from '../hooks/useSessionBoot';
 import { ApiUnreachable } from './ApiUnreachable';
 import { ChangeSignersPage } from './change-signers/ChangeSignersPage';
+import { ConnectRequestPage } from './connect/ConnectRequestPage';
 import { ConnectWalletCard } from './ConnectWalletCard';
 import { CreateMultisigPage } from './create-multisig/CreateMultisigPage';
 import { DevnetNotSupported } from './DevnetNotSupported';
@@ -69,6 +71,12 @@ const routes: RouteConfig[] = [
 	{
 		path: '/invitations',
 		element: <InvitationsPage />,
+	},
+	// Pods Connect: the window an app opens. `App` renders it without the
+	// shell; the wallet and sign-in gates below apply as on any full route.
+	{
+		path: CONNECT_PATH,
+		element: <ConnectRequestPage />,
 	},
 	// Its own page, not one of the account's tabs. React Router ranks
 	// routes by how specific they are, so the order here doesn't matter.

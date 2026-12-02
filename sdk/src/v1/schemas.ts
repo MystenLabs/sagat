@@ -17,7 +17,32 @@ export const ValidationMessages = {
 		'The transaction digest provided is invalid.',
 	InvalidAddress:
 		'Invalid address. Must be a valid Sui address.',
+	InvalidAppOrigin:
+		'The origin must be an https origin, or an http origin on localhost.',
 } as const;
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+const MAX_APP_ORIGIN_LENGTH = 255;
+
+/**
+ * Whether `origin` can be an app's origin in Pods Connect: written as
+ * `URL.origin` writes it, and `https`, or `http` on this machine.
+ */
+export const isAppOrigin = (origin: string) => {
+	if (origin.length > MAX_APP_ORIGIN_LENGTH) return false;
+	let url: URL;
+	try {
+		url = new URL(origin);
+	} catch {
+		return false;
+	}
+	return (
+		url.origin === origin &&
+		(url.protocol === 'https:' ||
+			(url.protocol === 'http:' &&
+				LOCAL_HOSTS.includes(url.hostname)))
+	);
+};
 
 export const TransactionDigestSchema = z
 	.string()
@@ -208,6 +233,10 @@ export const ProposalSchema = z
 		executedVia: SuiAddressSchema.nullable().meta({
 			description:
 				'The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read.',
+		}),
+		origin: z.string().nullable().meta({
+			description:
+				'The origin of the app that asked for the transaction through Pods Connect, from the app session the proposal was created with. Only the API’s word, and the session is one a signer of the account opened: read the transaction, not the origin. Null for a proposal made without an app session.',
 		}),
 		signerSetsStale,
 	})
@@ -456,6 +485,10 @@ export const CreateProposalRequestSchema = z
 			description:
 				'For a signer change: what the account calls each key of the set it adds, in the order of the composition note. Only keys new to the account are labelled.',
 		}),
+		appSession: z.string().optional().meta({
+			description:
+				'The app session of the app that asked for the transaction, from `POST /v1/accounts/{address}/app-sessions`. It has to cover the account on the network. Its origin is stored as the proposal’s `origin`.',
+		}),
 	})
 	.meta({ id: 'CreateProposalRequest' });
 export type CreateProposalRequest = z.infer<
@@ -484,4 +517,111 @@ export const ProposalListSchema = z
 	.meta({ id: 'ProposalList' });
 export type ProposalList = z.infer<
 	typeof ProposalListSchema
+>;
+
+export const AppSessionAccountSchema = z
+	.object({
+		address: SuiAddressSchema,
+		publicKey: z.string().meta({
+			description:
+				'The multisig public key of the account’s original signer set, Sui-encoded (with its flag) in base64. Empty when that set does not make up the address.',
+		}),
+		label: z.string().optional().meta({
+			description: 'The account’s name, when it has one.',
+		}),
+		chains: z.array(z.string()).meta({
+			description:
+				'`sui:<network>` for each network the API serves.',
+		}),
+		features: z.array(z.string()).meta({
+			description:
+				'The wallet standard features the account offers an app: only `sui:signAndExecuteTransaction`.',
+		}),
+	})
+	.meta({ id: 'AppSessionAccount' });
+export type AppSessionAccount = z.infer<
+	typeof AppSessionAccountSchema
+>;
+
+export const CreateAppSessionRequestSchema = z
+	.object({
+		origin: z
+			.string()
+			.refine(isAppOrigin, {
+				message: ValidationMessages.InvalidAppOrigin,
+			})
+			.meta({
+				description:
+					'The origin of the app the session is for, as `new URL(url).origin` gives it: `https`, or `http` on localhost.',
+			}),
+	})
+	.meta({ id: 'CreateAppSessionRequest' });
+export type CreateAppSessionRequest = z.infer<
+	typeof CreateAppSessionRequestSchema
+>;
+
+const appSessionFields = {
+	origin: z.string().meta({
+		description:
+			'The origin of the app the session is for.',
+	}),
+	accounts: z.array(AppSessionAccountSchema).meta({
+		description: 'One entry: the account the app uses.',
+	}),
+	expiresAt: z.iso.datetime(),
+};
+
+export const AppSessionSchema = z
+	.object(appSessionFields)
+	.meta({
+		id: 'AppSession',
+		description: 'What an app session says, once checked.',
+	});
+export type AppSession = z.infer<typeof AppSessionSchema>;
+
+export const CreatedAppSessionSchema = z
+	.object({
+		session: z.string().meta({
+			description:
+				'The app session: a signed token the app keeps and sends back as `Authorization: Bearer`. Its claims are the ones a wallet standard window wallet session carries.',
+		}),
+		...appSessionFields,
+	})
+	.meta({ id: 'CreatedAppSession' });
+export type CreatedAppSession = z.infer<
+	typeof CreatedAppSessionSchema
+>;
+
+export const ConnectProposalSchema = z
+	.object({
+		digest: TransactionDigestSchema,
+		status: ProposalStatusNameSchema,
+		transactionBytes: z.string().meta({
+			description:
+				'The proposed transaction, as base64 BCS bytes.',
+		}),
+		execution: z
+			.object({
+				signature: z.string().meta({
+					description:
+						'The signature that signed for the account on chain.',
+				}),
+				effects: z.string().meta({
+					description:
+						'The transaction’s effects, as base64 BCS bytes.',
+				}),
+			})
+			.nullable()
+			.meta({
+				description:
+					'Read from the chain once the proposal is `SUCCESS` or `FAILURE`. Null until then, and while the node does not have the transaction.',
+			}),
+	})
+	.meta({
+		id: 'ConnectProposal',
+		description:
+			'What an app sees of a proposal it asked for: where it stands and, once executed, its result.',
+	});
+export type ConnectProposal = z.infer<
+	typeof ConnectProposalSchema
 >;

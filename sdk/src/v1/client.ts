@@ -13,6 +13,9 @@ import {
 	AccountDetailsSchema,
 	AccountListSchema,
 	AccountProposerRemovalSchema,
+	AppSessionSchema,
+	ConnectProposalSchema,
+	CreatedAppSessionSchema,
 	ErrorBodySchema,
 	InvitationAnswerSchema,
 	InvitationListSchema,
@@ -20,6 +23,7 @@ import {
 	ProposalSchema,
 	SuccessSchema,
 	type AccountProposerRequest,
+	type CreateAppSessionRequest,
 	type CreateProposalRequest,
 	type InvitationAnswerRequest,
 	type Network,
@@ -238,6 +242,39 @@ export class SagatV1Client {
 		);
 	}
 
+	/** Opens an app session for the app at `origin` on an account a caller's accepted key signs for on the network. */
+	createAppSession(
+		address: string,
+		{
+			network,
+			...body
+		}: CreateAppSessionRequest & { network: Network },
+	) {
+		return this.#request(
+			CreatedAppSessionSchema,
+			`/v1/accounts/${encodeURIComponent(address)}/app-sessions`,
+			{ method: 'POST', query: { network }, body },
+		);
+	}
+
+	/** What an app session says, checked by the API. Sent as a bearer token, without the caller's own session. */
+	getAppSession(session: string) {
+		return this.#request(
+			AppSessionSchema,
+			'/v1/connect/session',
+			{ bearer: session },
+		);
+	}
+
+	/** Where a proposal the session's app asked for stands, and its result once executed. */
+	getConnectProposal(digest: string, session: string) {
+		return this.#request(
+			ConnectProposalSchema,
+			`/v1/connect/proposals/${encodeURIComponent(digest)}`,
+			{ bearer: session },
+		);
+	}
+
 	async #request<T extends z.ZodType>(
 		schema: T,
 		endpoint: string,
@@ -245,10 +282,13 @@ export class SagatV1Client {
 			method = 'GET',
 			query,
 			body: requestBody,
+			bearer,
 		}: {
 			method?: 'GET' | 'POST' | 'DELETE';
 			query?: Record<string, string>;
 			body?: unknown;
+			// An app session: sent instead of the caller's own session.
+			bearer?: string;
 		} = {},
 	): Promise<z.output<T>> {
 		const search = query
@@ -259,15 +299,19 @@ export class SagatV1Client {
 			{
 				method,
 				signal: AbortSignal.timeout(this.#timeoutMs),
-				credentials: 'include',
+				credentials:
+					bearer === undefined ? 'include' : 'omit',
+				headers: {
+					...(bearer === undefined
+						? {}
+						: { Authorization: `Bearer ${bearer}` }),
+					...(requestBody === undefined
+						? {}
+						: { 'Content-Type': 'application/json' }),
+				},
 				...(requestBody === undefined
 					? {}
-					: {
-							headers: {
-								'Content-Type': 'application/json',
-							},
-							body: JSON.stringify(requestBody),
-						}),
+					: { body: JSON.stringify(requestBody) }),
 			},
 		);
 		// Only a body that is not JSON is tolerated; a failed read rejects.

@@ -139,6 +139,7 @@ export const toV1Proposal = (
 		cancelled: toV1AccountEvent(events.cancelled),
 	},
 	executedVia: proposal.executedVia,
+	origin: proposal.origin,
 	signerSetsStale,
 });
 

@@ -29,6 +29,7 @@ export function v1Proposal(
 			cancelled: null,
 		},
 		executedVia: null,
+		origin: null,
 		signerSetsStale: false,
 		...fields,
 	};

@@ -8,11 +8,13 @@ import {
 } from 'react-router-dom';
 
 import { AppRouter } from './components/AppRouter';
+import { ConnectWindow } from './components/connect/ConnectWindow';
 import { PageCrashed } from './components/CrashScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppShell } from './components/shell/AppShell';
 import { TestModeBanner } from './components/TestModeBanner';
 import { useNetwork } from './contexts/NetworkContext';
+import { CONNECT_PATH } from './lib/connect-hash';
 import { reportCrash } from './lib/error-reporting';
 
 function AppContent() {
@@ -25,9 +27,12 @@ function AppContent() {
 		location.pathname === '/create' ||
 		location.pathname.startsWith('/tools');
 	const showBanner = isTestMode && !hideBanner;
+	// The window an app opens: no sidebar, and the network sits in its header.
+	const connect = location.pathname === CONNECT_PATH;
+	const Frame = connect ? ConnectWindow : AppShell;
 
 	return (
-		<AppShell>
+		<Frame>
 			<ErrorBoundary
 				resetKey={`${network}|${currentAccount?.address ?? ''}|${location.pathname}`}
 				onError={(error, info) =>
@@ -37,10 +42,10 @@ function AppContent() {
 					<PageCrashed onRetry={reset} />
 				)}
 			>
-				{showBanner && <TestModeBanner />}
+				{showBanner && !connect && <TestModeBanner />}
 				<AppRouter />
 			</ErrorBoundary>
-		</AppShell>
+		</Frame>
 	);
 }
 
