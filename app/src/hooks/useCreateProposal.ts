@@ -97,6 +97,8 @@ interface CreateProposalParams {
 	description?: string;
 	/** For a signer change that adds a set: a name per key of it, null for none. */
 	labels?: (string | null)[];
+	/** The app that asked for it, when it came through the web-wallet window. */
+	dapp?: { session: string; origin: string };
 }
 
 export function useCreateProposal() {
@@ -116,6 +118,7 @@ export function useCreateProposal() {
 			transactionData,
 			description,
 			labels,
+			dapp,
 		}: CreateProposalParams) => {
 			if (!currentAddress || !currentAccount) {
 				throw new Error(content.errors.noConnectedAccount);
@@ -192,6 +195,7 @@ export function useCreateProposal() {
 				description,
 				labels,
 				network,
+				dapp,
 			});
 		},
 		onSuccess: async (proposal) => {

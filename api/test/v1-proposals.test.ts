@@ -145,6 +145,7 @@ describe('GET /v1/proposals/:digest', () => {
 				cancelled: null,
 			},
 			executedVia: null,
+			origin: null,
 			signerSetsStale: false,
 			signerChange: null,
 		});

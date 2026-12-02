@@ -9,10 +9,12 @@ import {
 
 import { AppRouter } from './components/AppRouter';
 import { PageCrashed } from './components/CrashScreen';
+import { DappRequestPage } from './components/dapp/DappRequestPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppShell } from './components/shell/AppShell';
 import { TestModeBanner } from './components/TestModeBanner';
 import { useNetwork } from './contexts/NetworkContext';
+import { DAPP_REQUEST_PATH } from './lib/dapp-request';
 import { reportCrash } from './lib/error-reporting';
 
 function AppContent() {
@@ -47,7 +49,21 @@ function AppContent() {
 function App() {
 	return (
 		<BrowserRouter>
-			<AppContent />
+			{/* An app's wallet window: no shell, only the request. */}
+			{window.location.pathname === DAPP_REQUEST_PATH ? (
+				<ErrorBoundary
+					onError={(error, info) =>
+						reportCrash(error, info, 'page')
+					}
+					fallback={({ reset }) => (
+						<PageCrashed onRetry={reset} />
+					)}
+				>
+					<DappRequestPage />
+				</ErrorBoundary>
+			) : (
+				<AppContent />
+			)}
 		</BrowserRouter>
 	);
 }

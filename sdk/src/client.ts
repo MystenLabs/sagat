@@ -6,8 +6,12 @@ import {
 	type Address,
 	type AuthCheckResponse,
 	type AuthResponse,
+	type CreateDappConnectionRequest,
+	type CreateDappConnectionResponse,
 	type CreateMultisigRequest,
 	type CreateProposalRequest,
+	type DappConnection,
+	type DappProposalExecution,
 	type Multisig,
 	type MultisigMember,
 	type MultisigWithMembers,
@@ -17,6 +21,8 @@ import {
 	type PublicProposal,
 	type ScriptConnectResponse,
 	type SignedMessageRequest,
+	type VerifiedDappSession,
+	type VerifyDappSessionRequest,
 	type VoteProposalRequest,
 	type VoteProposalResponse,
 } from './types.js';
@@ -385,6 +391,65 @@ export class SagatClient {
 				}),
 			},
 		);
+	}
+
+	/** Shares pods with an app, answering the app's session token. */
+	async createDappConnection(
+		data: CreateDappConnectionRequest,
+	) {
+		return this.#request<CreateDappConnectionResponse>(
+			'/dapp/connections',
+			{ method: 'POST', body: JSON.stringify(data) },
+		);
+	}
+
+	/** The apps the signed-in keys connected. */
+	async getDappConnections() {
+		return this.#request<DappConnection[]>(
+			'/dapp/connections',
+		);
+	}
+
+	async revokeDappConnection(id: string) {
+		return this.#request<{ revoked: boolean }>(
+			`/dapp/connections/${encodeURIComponent(id)}`,
+			{ method: 'DELETE' },
+		);
+	}
+
+	/** Checks an app's session for a request about one pod on one network. */
+	async verifyDappSession(data: VerifyDappSessionRequest) {
+		return this.#request<VerifiedDappSession>(
+			'/dapp/sessions/verify',
+			{ method: 'POST', body: JSON.stringify(data) },
+		);
+	}
+
+	/** Where an app reads whether a proposal's transaction ran. */
+	dappExecutionUrl(digest: string) {
+		return `${this.#apiUrl}/dapp/proposals/${encodeURIComponent(digest)}/execution`;
+	}
+
+	/**
+	 * Whether a proposal's transaction ran. A plain request without
+	 * credentials, as apps make it: the route answers any origin with `*`,
+	 * which browsers refuse for credentialed requests.
+	 */
+	async getDappProposalExecution(digest: string) {
+		const response = await this.#fetchOverride(
+			this.dappExecutionUrl(digest),
+			{
+				credentials: 'omit',
+				cache: 'no-store',
+				signal: AbortSignal.timeout(this.#timeoutMs),
+			},
+		);
+		if (!response.ok)
+			throw new SagatApiError(
+				`Request failed with status ${response.status}`,
+				response.status,
+			);
+		return (await response.json()) as DappProposalExecution;
 	}
 
 	async #request<T>(

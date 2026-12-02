@@ -541,10 +541,68 @@ const timestampsWithTimeZone: MigrationCase = {
 	},
 };
 
+const dappConnections: MigrationCase = {
+	name: '0014 dapp connections',
+	baseline: 13,
+	target: 14,
+	seed: `
+		INSERT INTO addresses (public_key, address) VALUES ('AKEY1', '0xa1');
+		INSERT INTO accounts (address, name) VALUES ('0xacc', 'Treasury');
+		INSERT INTO proposals (account_address, digest, transaction_bytes, proposer_address, network)
+			VALUES ('0xacc', 'D1', 'AA==', '0xa1', 'testnet');
+	`,
+	preserved: [
+		{
+			label: 'proposals',
+			before: `SELECT id, account_address, digest, status, transaction_bytes, proposer_address, network FROM proposals ORDER BY 1`,
+			after: `SELECT id, account_address, digest, status, transaction_bytes, proposer_address, network FROM proposals ORDER BY 1`,
+		},
+	],
+	verify: async (db) => {
+		// Proposals made before apps could connect come from Pods itself.
+		expect(
+			await db.rows(
+				`SELECT origin, dapp_connection_id FROM proposals`,
+			),
+		).toEqual([[null, null]]);
+
+		const id = await db.value(`
+			INSERT INTO dapp_connections (origin, app_name, public_key, account_addresses)
+			VALUES ('https://dapp.example', 'Swap', 'AKEY1', '["0xacc"]')
+			RETURNING id`);
+		expect(
+			await db.rows(
+				`SELECT origin, account_addresses, revoked_at IS NULL, created_at IS NOT NULL FROM dapp_connections`,
+			),
+		).toEqual([
+			['https://dapp.example', ['0xacc'], true, true],
+		]);
+		await db.value(
+			`UPDATE proposals SET origin = 'https://dapp.example', dapp_connection_id = '${id}'`,
+		);
+
+		await expect(
+			db.value(`
+				INSERT INTO dapp_connections (origin, app_name, public_key, account_addresses)
+				VALUES ('https://dapp.example', 'Swap', 'UNKNOWN_KEY', '["0xacc"]')`),
+		).rejects.toThrow(
+			/dapp_connections_public_key_addresses_public_key_fk/,
+		);
+		await expect(
+			db.value(
+				`UPDATE proposals SET dapp_connection_id = gen_random_uuid()`,
+			),
+		).rejects.toThrow(
+			/proposals_dapp_connection_id_dapp_connections_id_fk/,
+		);
+	},
+};
+
 export const migrationCases: MigrationCase[] = [
 	accountRotation,
 	accountKeys,
 	accountEvents,
 	accountAcceptances,
 	timestampsWithTimeZone,
+	dappConnections,
 ];

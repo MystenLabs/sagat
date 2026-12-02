@@ -15,7 +15,15 @@ function isDigest(token: string) {
 	);
 }
 
-export function maskDigestsInText(text: string): string {
+// The request in the hash of Pods' web-wallet window (`DAPP_REQUEST_PATH`)
+// carries the app's session token, so it never leaves in a report.
+const DAPP_REQUEST_HASH = /(\/dapp-request)#[^\s"'<>]*/g;
+
+export function maskDigestsInText(raw: string): string {
+	const text = raw.replace(
+		DAPP_REQUEST_HASH,
+		'$1#:request',
+	);
 	return text.replace(TOKEN, (token, offset: number) => {
 		if (isDigest(token)) return ':digest';
 		if (text[offset - 1] !== '%') return token;

@@ -19,6 +19,9 @@ import { register } from './metrics';
 import { metricsMiddleware } from './middleware/metrics';
 import addressesRouter from './routes/addresses';
 import authRouter from './routes/auth';
+import dappRouter, {
+	DAPP_EXECUTION_PATH,
+} from './routes/dapp';
 import multisigRouter from './routes/multisig';
 import proposalsRouter from './routes/proposals';
 import { optionalEnv } from './utils/env';
@@ -63,24 +66,28 @@ const isAllowedOrigin = (origin: string) =>
 	origin.startsWith('http://localhost:') ||
 	CORS_ALLOWED_ORIGINS.includes(origin);
 
-app.use(
-	'*',
-	cors({
-		origin: (origin) =>
-			isAllowedOrigin(origin)
-				? origin
-				: CORS_ALLOWED_ORIGINS[0],
-		allowMethods: [
-			'GET',
-			'POST',
-			'PUT',
-			'DELETE',
-			'OPTIONS',
-		],
-		allowHeaders: ['Content-Type', 'Authorization'],
-		maxAge: 600,
-		credentials: true,
-	}),
+const appCors = cors({
+	origin: (origin) =>
+		isAllowedOrigin(origin)
+			? origin
+			: CORS_ALLOWED_ORIGINS[0],
+	allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+	allowHeaders: ['Content-Type', 'Authorization'],
+	maxAge: 600,
+	credentials: true,
+});
+// Apps that use Pods as a wallet read their proposal's execution from their
+// own origin. That route reads only the chain, so any origin may, without
+// credentials.
+const publicCors = cors({
+	origin: '*',
+	allowMethods: ['GET', 'OPTIONS'],
+	maxAge: 600,
+});
+app.use('*', (c, next) =>
+	DAPP_EXECUTION_PATH.test(c.req.path)
+		? publicCors(c, next)
+		: appCors(c, next),
 );
 // Form-like posts from a browser must come from an allowed origin. Requests
 // with neither Origin nor Sec-Fetch-Site aren't from a page and skip the check.
@@ -133,6 +140,7 @@ app.route('/auth', authRouter);
 app.route('/addresses', addressesRouter);
 app.route('/multisig', multisigRouter);
 app.route('/proposals', proposalsRouter);
+app.route('/dapp', dappRouter);
 app.route('/', v1App);
 
 // Map known errors

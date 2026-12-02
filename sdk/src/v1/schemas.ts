@@ -209,6 +209,10 @@ export const ProposalSchema = z
 			description:
 				'The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read.',
 		}),
+		origin: z.string().nullable().meta({
+			description:
+				"The origin (scheme, host and port) of the app that asked for the proposal through Pods' web-wallet window, checked against the app's session. Null when it was made in Pods.",
+		}),
 		signerSetsStale,
 	})
 	.meta({ id: 'Proposal' });
@@ -456,6 +460,21 @@ export const CreateProposalRequestSchema = z
 			description:
 				'For a signer change: what the account calls each key of the set it adds, in the order of the composition note. Only keys new to the account are labelled.',
 		}),
+		dapp: z
+			.object({
+				session: z.string().meta({
+					description: "The app's session token.",
+				}),
+				origin: z.string().meta({
+					description:
+						"The app's origin, as its window request names it.",
+				}),
+			})
+			.optional()
+			.meta({
+				description:
+					"Set when an app asked for the proposal through Pods' web-wallet window. The session must be for this origin, account and network, and the signature must come from the key that connected the app.",
+			}),
 	})
 	.meta({ id: 'CreateProposalRequest' });
 export type CreateProposalRequest = z.infer<

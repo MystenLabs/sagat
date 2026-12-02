@@ -1080,6 +1080,11 @@ export const content = {
 				'Add the proposal digest to the URL as ?digest=… to open it.',
 		},
 		detail: {
+			/**
+			 * The app that asked for the proposal through Pods’ wallet window,
+			 * named by its host: the name an app gives itself isn’t checked.
+			 */
+			fromApp: (host: string) => `From ${host}`,
 			export: 'Export',
 			switchToSeePreview: (network: string) =>
 				`Switch to ${network} to see the transaction preview.`,
@@ -1723,6 +1728,92 @@ export const content = {
 			loadingCoin: 'Loading coin metadata…',
 			footnote:
 				'An estimate of the most this transaction can move out of the pod, not counting gas, and the objects it uses. Compare it with the simulation result and with your wallet before you sign.',
+		},
+	},
+	/** The window an app opens when it uses Pods as its wallet. */
+	dappRequest: {
+		/** The line under the title: who is asking. */
+		from: (appName: string, origin: string) =>
+			`${appName} · ${origin}`,
+		invalid: {
+			title: 'This request can’t be read',
+			description:
+				'Open Pods from the app again. If this keeps happening, the app may be using an old version of the Pods wallet.',
+		},
+		noOpener: {
+			title: 'The app that opened this window is gone',
+			description:
+				'Go back to the app and try again. This window can be closed.',
+		},
+		/** Sent to an app that asks for anything but sign-and-execute; the window closes at once. */
+		unsupported:
+			'Pods only supports signAndExecuteTransaction. It can’t sign messages or transactions on their own.',
+		rejected: 'The request was rejected in Pods.',
+		connect: {
+			title: (appName: string) => `Connect ${appName}`,
+			description:
+				'Choose the pods this app can propose transactions for. The app sees each pod’s name, address and signers’ public keys, and the key you connect with.',
+			noPods: 'You have no pods to share yet.',
+			noPodsDescription:
+				'Create a pod or accept an invitation in Pods, then connect the app again.',
+			podLine: (threshold: string) =>
+				`${threshold} to approve`,
+			connect: (count: number) =>
+				count === 0
+					? 'Connect'
+					: count === 1
+						? 'Connect 1 pod'
+						: `Connect ${count} pods`,
+			connecting: 'Connecting…',
+			failed: 'The app couldn’t be connected.',
+		},
+		propose: {
+			title: (appName: string, podName: string) =>
+				`${appName} asks ${podName} to execute a transaction`,
+			verifying: 'Checking the app’s session…',
+			building: 'Building the transaction…',
+			buildFailed: (message: string) =>
+				`Pods couldn’t build this transaction from your pod: ${message}`,
+			noGas: (podName: string) =>
+				`${podName} doesn’t have enough SUI to pay gas. Send it some SUI, then try again.`,
+			sessionFailed: 'The app’s Pods session isn’t valid',
+			podMissingTitle: 'This pod isn’t available',
+			podMissing:
+				'This pod isn’t one of yours in Pods, or you haven’t accepted it.',
+			wrongKeyTitle: 'Connected with another wallet',
+			wrongKey: (address: string) =>
+				`This app was connected with another wallet. Switch to ${address} to propose for it.`,
+			networkTitle: 'This network isn’t supported',
+			network: (chain: string) =>
+				`Pods can’t propose on ${chain}. Switch the app to mainnet or testnet.`,
+			/** The proposal's title until it's edited: the app's host, which, unlike its name, is checked. */
+			defaultTitle: (host: string) => `From ${host}`,
+			runsLater: (podName: string) =>
+				`This runs when ${podName}’s signers reach the threshold, not when you sign. Pods simulates it again before it executes.`,
+		},
+		proposed: {
+			title: 'Proposal created',
+			description: (
+				podName: string,
+				weight: number,
+				threshold: number,
+			) =>
+				`It shows in ${podName}’s Proposals with your signature, ${weight} of the ${threshold} weight it needs.`,
+			signersTitle: 'The other signers sign',
+			signersLine: (threshold: number) =>
+				`Once signatures reach ${threshold}, anyone can execute it.`,
+			/** Your signature alone reached the threshold. */
+			readyTitle: 'Ready to run in Pods',
+			readyLine:
+				'Signatures reached the threshold, so anyone can execute it.',
+			appWaitsTitle: (appName: string) =>
+				`${appName} keeps waiting`,
+			appWaitsLine:
+				'Its request stays open until the proposal executes. Keep the app open to see the result there. The progress is always here in Pods.',
+			executed: 'Executed',
+			failed: 'Ran and failed',
+			cancelled: 'Cancelled',
+			backToApp: (appName: string) => `Back to ${appName}`,
 		},
 	},
 	toasts: {
