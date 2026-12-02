@@ -585,11 +585,7 @@ describe('enablesSignerChanges', () => {
 			false,
 		);
 		expect(
-			enablesSignerChanges(
-				toBase64(
-					enableOnly.build({ restrictedMoveCalls: [] }),
-				),
-			),
+			enablesSignerChanges(toBase64(enableOnly.build())),
 		).toBe(true);
 		expect(
 			enablesSignerChanges(await withCalls('enable')),

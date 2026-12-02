@@ -713,7 +713,7 @@ export const createProposal = async ({
 
 	// Verify the supplied user signature before doing any RPC work for the
 	// request. A fully resolved transaction builds without a client. Alias
-	// calls are checked on their own, above.
+	// calls have their own checks.
 	const built = await readable(() =>
 		proposedTransaction.build({ restrictedMoveCalls: [] }),
 	);

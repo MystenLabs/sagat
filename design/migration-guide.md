@@ -285,6 +285,8 @@ A signer change is a proposal that replaces one acting signer set with another o
 
 ### Building one
 
+`@mysten/sui` 3.x refuses `0x2::address_alias` calls by default, so pass `restrictedMoveCalls: []` to `build`, `toJSON` and `getDigest`, or set it on the client.
+
 1. Enable signer changes once per network: propose a transaction built with `buildEnable(tx)` and execute it like any proposal. `enable` cannot share a transaction with the first change.
 2. Build the change with `buildSignerChange(tx, { account, aliases, oldSet, newSet, known, chain, epoch })`, on a transaction whose sender is the account. `aliases` is the account's alias set from a node you pick, `oldSet` the address of the set being replaced, `newSet` the new composition, `known` every composition you know for the aliases, the old set included, `chain` the network's chain identifier and `epoch` the current epoch. It throws when the new set is already an alias, since a signer change always adds a set; to remove a set without adding one, propose the `remove` alone, with no note, as a plain alias proposal. It appends `add` and `remove` in the order the alias set allows, then the composition note, and an expiration that names the chain and is valid through the end of the next epoch. A change that expired is proposed again. It stays listed as pending, but no longer counts for one at a time.
 3. Propose it with `POST /v1/proposals`, signed by an accepted signer of the old set who stays in the new one. Share it with the new signers: they confirm the change by signing it. `labels` names the new set's keys, in the order of the note. Only keys new to the account are labelled.
