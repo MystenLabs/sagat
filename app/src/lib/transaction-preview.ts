@@ -25,6 +25,8 @@ import { formatDateTime } from './dates';
 import { networkLabel, type SuiNetwork } from './network';
 import { sameAddress } from './sui-utils';
 
+export { namedChain } from '@mysten/sagat';
+
 const COPY = content.transactionPreview;
 
 /** The dry run's transaction payload, with everything the preview shows included. */
@@ -203,18 +205,6 @@ export function readTransactionBytes(bytes: string): {
 			TransactionDataBuilder.getDigestFromBytes(decoded),
 		transaction: Transaction.from(bytes).getData(),
 	};
-}
-
-/** The chain a transaction's expiration names, base58 like the node's chain identifier; null when it names none. */
-export function namedChain(
-	transaction: TransactionData,
-): string | null {
-	const { expiration } = transaction;
-	return (
-		expiration?.ValidDuring?.chain ??
-		expiration?.Validity?.chain ??
-		null
-	);
 }
 
 /** Everything the Transaction preview block shows, from the bytes and the dry run. */
