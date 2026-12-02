@@ -4,11 +4,9 @@
 // The rules of the new-proposal wizard, kept free of React: the proposal
 // types, what blocks Review on a transfer, the generated title, and how
 // pasted bytes are read. Its messages come from content.ts.
+import { namedChain } from '@mysten/sagat';
 import type { Account } from '@mysten/sagat/v1';
-import type {
-	ClientWithCoreApi,
-	SuiClientTypes,
-} from '@mysten/sui/client';
+import type { ClientWithCoreApi } from '@mysten/sui/client';
 import {
 	Transaction,
 	TransactionDataBuilder,
@@ -37,7 +35,6 @@ import {
 } from './create-multisig';
 import { checkPodSigners } from './proposal-integrity';
 import { sameAddress } from './sui-utils';
-import { namedChain } from './transaction-preview';
 import { errorMessage } from './utils';
 
 const COPY = content.newProposal;
@@ -450,9 +447,7 @@ function readBase64(bytes: string): ReadTransaction {
 			sender: data.sender,
 			gasOwner: data.gasData.owner,
 			commands: data.commands.length,
-			named: namedChain(
-				data as SuiClientTypes.TransactionData,
-			),
+			named: namedChain(data),
 		};
 	} catch {
 		return { kind: 'unreadable' };
@@ -479,9 +474,7 @@ function readJson(json: string): ReadTransaction {
 			sender: data.sender,
 			gasOwner: data.gasData.owner,
 			commands: data.commands.length,
-			named: namedChain(
-				data as SuiClientTypes.TransactionData,
-			),
+			named: namedChain(data),
 		};
 	} catch {
 		return { kind: 'unreadable' };

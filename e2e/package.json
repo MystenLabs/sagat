@@ -13,8 +13,8 @@
 	"devDependencies": {
 		"@mysten-incubation/dev-wallet": "0.6.0",
 		"@mysten/sagat": "workspace:*",
-		"@mysten/signers": "^1.1.35",
-		"@mysten/sui": "^2.39.1",
+		"@mysten/signers": "^2.0.1",
+		"@mysten/sui": "^3.0.1",
 		"@playwright/test": "1.64.1",
 		"@types/node": "^24.5.2",
 		"esbuild": "^0.28.2",

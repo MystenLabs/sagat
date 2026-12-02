@@ -696,7 +696,9 @@ export const validateProposedTransaction = async (
 		);
 	}
 
-	const digest = await proposedTransaction.getDigest();
+	const digest = await proposedTransaction.getDigest({
+		restrictedMoveCalls: [],
+	});
 	if (pendingProposals.some((p) => p.digest === digest)) {
 		throw new ValidationError(
 			'A proposal with the same digest already exists.',

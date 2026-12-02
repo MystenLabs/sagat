@@ -712,9 +712,10 @@ export const createProposal = async ({
 	const labels = signerChangeLabels(note, rawLabels);
 
 	// Verify the supplied user signature before doing any RPC work for the
-	// request. A fully resolved transaction builds without a client.
+	// request. A fully resolved transaction builds without a client. Alias
+	// calls have their own checks.
 	const built = await readable(() =>
-		proposedTransaction.build(),
+		proposedTransaction.build({ restrictedMoveCalls: [] }),
 	);
 	await verifyTransactionSignature(
 		pubKey,
@@ -784,7 +785,9 @@ export const createProposal = async ({
 			.insert(SchemaProposals)
 			.values({
 				accountAddress: multisigAddress,
-				digest: await proposedTransaction.getDigest(),
+				digest: await proposedTransaction.getDigest({
+					restrictedMoveCalls: [],
+				}),
 				transactionBytes: built.toBase64(),
 				proposerAddress: pubKey.toSuiAddress(),
 				description,

@@ -101,7 +101,7 @@ export const signerAddressOf = (
 		const parsed = parseSerializedSignature(signature);
 		return (
 			parsed.signatureScheme === 'MultiSig'
-				? new MultiSigPublicKey(parsed.multisig.multisig_pk)
+				? new MultiSigPublicKey(parsed.multisig.multisigPk)
 				: publicKeyFromRawBytes(
 						parsed.signatureScheme,
 						parsed.publicKey,

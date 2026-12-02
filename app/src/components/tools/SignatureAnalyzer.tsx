@@ -293,7 +293,7 @@ export default function SignatureAnalyzer() {
 				) {
 					// Create MultiSigPublicKey instance to access all the metadata
 					const multiSigPubKey = new MultiSigPublicKey(
-						parsedSignature.multisig.multisig_pk,
+						parsedSignature.multisig.multisigPk,
 					);
 
 					// Get all participants with their weights

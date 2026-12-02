@@ -1,7 +1,6 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getJsonRpcFullnodeUrl } from '@mysten/sui/jsonRpc';
 import { type Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import {
 	expect,
@@ -12,6 +11,7 @@ import {
 	type Route,
 } from '@playwright/test';
 
+import { FULLNODE_URLS } from '../../app/src/lib/network';
 import type { E2EWalletConfig } from '../wallet/types';
 import { E2E } from './env';
 import { Identity } from './identity';
@@ -387,8 +387,7 @@ export async function serveFullnodeLocally(
 	target: Page | BrowserContext,
 	network: 'mainnet' | 'testnet' | 'devnet',
 ) {
-	const host = new URL(getJsonRpcFullnodeUrl(network))
-		.hostname;
+	const host = new URL(FULLNODE_URLS[network]).hostname;
 	await target.route(
 		(url) => url.hostname === host,
 		async (route) => {

@@ -198,7 +198,9 @@ export const buildCastChange = async (
 			maxEpoch: String(epoch + 1n),
 		},
 	});
-	return toBase64(await tx.build());
+	return toBase64(
+		await tx.build({ restrictedMoveCalls: [] }),
+	);
 };
 
 // The cast's change to `newSet`, proposed by `k1` through `/v1`.

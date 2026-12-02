@@ -6,7 +6,6 @@ import {
 	useCurrentNetwork,
 	useDAppKit,
 } from '@mysten/dapp-kit-react';
-import type { SuiClientTypes } from '@mysten/sui/client';
 import {
 	Transaction,
 	TransactionDataBuilder,
@@ -87,7 +86,7 @@ function senderOf(transactionData: string): string | null {
  */
 function previewBytes(
 	input: string,
-	simulated?: SuiClientTypes.TransactionData,
+	simulated?: Uint8Array,
 ): string | null {
 	const trimmed = input.trim();
 	try {
@@ -95,11 +94,7 @@ function previewBytes(
 			Transaction.from(trimmed);
 			return trimmed;
 		}
-		if (simulated) {
-			return toBase64(
-				TransactionDataBuilder.restore(simulated).build(),
-			);
-		}
+		if (simulated) return toBase64(simulated);
 		const tx = Transaction.from(trimmed);
 		if (!tx.isFullyResolved()) return null;
 		return toBase64(
@@ -288,7 +283,7 @@ export default function SigningTool() {
 	const simulation = current
 		? simulationProps(dryRun)
 		: pendingSimulation;
-	const simulated = simulation?.result?.transaction;
+	const simulated = simulation?.result?.bcs;
 
 	// What the preview shows and what is signed, so the digest and Ledger
 	// hash the user checked are those of the signed bytes.

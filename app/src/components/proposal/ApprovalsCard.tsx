@@ -5,7 +5,10 @@ import {
 	useCurrentAccount,
 	useDAppKit,
 } from '@mysten/dapp-kit-react';
-import { type SignerChange } from '@mysten/sagat';
+import {
+	namedChain,
+	type SignerChange,
+} from '@mysten/sagat';
 import { type Proposal } from '@mysten/sagat/v1';
 import { useQuery } from '@tanstack/react-query';
 import { Pen, Play, X } from 'lucide-react';
@@ -85,10 +88,7 @@ import {
 	type ProposalStatusKey,
 } from '@/lib/proposalUtils';
 import { signRefusedLine } from '@/lib/signers-refused';
-import {
-	namedChain,
-	readTransactionBytes,
-} from '@/lib/transaction-preview';
+import { readTransactionBytes } from '@/lib/transaction-preview';
 import { cn, safeDecode } from '@/lib/utils';
 
 const COPY = content.proposal.approvals;

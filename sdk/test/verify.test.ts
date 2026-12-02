@@ -406,7 +406,9 @@ describe('verifyAcceptedBySignerChange', () => {
 			chain: toBase58(new Uint8Array(32).fill(7)),
 			epoch: 5,
 		});
-		const bytes = await tx.build();
+		const bytes = await tx.build({
+			restrictedMoveCalls: [],
+		});
 		const { signature } =
 			await signer.signTransaction(bytes);
 		const proposal = {
