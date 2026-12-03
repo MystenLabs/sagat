@@ -13,7 +13,8 @@ import { indexerHealth } from './indexer';
 
 const MAX_STOP_MS = 10_000;
 
-// Before the first connection. The API has none: its migrations wait for a lock.
+// Before the first connection. The server gives up first, so a rollback can run. Not in the API: its migrations wait for a lock.
+defaults.statement_timeout = 20_000;
 defaults.query_timeout = 30_000;
 
 const exit = () => {
