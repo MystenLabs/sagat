@@ -33,12 +33,18 @@ export const setupSharedTestEnvironment = () => {
 	});
 };
 
-// The app, with an empty database.
-export const createTestApp = async () => {
+const requireTestDb = () => {
 	if (!testDb)
 		throw new Error(
 			'Call setupSharedTestEnvironment() first.',
 		);
-	await clearTestData(testDb.db);
+	return testDb;
+};
+
+// The app, with an empty database.
+export const createTestApp = async () => {
+	await clearTestData(requireTestDb().db);
 	return app;
 };
+
+export const testDatabaseUrl = () => requireTestDb().url;

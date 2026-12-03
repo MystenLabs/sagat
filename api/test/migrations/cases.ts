@@ -541,10 +541,69 @@ const timestampsWithTimeZone: MigrationCase = {
 	},
 };
 
+const indexerState: MigrationCase = {
+	name: '0014 indexer state',
+	baseline: 13,
+	target: 14,
+	seed: `
+		INSERT INTO accounts (address, name) VALUES ('0xacc', 'Treasury');
+		INSERT INTO account_alias_state (account_address, network, exists, observed_version, observed_at) VALUES
+			('0xacc', 'testnet', true, 7, '2026-12-01 12:00:00');
+		INSERT INTO account_aliases (account_address, network, alias_address) VALUES
+			('0xacc', 'testnet', '0xacc'),
+			('0xacc', 'testnet', '0xother');
+	`,
+	preserved: [
+		{
+			label: 'accounts',
+			before: `SELECT address, name FROM accounts ORDER BY 1`,
+			after: `SELECT address, name FROM accounts ORDER BY 1`,
+		},
+		{
+			label: 'account_alias_state',
+			before: `SELECT account_address, network, exists, observed_version, observed_at FROM account_alias_state ORDER BY 1, 2`,
+			after: `SELECT account_address, network, exists, observed_version, observed_at FROM account_alias_state ORDER BY 1, 2`,
+		},
+		{
+			label: 'account_aliases',
+			before: `SELECT account_address, network, alias_address FROM account_aliases ORDER BY 1, 2, 3`,
+			after: `SELECT account_address, network, alias_address FROM account_aliases ORDER BY 1, 2, 3`,
+		},
+	],
+	verify: async (db) => {
+		// The mirror takes addresses that are no account.
+		await db.value(`
+			INSERT INTO account_alias_state (account_address, network, exists, observed_version, observed_at)
+			VALUES ('0xunknown', 'testnet', true, 3, NOW())`);
+		await db.value(`
+			INSERT INTO account_aliases (account_address, network, alias_address)
+			VALUES ('0xunknown', 'testnet', '0xother')`);
+
+		expect(
+			await db.rows(`
+				INSERT INTO indexer_state (kind, network, resume_token)
+				VALUES ('alias', 'testnet', 'TOKEN')
+				RETURNING covered_through`),
+		).toEqual([[null]]);
+		const insertIndexer = (kind: string, network: string) =>
+			db.value(`
+				INSERT INTO indexer_state (kind, network, resume_token)
+				VALUES ('${kind}', '${network}', 'TOKEN')`);
+		await expect(
+			insertIndexer('alias', 'testnet'),
+		).rejects.toThrow(/indexer_state_kind_network_pk/);
+		await insertIndexer('other', 'testnet');
+		await expect(
+			insertIndexer('alias', 'betanet'),
+		).rejects.toThrow(/indexer_state_network_check/);
+	},
+};
+
 export const migrationCases: MigrationCase[] = [
 	accountRotation,
 	accountKeys,
 	accountEvents,
 	accountAcceptances,
 	timestampsWithTimeZone,
+	indexerState,
 ];

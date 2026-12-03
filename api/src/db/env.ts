@@ -3,26 +3,13 @@
 
 import { ValidationError } from '../errors';
 import { type SuiNetwork } from '../utils/client';
-import {
-	optionalEnv,
-	requiredEnv,
-	requiredListEnv,
-} from '../utils/env';
+import { optionalEnv, requiredListEnv } from '../utils/env';
 
-const jwtSecret = requiredEnv('JWT_SECRET');
 const supportedNetworks = requiredListEnv(
 	'SUPPORTED_NETWORKS',
 	'SUPPORTED_NETWORKS is not set. Please set it to a comma-separated list of supported networks.',
 );
-const corsAllowedOrigins = requiredListEnv(
-	'CORS_ALLOWED_ORIGINS',
-	'CORS_ALLOWED_ORIGINS is not set. Please set it to a comma-separated list of allowed origins.',
-);
 
-// We append `forced_v{x}` when we wanna log everyone off for a good reason.
-// V1: We logged people off to make sure we migrate pubkeys to always be with flags.
-export const JWT_SECRET = 'forced_v1_' + jwtSecret;
-export const CORS_ALLOWED_ORIGINS = corsAllowedOrigins;
 export const SUPPORTED_NETWORKS = supportedNetworks.map(
 	(network) => {
 		if (
@@ -63,6 +50,21 @@ export const SUI_RPC_URL = {
 	testnet: SUI_RPC_URL_testnet,
 	devnet: SUI_RPC_URL_devnet,
 	localnet: SUI_RPC_URL_localnet,
+};
+
+// Only the indexer's first fill reads GraphQL.
+export const SUI_GRAPHQL_URL: Record<
+	SuiNetwork,
+	string | undefined
+> = {
+	mainnet:
+		optionalEnv('SUI_GRAPHQL_URL_mainnet') ??
+		'https://graphql.mainnet.sui.io/graphql',
+	testnet:
+		optionalEnv('SUI_GRAPHQL_URL_testnet') ??
+		'https://graphql.testnet.sui.io/graphql',
+	devnet: optionalEnv('SUI_GRAPHQL_URL_devnet'),
+	localnet: optionalEnv('SUI_GRAPHQL_URL_localnet'),
 };
 
 export const validateNetwork = (network: string) => {

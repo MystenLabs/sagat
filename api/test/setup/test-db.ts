@@ -76,6 +76,7 @@ export async function clearTestData(
 	await db.delete(schema.SchemaAccountAcceptances);
 	await db.delete(schema.SchemaAccountAliases);
 	await db.delete(schema.SchemaAccountAliasState);
+	await db.delete(schema.SchemaIndexerState);
 	await db.delete(schema.SchemaSignerSetMembers);
 	await db.delete(schema.SchemaSignerSets);
 	await db.delete(schema.SchemaAccounts);

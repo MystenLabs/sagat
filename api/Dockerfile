@@ -39,5 +39,6 @@ USER sagat
 # Expose port
 EXPOSE 3000
 
-# Start the API server (production mode - run built file)
+# Start the API server (production mode - run built file).
+# The indexer is the same image with: bun run dist/indexer/index.js
 CMD ["bun", "run", "dist/index.js"]

@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { findAliasCalls } from '@mysten/sagat';
-import { TransactionError } from '@mysten/sui/client';
+import {
+	TransactionError,
+	type SuiClientTypes,
+} from '@mysten/sui/client';
 import { Transaction } from '@mysten/sui/transactions';
+import { normalizeSuiAddress } from '@mysten/sui/utils';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
+import { db } from '../db';
 import {
 	ProposalStatus,
 	SchemaProposals,
@@ -33,12 +38,30 @@ export const aliasCallsOf = (transactionBytes: string) =>
 		Transaction.from(transactionBytes).getData(),
 	);
 
+const onChainOutcomeOf = (
+	result: SuiClientTypes.TransactionResult,
+): OnChainOutcome => {
+	const { status, signatures } =
+		result.Transaction ?? result.FailedTransaction;
+	// The sender's signature comes first.
+	const [senderSignature] = signatures;
+	return {
+		status:
+			result.$kind === 'Transaction' && status.success
+				? ProposalStatus.SUCCESS
+				: ProposalStatus.FAILURE,
+		executedVia: senderSignature
+			? signerAddressOf(senderSignature)
+			: null,
+	};
+};
+
 export const lookUpOnChainOutcome = async (
 	network: SuiNetwork,
 	digest: string,
 ): Promise<OnChainOutcome | null> => {
 	const tx = await getSuiClient(network)
-		.getTransaction({ digest, include: { effects: true } })
+		.getTransaction({ digest })
 		.catch((error) => {
 			if (
 				error instanceof TransactionError &&
@@ -47,25 +70,7 @@ export const lookUpOnChainOutcome = async (
 				return null;
 			throw error;
 		});
-	if (!tx) return null;
-
-	const isSuccess =
-		tx.$kind !== 'FailedTransaction' &&
-		!!tx.Transaction.effects.status.success;
-	// The sender's signature comes first.
-	const [senderSignature] = (
-		tx.$kind === 'Transaction'
-			? tx.Transaction
-			: tx.FailedTransaction
-	).signatures;
-	return {
-		status: isSuccess
-			? ProposalStatus.SUCCESS
-			: ProposalStatus.FAILURE,
-		executedVia: senderSignature
-			? signerAddressOf(senderSignature)
-			: null,
-	};
+	return tx && onChainOutcomeOf(tx);
 };
 
 // False when the proposal already had an outcome.
@@ -100,6 +105,37 @@ export const recordOnChainOutcome = async (
 				: MultisigEventType.PROPOSAL_FAILURE,
 	});
 	return true;
+};
+
+// Records the outcome of a transaction's own proposal, if there is an open one.
+export const recordTransactionOutcome = async (
+	network: SuiNetwork,
+	result: SuiClientTypes.TransactionResult,
+) => {
+	const { digest, sender } =
+		result.Transaction ?? result.FailedTransaction;
+	const [proposal] = await db
+		.select({
+			id: SchemaProposals.id,
+			network: SchemaProposals.network,
+		})
+		.from(SchemaProposals)
+		.where(
+			and(
+				eq(SchemaProposals.digest, digest),
+				eq(SchemaProposals.network, network),
+				eq(
+					SchemaProposals.accountAddress,
+					normalizeSuiAddress(sender),
+				),
+			),
+		);
+	if (proposal)
+		await recordOnChainOutcome(
+			db,
+			proposal,
+			onChainOutcomeOf(result),
+		);
 };
 
 // Can only over-match: a Move call's BCS holds its module name as a string.

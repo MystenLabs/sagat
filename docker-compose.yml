@@ -51,6 +51,34 @@ services:
       retries: 3
       start_period: 40s
 
+  # Keeps the alias mirror current on every network
+  indexer:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    container_name: sagat-indexer
+    command: ['bun', 'run', 'dist/indexer/index.js']
+    depends_on:
+      # The API applies the migrations
+      api:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://sagat:sagat_dev_password@postgres:5432/multisig_db
+      SUPPORTED_NETWORKS: testnet,mainnet
+      NODE_ENV: production
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bun',
+          '-e',
+          "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
   # Sagat Frontend App
   app:
     build:

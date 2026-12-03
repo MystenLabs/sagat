@@ -135,6 +135,70 @@ export const aliasStateUnavailable = new Counter({
 	registers: [register],
 });
 
-// No database polling needed!
+export const aliasStaleRefreshes = new Counter({
+	name: 'alias_stale_refreshes_total',
+	help: 'Total number of accounts with stale alias state a request met: `skipped` the chain read, or read the chain because the network was `not_covered`',
+	labelNames: ['network', 'outcome'],
+	registers: [register],
+});
+
+// Indexer Metrics
+export const indexerStates = new Gauge({
+	name: 'indexer_state',
+	help: '1 for the state the indexer is in, 0 for the others',
+	labelNames: ['kind', 'network', 'state'],
+	registers: [register],
+});
+
+export const indexerLastFrame = new Gauge({
+	name: 'indexer_last_frame_timestamp_seconds',
+	help: 'Unix time the indexer last stored a frame, progress included',
+	labelNames: ['kind', 'network'],
+	registers: [register],
+});
+
+export const indexerLastChange = new Gauge({
+	name: 'indexer_last_change_timestamp_seconds',
+	help: 'Chain time of the newest change the indexer read',
+	labelNames: ['kind', 'network'],
+	registers: [register],
+});
+
+export const indexerNodeTip = new Gauge({
+	name: 'indexer_node_tip_timestamp_seconds',
+	help: 'Chain time of the node’s newest checkpoint, as last read before following',
+	labelNames: ['kind', 'network'],
+	registers: [register],
+});
+
+export const indexerConnects = new Counter({
+	name: 'indexer_connects_total',
+	help: 'Total number of times the indexer connected to a node that is current',
+	labelNames: ['kind', 'network'],
+	registers: [register],
+});
+
+export const indexerStops = new Counter({
+	name: 'indexer_stops_total',
+	help: 'Total number of times the indexer stopped, by reason',
+	labelNames: ['kind', 'network', 'reason'],
+	registers: [register],
+});
+
+export const aliasChangesStored = new Counter({
+	name: 'alias_changes_stored_total',
+	help: 'Total number of alias sets the indexer wrote to the mirror, of any address',
+	labelNames: ['network'],
+	registers: [register],
+});
+
+export const aliasChangesApplied = new Counter({
+	name: 'alias_changes_applied_total',
+	help: 'Total number of alias sets of accounts the indexer wrote to the mirror',
+	labelNames: ['network'],
+	registers: [register],
+});
+
+// No database polling needed for the multisig state!
 // All multisig state is derived from event counters using PromQL
 // This is real-time, accurate, and has zero database overhead
