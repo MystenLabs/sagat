@@ -46,7 +46,7 @@ let reading: Promise<IndexerState[]> | undefined;
 // Read from the database, so it works while the indexer is down.
 export const indexerCoveredThrough = new Gauge({
 	name: 'indexer_covered_through_timestamp_seconds',
-	help: 'Unix time through which everything an indexer follows is stored',
+	help: 'Unix time through which everything the node had is stored',
 	labelNames: ['kind', 'network'],
 	registers: [register],
 	async collect() {

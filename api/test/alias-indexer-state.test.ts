@@ -462,7 +462,8 @@ describe('the indexer', () => {
 		await untilState('following');
 	});
 
-	test('a saved token past the node’s newest checkpoint covers nothing', async () => {
+	test('a saved token past the node’s newest checkpoint covers nothing, and the silence stops it', async () => {
+		const before = await stopsFor('silent');
 		await indexer.stop();
 		await coverThrough(2 * ALIAS_STATE_MAX_AGE_MS);
 		const saved = await storedState();
@@ -480,6 +481,9 @@ describe('the indexer', () => {
 		indexer = startIndexer({ silenceLimitMs: 2_000 });
 		try {
 			await untilState('silent');
+			expect(await stopsFor('silent')).toBeGreaterThan(
+				before,
+			);
 			expect((await storedState()).coveredThrough).toEqual(
 				saved.coveredThrough,
 			);
@@ -491,20 +495,6 @@ describe('the indexer', () => {
 			indexer = startIndexer();
 		}
 		await untilCovered();
-	});
-
-	test('a node that falls silent stops it', async () => {
-		const before = await stopsFor('silent');
-		await indexer.stop();
-
-		indexer = startIndexer({ silenceLimitMs: 1 });
-		await untilState('silent');
-		await indexer.stop();
-
-		expect(await stopsFor('silent')).toBeGreaterThan(
-			before,
-		);
-		indexer = startIndexer();
 	});
 
 	test('a failing database stops it, and a change made meanwhile is applied once the database is back', async () => {

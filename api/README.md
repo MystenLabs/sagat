@@ -87,7 +87,7 @@ A stop is retried every 5 seconds, with the reason as the state and in the log, 
 | `wrong_network`          | The node or GraphQL is not of mainnet or testnet, as it should be. Nothing is read, dropped or written.      | A correct `SUI_RPC_URL_<network>` or `SUI_GRAPHQL_URL_<network>`.                                                    |
 | `unreadable_transaction` | An alias transaction has no alias object, or not one in the known shape.                                     | A fix in the code, unless the server's answer was wrong. The log names the digest.                                   |
 | `database`               | A query failed or took over 30 s.                                                                            | The database coming back, or the migrations applied.                                                                 |
-| `apply_failed`           | An account's mirror could not be updated.                                                                    | Itself when the account was locked or a node read failed. Otherwise see the log, which names the digest.             |
+| `apply_failed`           | An account's mirror could not be updated.                                                                    | Itself when the account was locked. Otherwise see the log, which names the digest.                                   |
 | `stream_error`           | Anything else.                                                                                               | See the log.                                                                                                         |
 
 On SIGTERM it stops within 10 seconds, also when a query hangs.
@@ -98,7 +98,7 @@ Both processes serve `/metrics`. `indexer_*` metrics carry `kind` and `network`,
 
 | Metric                                      | From    | Meaning                                                                                                                          |
 | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `indexer_covered_through_timestamp_seconds` | Both    | Time through which everything is recorded. Read from the database, so the API serves it while the indexer is down.               |
+| `indexer_covered_through_timestamp_seconds` | Both    | Time through which everything the node had is recorded. Read from the database, so the API serves it while the indexer is down.  |
 | `indexer_state`                             | Indexer | 1 for the current `state`, 0 for the others.                                                                                     |
 | `indexer_last_frame_timestamp_seconds`      | Indexer | When a frame was last recorded, progress frames included.                                                                        |
 | `indexer_last_change_timestamp_seconds`     | Indexer | Chain time of the newest change read since the process started.                                                                  |

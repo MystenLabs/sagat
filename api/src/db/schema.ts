@@ -304,7 +304,7 @@ const indexerState = pgTable(
 		kind: text('kind', { enum: INDEXER_KINDS }).notNull(),
 		network: text('network').notNull(),
 		resumeToken: text('resume_token').notNull(),
-		// Everything up to this time is stored.
+		// Everything the node had up to this time is stored.
 		coveredThrough: timestamp('covered_through', {
 			withTimezone: true,
 		}),
