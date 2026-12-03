@@ -98,6 +98,59 @@ export interface CreateProposalRequest {
 	network: string;
 }
 
+// Apps that use Pods as a web wallet
+
+export interface CreateDappConnectionRequest {
+	/** The key that connects the app; one of the signed-in keys. */
+	publicKey: string;
+	origin: string;
+	appName: string;
+	/** The pods to share. */
+	accounts: string[];
+}
+
+export interface CreateDappConnectionResponse {
+	id: string;
+	/** The session token the app keeps. */
+	session: string;
+}
+
+export interface DappConnection {
+	id: string;
+	origin: string;
+	appName: string;
+	publicKey: string;
+	accounts: string[];
+	createdAt: string;
+	lastUsedAt: string | null;
+}
+
+export interface VerifyDappSessionRequest {
+	session: string;
+	origin: string;
+	address: string;
+	network: string;
+}
+
+export interface VerifiedDappSession {
+	connectionId: string;
+	appName: string;
+	origin: string;
+	/** The key that connected the app; only it can propose through the session. */
+	publicKey: string;
+	account: { address: string; label: string | null };
+}
+
+export type DappProposalExecution =
+	| { status: 'pending' | 'cancelled'; digest: string }
+	| {
+			status: 'success' | 'failure';
+			digest: string;
+			bytes: string;
+			signature: string;
+			effects: string;
+	  };
+
 export interface Proposal {
 	id: number;
 	multisigAddress: string;

@@ -17,6 +17,7 @@ import {
 	text,
 	timestamp,
 	uniqueIndex,
+	uuid,
 	varchar,
 	type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -187,6 +188,15 @@ const proposals = pgTable(
 			.default(sql`NOW()`),
 		// The address of the signer set used at execution.
 		executedVia: text('executed_via'),
+		// The origin of the app that asked for this proposal through Pods'
+		// web-wallet window, checked against its session. Null when it was
+		// made in Pods. Copied from the connection so reading a proposal
+		// needs no join.
+		origin: text('origin'),
+		// The app connection whose session made this proposal.
+		dappConnectionId: uuid('dapp_connection_id').references(
+			(): AnyPgColumn => dappConnections.id,
+		),
 	},
 	(table) => [
 		index('proposals_addr_network_idx').on(
@@ -197,6 +207,43 @@ const proposals = pgTable(
 			table.accountAddress,
 		),
 		index('proposals_digest_idx').on(table.digest),
+	],
+);
+
+// An app a key shared pods with, through Pods' web-wallet window. The app
+// holds a session token naming this row; revoking the row stops the token.
+const dappConnections = pgTable(
+	'dapp_connections',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		// The app's origin (scheme, host and port), the token's audience.
+		origin: text('origin').notNull(),
+		// The name the app gave, shown in Pods' list of connected apps.
+		appName: varchar('app_name', { length: 255 }).notNull(),
+		// The key that connected the app. Only it can propose through the session.
+		publicKey: text('public_key')
+			.notNull()
+			.references(() => addresses.publicKey),
+		// The pods shared with the app.
+		accountAddresses: jsonb('account_addresses')
+			.$type<string[]>()
+			.notNull(),
+		createdAt: timestamp('created_at', {
+			withTimezone: true,
+		})
+			.notNull()
+			.default(sql`NOW()`),
+		lastUsedAt: timestamp('last_used_at', {
+			withTimezone: true,
+		}),
+		revokedAt: timestamp('revoked_at', {
+			withTimezone: true,
+		}),
+	},
+	(table) => [
+		index('dapp_connections_public_key_idx').on(
+			table.publicKey,
+		),
 	],
 );
 
@@ -480,6 +527,7 @@ export const SchemaAccountSignerSets = accountSignerSets;
 export const SchemaAccountKeys = accountKeys;
 export const SchemaAccountEvents = accountEvents;
 export const SchemaAccountAcceptances = accountAcceptances;
+export const SchemaDappConnections = dappConnections;
 
 export type Proposal = typeof proposals.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
@@ -507,6 +555,8 @@ export type AccountEventRow =
 	typeof accountEvents.$inferSelect;
 export type AccountAcceptance =
 	typeof accountAcceptances.$inferSelect;
+export type DappConnection =
+	typeof dappConnections.$inferSelect;
 
 export type ProposalWithSignatures = Proposal & {
 	signatures: ProposalSignature[];

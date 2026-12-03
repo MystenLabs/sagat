@@ -28,6 +28,7 @@ import {
 import { TransactionPreview } from '@/components/transaction-preview/TransactionPreview';
 import { Button } from '@/components/ui/button';
 import { cardClass } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { PageHeader } from '@/components/ui/page-header';
 import {
 	Tooltip,
@@ -349,6 +350,18 @@ export function ProposalView({
 							className="mr-0.5"
 							data-testid="proposal-status"
 						/>
+						{proposal.origin && (
+							<Chip
+								variant="tag"
+								className="mr-0.5"
+								data-testid="proposal-origin"
+								data-origin={proposal.origin}
+							>
+								{COPY.fromApp(
+									new URL(proposal.origin).host,
+								)}
+							</Chip>
+						)}
 						{/* Inline text, so the name and address wrap as words. */}
 						<span
 							className="min-w-0"

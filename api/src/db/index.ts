@@ -20,6 +20,7 @@ import {
 	SchemaAccounts,
 	SchemaAccountSignerSets,
 	SchemaAddresses,
+	SchemaDappConnections,
 	SchemaProposals,
 	SchemaProposalSignatures,
 	SchemaSignerSetMembers,
@@ -108,5 +109,6 @@ export const db = drizzle(pool, {
 		SchemaAccountKeys,
 		SchemaAccountEvents,
 		SchemaAccountAcceptances,
+		SchemaDappConnections,
 	},
 });

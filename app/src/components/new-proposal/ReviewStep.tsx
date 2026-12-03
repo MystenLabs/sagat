@@ -67,7 +67,8 @@ export function ReviewStep({
 	/** Runs the simulation again after it couldn't run. */
 	onRetrySimulation: () => void;
 	onSubmit: () => void;
-	onBack: () => void;
+	/** Left out where there is no step before, as in Pods' wallet window. */
+	onBack?: () => void;
 	onCancel: () => void;
 }) {
 	// Null when the simulation couldn't run (offline, say): no verdict to
@@ -195,7 +196,7 @@ export function ProposeFooter({
 	/** Holds Propose besides creating. */
 	disabled: boolean;
 	onSubmit: () => void;
-	onBack: () => void;
+	onBack?: () => void;
 	onCancel: () => void;
 }) {
 	const submitLabel = () => {
@@ -228,17 +229,19 @@ export function ProposeFooter({
 				cancelLabel={content.common.actions.discard}
 				testId={testId}
 				back={
-					<Button
-						type="button"
-						variant="ghost"
-						onClick={onBack}
-						disabled={creating}
-						className={disabledButton}
-						data-testid="review-back"
-					>
-						<ArrowLeft />
-						{content.common.actions.back}
-					</Button>
+					onBack && (
+						<Button
+							type="button"
+							variant="ghost"
+							onClick={onBack}
+							disabled={creating}
+							className={disabledButton}
+							data-testid="review-back"
+						>
+							<ArrowLeft />
+							{content.common.actions.back}
+						</Button>
+					)
 				}
 				primary={
 					<Button

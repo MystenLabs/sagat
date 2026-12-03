@@ -83,4 +83,33 @@ describe('maskDigests', () => {
 			'index-DOWb2Nsg.js',
 		);
 	});
+
+	test('drops the request from Pods’ web-wallet window, with its session token', () => {
+		const url =
+			'https://app.example/dapp-request#eyJ2ZXJzaW9uIjoiMSJ9%3D%3D';
+		expect(
+			maskDigests({
+				request: { url },
+				breadcrumbs: [
+					{
+						category: 'navigation',
+						data: { from: url, to: '/dapp-request' },
+					},
+				],
+			}),
+		).toEqual({
+			request: {
+				url: 'https://app.example/dapp-request#:request',
+			},
+			breadcrumbs: [
+				{
+					category: 'navigation',
+					data: {
+						from: 'https://app.example/dapp-request#:request',
+						to: '/dapp-request',
+					},
+				},
+			],
+		});
+	});
 });

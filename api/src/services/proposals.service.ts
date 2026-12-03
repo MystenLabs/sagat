@@ -578,6 +578,16 @@ export type CreateProposalInput = {
 };
 
 /**
+ * The app a proposal comes from, once its session was verified: only the key
+ * that connected the app may propose through it.
+ */
+export type ProposalDappSource = {
+	origin: string;
+	connectionId: string;
+	publicKey: string;
+};
+
+/**
  * Creates a proposal, signed by an accepted member or an external proposer
  * of the account. A member's signature counts as its first vote.
  */
@@ -589,8 +599,10 @@ export const createProposal = async ({
 	network: rawNetwork,
 	labels: rawLabels,
 	scopeKind,
+	dapp,
 }: CreateProposalInput & {
 	scopeKind: SignerScopeKind;
+	dapp?: ProposalDappSource;
 }): Promise<Proposal> => {
 	const network = validateNetwork(rawNetwork);
 
@@ -624,6 +636,10 @@ export const createProposal = async ({
 	});
 
 	const pubKey = transactionSigner(signature, scopeKind);
+	if (dapp && dapp.publicKey !== pubKey.toSuiPublicKey())
+		throw new ValidationError(
+			'Sign with the key that connected this app to Pods.',
+		);
 	// Under the acting scope the signature is checked before the account.
 	const signatureFirst = scopeKind === 'acting';
 	const checkAccount = async () => {
@@ -657,7 +673,8 @@ export const createProposal = async ({
 				async () => signers,
 				[pubKey.toSuiPublicKey()],
 			);
-		if (!isMember && !isProposer)
+		// Apps propose only for the pod's signers: external proposers aren't offered to apps.
+		if (!isMember && (!isProposer || dapp))
 			throw await notMemberError();
 		return { isMember, notMemberError };
 	};
@@ -797,6 +814,8 @@ export const createProposal = async ({
 				proposerAddress: pubKey.toSuiAddress(),
 				description,
 				network,
+				origin: dapp?.origin ?? null,
+				dappConnectionId: dapp?.connectionId ?? null,
 			})
 			.returning();
 
@@ -1133,6 +1152,35 @@ export const verifyProposal = async ({
 	return await lookupAndVerifyProposal(proposal, {
 		checkThreshold: true,
 	});
+};
+
+/**
+ * A proposal by digest, with a pending one checked on-chain first. Open to
+ * anyone: it only reads the chain. It stays pending until it has the
+ * original set's threshold, so polling it reads only the database until
+ * then.
+ */
+export const getProposalWithOnChainStatus = async (
+	digest: string,
+): Promise<{
+	proposal: ProposalWithSignatures;
+	status: ProposalStatus;
+}> => {
+	const proposal = await getProposal({ digest });
+	if (proposal.status !== ProposalStatus.PENDING)
+		return { proposal, status: proposal.status };
+	try {
+		return {
+			proposal,
+			status: await lookupAndVerifyProposal(proposal, {
+				checkThreshold: true,
+			}),
+		};
+	} catch (error) {
+		if (error instanceof ValidationError)
+			return { proposal, status: ProposalStatus.PENDING };
+		throw error;
+	}
 };
 
 // Verifies the execution of a proposal. Open to anyone: it only reads the

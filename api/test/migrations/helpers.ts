@@ -321,6 +321,7 @@ const SNAPSHOT_DATA_TYPES: Record<string, string> = {
 	timestamp: 'timestamp without time zone',
 	'timestamp with time zone': 'timestamp with time zone',
 	varchar: 'character varying',
+	uuid: 'uuid',
 };
 
 // `pg_constraint.confdeltype` / `confupdtype`, as drizzle spells them.

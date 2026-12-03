@@ -14,6 +14,10 @@ import { type PublicKey } from '@mysten/sui/cryptography';
 import { z } from 'zod';
 
 import { AccountKeyLabelsDataLoader } from '../loaders/account-keys.loader';
+import {
+	touchDappConnection,
+	verifyDappSession,
+} from '../services/dapp.service';
 import { isAccountSigner } from '../services/membership.service';
 import {
 	cancelProposal,
@@ -64,7 +68,7 @@ const createProposalRoute = createRoute({
 	responses: {
 		201: proposalResponse('The proposal, as created.'),
 		400: error(
-			'The request, transaction or signature is invalid, the network is not supported, or a signer change does not check.',
+			'The request, transaction or signature is invalid, the network is not supported, a signer change does not check, or the app’s session does not cover the origin, account and network, or the signer is not the key that connected the app.',
 		),
 		403: error(
 			'The signer may not propose for the account on the network, the address is not an account, or the proposer of a signer change is not an accepted signer of the set it replaces who stays.',
@@ -224,13 +228,33 @@ const proposalAt = async (
 export const proposalRoutes = (app: V1App) => {
 	defineRoute(app, createProposalRoute, async (c) => {
 		const { network } = c.req.valid('query');
-		const { accountAddress, ...body } = c.req.valid('json');
+		const { accountAddress, dapp, ...body } =
+			c.req.valid('json');
+		const session = dapp
+			? await verifyDappSession({
+					...dapp,
+					address: accountAddress,
+					network,
+				})
+			: null;
 		const proposal = await createProposal({
 			...body,
 			multisigAddress: accountAddress,
 			network,
 			scopeKind: 'acting',
+			dapp: session
+				? {
+						origin: session.connection.origin,
+						connectionId: session.connection.id,
+						publicKey: session.connection.publicKey,
+					}
+				: undefined,
 		});
+		// The proposal exists either way; a failed timestamp mustn't fail the request.
+		if (session)
+			void touchDappConnection(session.connection.id).catch(
+				() => undefined,
+			);
 		return proposalAt(proposal.digest, c.get('publicKeys'));
 	});
 

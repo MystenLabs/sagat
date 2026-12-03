@@ -86,6 +86,10 @@
 						"type": ["string", "null"],
 						"description": "The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read."
 					},
+					"origin": {
+						"type": ["string", "null"],
+						"description": "The origin (scheme, host and port) of the app that asked for the proposal through Pods' web-wallet window, checked against the app's session. Null when it was made in Pods."
+					},
 					"signerSetsStale": {
 						"type": "boolean",
 						"description": "True when the alias set could not be read from the chain, so the signer sets are as last read."
@@ -108,6 +112,7 @@
 					"signerChange",
 					"events",
 					"executedVia",
+					"origin",
 					"signerSetsStale"
 				]
 			},
@@ -297,6 +302,21 @@
 						"type": "array",
 						"items": { "type": ["string", "null"] },
 						"description": "For a signer change: what the account calls each key of the set it adds, in the order of the composition note. Only keys new to the account are labelled."
+					},
+					"dapp": {
+						"type": "object",
+						"properties": {
+							"session": {
+								"type": "string",
+								"description": "The app's session token."
+							},
+							"origin": {
+								"type": "string",
+								"description": "The app's origin, as its window request names it."
+							}
+						},
+						"required": ["session", "origin"],
+						"description": "Set when an app asked for the proposal through Pods' web-wallet window. The session must be for this origin, account and network, and the signature must come from the key that connected the app."
 					}
 				},
 				"required": [
@@ -746,7 +766,7 @@
 						}
 					},
 					"400": {
-						"description": "The request, transaction or signature is invalid, the network is not supported, or a signer change does not check.",
+						"description": "The request, transaction or signature is invalid, the network is not supported, a signer change does not check, or the app’s session does not cover the origin, account and network, or the signer is not the key that connected the app.",
 						"content": {
 							"application/json": {
 								"schema": {
