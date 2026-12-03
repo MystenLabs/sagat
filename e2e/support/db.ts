@@ -1,17 +1,43 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-// Writes rows directly, for states the API only reaches with time.
+// Writes rows directly, for states the API refuses or only reaches with time.
+import { type Proposal } from '@mysten/sagat/v1';
+
 import { E2E } from './env';
 
-// Makes the API's next read of the account's alias set go to the chain.
-export const ageAliasState = async (account: string) => {
+const query = async (sql: string, values: string[]) => {
 	// The API's db module reads `DATABASE_URL` when it loads.
 	process.env.DATABASE_URL = E2E.databaseUrl;
 	const { db } = await import('../../api/src/db');
-	await db.$client.query(
+	await db.$client.query(sql, values);
+};
+
+// Makes the API's next read of the account's alias set go to the chain.
+export const ageAliasState = (account: string) =>
+	query(
 		`UPDATE account_alias_state SET observed_at = 'epoch'
 		 WHERE account_address = $1 AND network = 'localnet'`,
 		[account],
 	);
-};
+
+// Stores other bytes for a proposal, with its proposer's signature over them.
+export const replaceProposalBytes = (
+	{ digest }: Proposal,
+	replaced: Proposal,
+	signature: string,
+) =>
+	query(
+		`WITH replaced AS (
+			UPDATE proposals SET digest = $2, transaction_bytes = $3
+			WHERE digest = $1 RETURNING id
+		 )
+		 UPDATE proposal_signatures SET signature = $4
+		 FROM replaced WHERE proposal_id = replaced.id`,
+		[
+			digest,
+			replaced.digest,
+			replaced.transactionBytes,
+			signature,
+		],
+	);

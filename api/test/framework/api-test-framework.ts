@@ -122,6 +122,18 @@ export async function buildTransfer(
 	return (await tx.build({ client })).toBase64();
 }
 
+// The same resolved transaction with another expiration.
+export async function withExpiration(
+	transactionBytes: string,
+	expiration: Parameters<Transaction['setExpiration']>[0],
+) {
+	const tx = Transaction.from(transactionBytes);
+	tx.setExpiration(expiration);
+	return (
+		await tx.build({ restrictedMoveCalls: [] })
+	).toBase64();
+}
+
 // Sends `count` coins of 0.1 SUI each to `recipient`.
 export async function sendCoins(
 	recipient: string,

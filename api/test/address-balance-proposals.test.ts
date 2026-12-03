@@ -6,7 +6,7 @@ import {
 	coinWithBalance,
 	Transaction,
 } from '@mysten/sui/transactions';
-import { MIST_PER_SUI } from '@mysten/sui/utils';
+import { MIST_PER_SUI, toBase58 } from '@mysten/sui/utils';
 import {
 	beforeEach,
 	describe,
@@ -17,6 +17,8 @@ import {
 import {
 	ApiTestFramework,
 	buildTransfer,
+	refusal,
+	withExpiration,
 } from './framework/api-test-framework';
 import {
 	createTestApp,
@@ -327,6 +329,94 @@ describe('Address Balance Proposals', () => {
 				);
 				expect(proposal.id).toBeDefined();
 			}
+		});
+	});
+
+	describe('Named Chain', () => {
+		const namesAnotherChain = {
+			ValidDuring: {
+				minEpoch: null,
+				maxEpoch: null,
+				minTimestamp: null,
+				maxTimestamp: null,
+				chain: toBase58(new Uint8Array(32).fill(1)),
+				nonce: 0,
+			},
+		};
+
+		test('refuses a transaction that names another chain, with and without owned objects', async () => {
+			const { session, users, multisig } =
+				await framework.createFundedVerifiedMultisig(2, 2);
+
+			const withCoins = await buildTransfer(
+				multisig.address,
+			);
+			await depositToAddressBalance(multisig.address);
+			const withoutObjects = await buildAddressBalanceTx(
+				multisig.address,
+				multisig.address,
+				1_000_000,
+			);
+			assertAddressBalanceGas(withoutObjects);
+
+			for (const built of [
+				withCoins,
+				withoutObjects.toBase64(),
+			])
+				expect(
+					await refusal(
+						session.createProposal(
+							users[0],
+							multisig.address,
+							'localnet',
+							await withExpiration(
+								built,
+								namesAnotherChain,
+							),
+						),
+					),
+				).toEqual({
+					status: 400,
+					message:
+						'This transaction names another chain than localnet.',
+				});
+		});
+
+		test('refuses a transaction that uses no owned objects and names no chain', async () => {
+			const { session, users, multisig } =
+				await framework.createVerifiedMultisig(2, 2);
+			await depositToAddressBalance(multisig.address);
+
+			const withdrawal = await buildAddressBalanceTx(
+				multisig.address,
+				multisig.address,
+				1_000_000,
+			);
+			assertAddressBalanceGas(withdrawal);
+			// The node executes a coin reservation without an expiration.
+			const reservation = await buildTransfer(
+				multisig.address,
+			);
+			assertReservationGas(reservation);
+
+			for (const built of [
+				withdrawal.toBase64(),
+				reservation,
+			])
+				expect(
+					await refusal(
+						session.createProposal(
+							users[0],
+							multisig.address,
+							'localnet',
+							await withExpiration(built, { None: true }),
+						),
+					),
+				).toEqual({
+					status: 400,
+					message:
+						'A transaction that uses no owned objects must name its chain in its expiration.',
+				});
 		});
 	});
 

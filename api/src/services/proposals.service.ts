@@ -106,8 +106,8 @@ import {
 	verifyTransactionSignature,
 } from './signatures.service';
 import {
+	assertChain,
 	assertExpiresSoon,
-	assertNamesChain,
 	assertNoPendingAliasProposal,
 	checkAndWriteSignerChange,
 	currentEpochOf,
@@ -731,7 +731,10 @@ export const createProposal = async ({
 		proposedTransaction,
 		network,
 	);
-	if (note) await assertNamesChain(data, network);
+	await assertChain(data, network, {
+		isSignerChange: note !== null,
+		usesOwnedObjects: exclusiveObjects.length > 0,
+	});
 	const epoch = callsAliasModule
 		? await currentEpochOf(network)
 		: null;

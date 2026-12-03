@@ -16,6 +16,7 @@ import {
 	newUser,
 	sendCoins,
 	signedBy,
+	withExpiration,
 	type TestSession,
 	type TestUser,
 } from '../framework/api-test-framework';
@@ -189,18 +190,15 @@ export const buildCastChange = async (
 	);
 	if (epoch === undefined) return bytes;
 	// The node resolves no expired transaction, so the epochs are set on the resolved one.
-	const tx = Transaction.from(bytes);
-	const { ValidDuring } = tx.getData().expiration!;
-	tx.setExpiration({
+	const { ValidDuring } =
+		Transaction.from(bytes).getData().expiration!;
+	return withExpiration(bytes, {
 		ValidDuring: {
 			...ValidDuring!,
 			minEpoch: String(epoch),
 			maxEpoch: String(epoch + 1n),
 		},
 	});
-	return toBase64(
-		await tx.build({ restrictedMoveCalls: [] }),
-	);
 };
 
 // The cast's change to `newSet`, proposed by `k1` through `/v1`.
