@@ -734,7 +734,7 @@ export const createProposal = async ({
 		proposedTransaction,
 		network,
 	);
-	// Nothing else ties these to the network.
+	// A signer change must; without owned objects nothing else ties the bytes to the network.
 	if (note || exclusiveObjects.length === 0)
 		assertNamesChain(data);
 	const epoch = callsAliasModule

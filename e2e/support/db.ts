@@ -24,7 +24,7 @@ export const ageAliasState = (account: string) =>
 // Stores other bytes for a proposal, with its proposer's signature over them.
 export const replaceProposalBytes = (
 	{ digest }: Proposal,
-	replaced: Proposal,
+	replacement: Proposal,
 	signature: string,
 ) =>
 	query(
@@ -36,8 +36,8 @@ export const replaceProposalBytes = (
 		 FROM replaced WHERE proposal_id = replaced.id`,
 		[
 			digest,
-			replaced.digest,
-			replaced.transactionBytes,
+			replacement.digest,
+			replacement.transactionBytes,
 			signature,
 		],
 	);
