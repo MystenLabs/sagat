@@ -40,7 +40,7 @@ Configuration (all optional):
 | Variable              | Default                                 |
 | --------------------- | --------------------------------------- |
 | `E2E_DATABASE_URL`    | `postgresql://localhost:5432/sagat_e2e` |
-| `E2E_APP_SERVER`      | `dev` locally, `preview` in CI          |
+| `E2E_APP_SERVER`      | `dev`, or `preview` when `CI` is set    |
 | `E2E_API_PORT`        | `3100`                                  |
 | `E2E_APP_PORT`        | `4173`                                  |
 | `E2E_SUI_RPC_URL`     | `http://127.0.0.1:9000`                 |
@@ -49,6 +49,11 @@ Configuration (all optional):
 
 `E2E_SUI_RPC_URL` reaches the API, the app (as `VITE_LOCALNET_RPC_URL`), the
 test wallet and the test helpers, so they all use the same network.
+
+`E2E_APP_SERVER=preview` builds the app and serves the production build;
+`prebuilt` serves the build already in `app/dist`, which CI uses. Make that one
+with `bun run build:app` under the same `E2E_*` variables: the API and RPC URLs
+are part of the build.
 
 The database is created and migrated on start. Tests never clean it up, and
 don't need to (see below). Drop it whenever you like to start fresh.

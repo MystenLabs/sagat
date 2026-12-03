@@ -3,7 +3,7 @@
 
 import { defineConfig, devices } from '@playwright/test';
 
-import { E2E } from './support/env';
+import { APP_ENV, E2E } from './support/env';
 
 const isCI = !!process.env.CI;
 
@@ -14,10 +14,12 @@ const suiCommand = [
 	new URL(E2E.faucetUrl).port || 9123,
 ].join(' ');
 
-const appCommand =
-	E2E.appServer === 'preview'
-		? `bunx vite build && bunx vite preview --port ${E2E.appPort} --strictPort`
-		: `bunx vite --port ${E2E.appPort} --strictPort`;
+const preview = `bunx vite preview --port ${E2E.appPort} --strictPort`;
+const appCommand = {
+	dev: `bunx vite --port ${E2E.appPort} --strictPort`,
+	preview: `bunx vite build && ${preview}`,
+	prebuilt: preview,
+}[E2E.appServer];
 
 export default defineConfig({
 	testDir: './tests',
@@ -86,10 +88,7 @@ export default defineConfig({
 			cwd: '../app',
 			command: appCommand,
 			url: E2E.appUrl,
-			env: {
-				VITE_API_URL: E2E.apiUrl,
-				VITE_LOCALNET_RPC_URL: E2E.rpcUrl,
-			},
+			env: APP_ENV,
 			timeout: 180_000,
 			reuseExistingServer: !isCI,
 		},

@@ -365,19 +365,46 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Runs while Sui installs; "Finish the app build" waits for it.
+      - name: Start the app build
+        working-directory: e2e
+        run: |
+          nohup sh -c 'bun run build:app; echo $? > "$RUNNER_TEMP/app-build.status"' > "$RUNNER_TEMP/app-build.log" 2>&1 &
+
       - name: Set up Sui
         uses: ./.github/actions/setup-sui
+
+      - name: Read the Sui version
+        id: sui
+        run: |
+          version="$(sui --version)"
+          echo "version=${version#sui }" >> "$GITHUB_OUTPUT"
+
+      # The Sui framework that `sui move build` clones in global setup.
+      - name: Cache the Move framework
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin@v6.1.0
+        with:
+          path: ~/.move
+          key: ${{ runner.os }}-move-${{ steps.sui.outputs.version }}
 
       # Global setup builds a Move package, which needs a client config.
       - name: Create Sui client config
         run: sui client -y envs
 
-      # Playwright starts the local Sui network, the API and a production
-      # build of the app itself (see e2e/playwright.config.ts).
+      - name: Finish the app build
+        timeout-minutes: 3
+        run: |
+          until [ -s "$RUNNER_TEMP/app-build.status" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/app-build.log"
+          exit "$(cat "$RUNNER_TEMP/app-build.status")"
+
+      # Playwright starts the local Sui network, the API and a server for the
+      # app built above (see e2e/playwright.config.ts).
       - name: Run UI E2E tests
         run: bun run test --shard=${{ matrix.shard }}/2
         working-directory: e2e
         env:
+          E2E_APP_SERVER: prebuilt
           E2E_DATABASE_URL: postgresql://sagat:sagat@postgres:5432/sagat_e2e
 
       - name: Upload Playwright report

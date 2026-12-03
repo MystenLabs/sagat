@@ -21,13 +21,19 @@ export const E2E = {
 	databaseUrl:
 		process.env.E2E_DATABASE_URL ??
 		'postgresql://localhost:5432/sagat_e2e',
-	// `dev` (vite dev server) is quicker to iterate on; `preview` serves the
-	// production build, which is what CI tests.
+	// `dev` (vite dev server) is quicker to iterate on; `preview` builds and
+	// serves the production app; `prebuilt` serves the one `build:app` made.
 	appServer: (process.env.E2E_APP_SERVER ??
 		(process.env.CI ? 'preview' : 'dev')) as
-		'dev' | 'preview',
+		'dev' | 'preview' | 'prebuilt',
 	// An installed browser to run on (e.g. `chrome`). Unset, Playwright uses the
 	// Chromium it downloaded.
 	browserChannel: process.env.E2E_BROWSER_CHANNEL,
 	walletName: 'E2E Wallet',
+};
+
+// Baked into a production build, so building and serving must use the same.
+export const APP_ENV = {
+	VITE_API_URL: E2E.apiUrl,
+	VITE_LOCALNET_RPC_URL: E2E.rpcUrl,
 };
