@@ -162,7 +162,7 @@ describe('S1 to S2 from proposal to execution, back to S1, then to S3', () => {
 		framework = new ApiTestFramework(await createTestApp());
 		session = framework.createSession();
 		cast = await createCast(session);
-		coins = await gasCoins(cast.A, 6);
+		coins = await gasCoins(cast.A, 7);
 	});
 
 	test('the new k4 signs without counting for S1, the change executes with S1’s signatures, records S1 as what executed it, and the account shows S2 acting and S1 as the original set', async () => {
@@ -448,6 +448,33 @@ describe('S1 to S2 from proposal to execution, back to S1, then to S3', () => {
 		expect(await actingSets(k1, A)).toEqual([
 			addressOf(S3),
 		]);
+	});
+
+	test('a transfer proposed once S3 acts is not ready at S1’s threshold, executes with S3’s signatures once all three sign, and records S3 as what executed it', async () => {
+		const { k1, k2, k3, A, S3 } = cast;
+		const created = await session.createProposal(
+			k1,
+			A,
+			'localnet',
+			await buildTransfer(A, { gasCoin: coins[6] }),
+		);
+		// Two signatures meet S1's threshold but not S3's 3-of-3.
+		const atS1Threshold = await session.voteOnProposal(
+			k2,
+			created.digest,
+			created.transactionBytes,
+		);
+		expect(atS1Threshold.ready).toBe(false);
+		const ready = await session.voteOnProposal(
+			k3,
+			created.digest,
+			created.transactionBytes,
+		);
+		expect(ready.ready).toBe(true);
+		const verified = await executeAndVerify(session, ready);
+
+		expect(verified.status).toBe('SUCCESS');
+		expect(verified.executedVia).toBe(addressOf(S3));
 	});
 });
 
