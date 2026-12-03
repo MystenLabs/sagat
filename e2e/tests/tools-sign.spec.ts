@@ -1,7 +1,11 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { buildAdd, buildEnable } from '@mysten/sagat';
+import {
+	buildAdd,
+	buildEnable,
+	deriveAliasesObjectId,
+} from '@mysten/sagat';
 import { Transaction } from '@mysten/sui/transactions';
 import { MIST_PER_SUI, toBase64 } from '@mysten/sui/utils';
 import type { Route } from '@playwright/test';
@@ -464,6 +468,13 @@ test.describe('transaction signer tool', () => {
 				'data-replace-all',
 				'false',
 			);
+			await expect(warning).toHaveAttribute(
+				'role',
+				'alert',
+			);
+			await expect(
+				warning.getByTestId('alias-call-address'),
+			).toHaveText([alias]);
 			await expect(result).toHaveAttribute(
 				'data-result',
 				'success',
@@ -474,17 +485,22 @@ test.describe('transaction signer tool', () => {
 			await expect(sign).toBeEnabled();
 
 			// An acknowledgement doesn't carry over to another transaction.
+			const replacement = randomAddress();
 			await input.fill(
 				await aliasCallBytes(
 					chain,
 					alice.address,
 					'replace_all',
+					replacement,
 				),
 			);
 			await expect(warning).toHaveAttribute(
 				'data-replace-all',
 				'true',
 			);
+			await expect(
+				warning.getByTestId('alias-call-address'),
+			).toHaveText([alice.address, replacement]);
 			await expect(result).toHaveAttribute(
 				'data-result',
 				'success',
@@ -504,6 +520,40 @@ test.describe('transaction signer tool', () => {
 			await chain.execute(bytes, signature!);
 		});
 	}
+
+	test('says so when an alias call takes an address the app can’t read', async ({
+		createActor,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		await chain.fund(alice.address);
+		const { page } = alice;
+		await page.goto('/tools/sign');
+
+		// The address is another command's result, so it's in no input.
+		const tx = new Transaction();
+		tx.setSender(alice.address);
+		const [address] = tx.moveCall({
+			target: '0x2::tx_context::sender',
+		});
+		tx.moveCall({
+			target: '0x2::address_alias::add',
+			arguments: [
+				tx.object(deriveAliasesObjectId(alice.address)),
+				address,
+			],
+		});
+		await page
+			.getByTestId('transaction-data-input')
+			.fill(await tx.toJSON({ restrictedMoveCalls: [] }));
+		const warning = page.getByTestId('alias-calls-warning');
+		await expect(
+			warning.getByTestId('alias-call-unreadable'),
+		).toBeVisible();
+		await expect(
+			warning.getByTestId('alias-call-address'),
+		).toHaveCount(0);
+	});
 
 	test('shows an error for input that is not a transaction', async ({
 		createActor,

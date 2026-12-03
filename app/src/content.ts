@@ -1551,7 +1551,7 @@ export const content = {
 			/** Like `transactionPreview.aliasCalls`, for a sender that may not be a pod. */
 			aliasCalls: {
 				warning: (network: string, replaceAll: boolean) =>
-					`This transaction changes who controls the sender’s address on ${network}. An address it adds can move everything the sender owns. Pods can’t show who is added. Check every address in it before you sign.${replaceAll ? ' It calls replace_all, which replaces everyone who controls the sender at once.' : ''}`,
+					`This transaction changes who controls the sender’s address on ${network}. Whoever controls an address it adds can move everything the sender owns. Pods can’t tell who controls the addresses below. Check each one before you sign.${replaceAll ? ' It calls replace_all, which replaces everyone who controls the sender at once.' : ''}`,
 				enablesChanges: (network: string) =>
 					`This transaction enables signer changes for the sender’s address on ${network}. It doesn’t change who controls it.`,
 				acknowledge:
@@ -1642,7 +1642,24 @@ export const content = {
 		aliasCalls: {
 			/** With a second sentence when the transaction calls `replace_all`. */
 			warning: (network: string, replaceAll: boolean) =>
-				`This transaction changes who controls this pod on ${network}. Pods can’t show who is added. Check every address in it before you sign.${replaceAll ? ' It calls replace_all, which replaces every signer set of this pod at once.' : ''}`,
+				`This transaction changes who controls this pod on ${network}. Pods can’t tell who controls the addresses below. Check each one before you sign.${replaceAll ? ' It calls replace_all, which replaces every signer set of this pod at once.' : ''}`,
+			/** Under `warning`: each call and the addresses it names. */
+			list: {
+				label: (fn: string) => {
+					switch (fn) {
+						case 'add':
+							return 'Adds';
+						case 'remove':
+							return 'Removes';
+						case 'replace_all':
+							return 'Replaces every address with';
+						default:
+							return `Calls ${fn}`;
+					}
+				},
+				unreadable:
+					'An address Pods can’t read. Don’t sign unless you know what it is.',
+			},
 			/** In place of `warning` when every alias call is `enable`. */
 			enablesChanges: (network: string) =>
 				`This transaction enables signer changes for this pod on ${network}. It doesn’t change this pod’s signers.`,

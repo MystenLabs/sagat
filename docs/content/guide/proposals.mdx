@@ -17,7 +17,7 @@ When a signer proposes, they sign the transaction in their wallet, and that sign
 
 Before you sign, check the transaction in two places, the app’s preview and your wallet’s own preview, and make sure they agree. The title is a note typed by the proposer and is not part of what you sign, so rely on the transaction itself. See [Check what you sign](/security/trust-model#check-what-you-sign).
 
-A transaction that calls Sui’s address alias functions changes who controls the pod on its network. Pods cannot show who it adds, so check every address in it, in the app and in your wallet’s preview. A call to `replace_all` replaces every signer set of the pod at once.
+A transaction that calls Sui’s address alias functions changes who controls the pod on its network. The app lists the addresses it adds and removes, but cannot tell who controls them, so check every one, in the app and in your wallet’s preview. Don’t sign one whose addresses the app says it can’t read unless you know what they are. A call to `replace_all` replaces every signer set of the pod at once.
 
 ## Execution
 
