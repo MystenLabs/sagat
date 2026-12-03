@@ -41,6 +41,16 @@ export class SignatureDeclinedError extends Error {
 	}
 }
 
+/** The toast for a create the wallet didn't sign: the network to switch to, else the generic line. */
+export function signatureDeclinedLine(
+	error: unknown,
+): string {
+	return (
+		wrongNetworkLine(error) ??
+		content.newProposal.signatureDeclined
+	);
+}
+
 /** Thrown when the session ends (a logout, or a disconnect in the wallet) while a sign-in is in flight; handled silently. */
 export class SignInCancelledError extends Error {
 	constructor() {
@@ -106,7 +116,7 @@ export function wrongNetworkLine(
 				/^sui:/,
 				'',
 			) as SuiNetwork;
-			return content.network.walletOnAnotherNetwork(
+			return content.common.walletOnAnotherNetwork(
 				networkLabel(network),
 			);
 		}

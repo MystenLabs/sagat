@@ -179,7 +179,7 @@ test.describe('invitations', () => {
 		await bob.page.getByTestId('nav-invitations').click();
 		// The wallet still advertises the network; its account no longer does.
 		await bob.page.evaluate(() => {
-			window.__e2eWallet!.offNetwork = true;
+			window.__e2eWallet!.setOffNetwork(true);
 		});
 		await bob
 			.invitationCard(multisig.address)
@@ -195,7 +195,7 @@ test.describe('invitations', () => {
 		await expect(
 			bob.page.getByTestId('accept-invitation-error'),
 		).toHaveText(
-			content.network.walletOnAnotherNetwork(
+			content.common.walletOnAnotherNetwork(
 				networkLabel('localnet'),
 			),
 		);

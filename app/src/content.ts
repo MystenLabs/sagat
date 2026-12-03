@@ -178,6 +178,9 @@ export const content = {
 		/** When a transaction's bytes name a chain other than the node's: under the bytes field, and why Sign is refused. */
 		wrongChain:
 			'The transaction was built for another network.',
+		/** When the wallet account doesn’t list the app’s network: wherever the wallet is asked to sign. */
+		walletOnAnotherNetwork: (network: string) =>
+			`Your wallet is on a different network or doesn’t support ${network}. Switch it to ${network} and try again.`,
 	},
 	shell: {
 		reconnectingWallet: 'Reconnecting wallet',
@@ -286,8 +289,6 @@ export const content = {
 			`Network: ${network}`,
 		notInWallet: (wallet: string | undefined) =>
 			`Not in ${wallet}`,
-		walletOnAnotherNetwork: (network: string) =>
-			`Your wallet is on a different network or doesn’t support ${network}. Switch it to ${network} and try again.`,
 		notAvailable: 'Not available',
 		switchToMainnet: 'Switch to Mainnet',
 		switchToTestnet: 'Switch to Testnet',

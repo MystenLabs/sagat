@@ -15,7 +15,7 @@ import {
 import { content } from '@/content';
 import { useApiAuth } from '@/contexts/ApiAuthContext';
 import { toast } from '@/lib/toast';
-import { wrongNetworkLine } from '@/lib/wallet-session';
+import { errorMessage } from '@/lib/utils';
 
 import { apiV1Client } from '../lib/api';
 import { MutationKeys } from '../lib/queryKeys';
@@ -58,7 +58,7 @@ export function useCancelProposal() {
 		onError: (error: Error) => {
 			toast.error(
 				content.toasts.proposalCancelFailed(
-					wrongNetworkLine(error) ?? error.message,
+					errorMessage(error, error.message),
 				),
 			);
 		},

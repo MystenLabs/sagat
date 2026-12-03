@@ -35,7 +35,7 @@ import {
 } from '@/lib/signers-refused';
 import { toast } from '@/lib/toast';
 import { readTransactionBytes } from '@/lib/transaction-preview';
-import { wrongNetworkLine } from '@/lib/wallet-session';
+import { errorMessage } from '@/lib/utils';
 
 import { apiV1Client } from '../lib/api';
 import { MutationKeys, QueryKeys } from '../lib/queryKeys';
@@ -184,8 +184,7 @@ export function useSignProposal() {
 				queryKey: [QueryKeys.Proposals],
 			});
 			toast.error(content.toasts.proposalSignFailed, {
-				description:
-					wrongNetworkLine(error) ?? error.message,
+				description: errorMessage(error, error.message),
 			});
 		},
 	});

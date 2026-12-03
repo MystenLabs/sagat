@@ -47,7 +47,7 @@ import { type MultisigWithMembersForPublicKey } from '@/lib/types';
 import { withListedChecks } from '@/lib/user-multisig';
 import {
 	SignatureDeclinedError,
-	wrongNetworkLine,
+	signatureDeclinedLine,
 } from '@/lib/wallet-session';
 
 import { BytesDetailsStep } from './BytesDetailsStep';
@@ -264,10 +264,7 @@ function NewProposalWizard({
 					),
 				onError: (error) => {
 					if (error instanceof SignatureDeclinedError)
-						toast.error(
-							wrongNetworkLine(error) ??
-								COPY.signatureDeclined,
-						);
+						toast.error(signatureDeclinedLine(error));
 				},
 				onSettled: () => {
 					submitting.current = false;
