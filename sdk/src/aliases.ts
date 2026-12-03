@@ -239,26 +239,26 @@ export function findAliasCalls({
 	TransactionData,
 	'commands' | 'inputs'
 >): AliasCall[] {
-	const isAliasCall = (command: Command) =>
+	const isAliasCall = (
+		command: Command,
+	): command is Extract<Command, { $kind: 'MoveCall' }> =>
 		command.$kind === 'MoveCall' &&
 		normalizeSuiAddress(command.MoveCall.package) ===
 			FRAMEWORK &&
 		command.MoveCall.module === ALIAS_MODULE;
-	// Taken by `&mut`, an input no longer holds the bytes it came with.
-	const mutable = usedInputs(
+	// Which inputs a command takes by `&mut` isn't in the bytes, so an
+	// input any other command takes may no longer hold its bytes.
+	const takenElsewhere = usedInputs(
 		commands.filter((command) => !isAliasCall(command)),
 	);
 	const calls: AliasCall[] = [];
 	for (const command of commands) {
-		if (
-			command.$kind !== 'MoveCall' ||
-			!isAliasCall(command)
-		)
-			continue;
+		if (!isAliasCall(command)) continue;
 		const call = command.MoveCall;
 		const passed = call.arguments[1];
 		const argument =
-			passed?.$kind === 'Input' && mutable.has(passed.Input)
+			passed?.$kind === 'Input' &&
+			takenElsewhere.has(passed.Input)
 				? undefined
 				: passed;
 		let aliases: string[] | null;

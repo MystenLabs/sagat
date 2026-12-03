@@ -315,8 +315,10 @@ export default function SigningTool() {
 		!isSignPending &&
 		(!callsAlias || acknowledged);
 
-	const isDryRunSuccessful =
-		simulation?.status === 'passed';
+	const showActions =
+		simulation?.status === 'passed' &&
+		!signedResult &&
+		!unreadable;
 
 	useEffect(() => {
 		resetPreview();
@@ -495,59 +497,51 @@ export default function SigningTool() {
 				/>
 			)}
 
-			{isDryRunSuccessful &&
-				!signedResult &&
-				!unreadable &&
-				callsAlias && (
-					<label className="flex w-fit cursor-pointer items-center gap-2 text-13">
-						<Checkbox
-							checked={acknowledged}
-							onCheckedChange={(checked) =>
-								setAcknowledgedKey(
-									checked ? acknowledgeKey : null,
-								)
-							}
-							disabled={isSignPending}
-							data-testid="acknowledge-alias-calls"
-						/>
-						{COPY.sign.aliasCalls.acknowledge}
-					</label>
-				)}
+			{showActions && callsAlias && (
+				<label className="flex w-fit cursor-pointer items-center gap-2 text-13">
+					<Checkbox
+						checked={acknowledged}
+						onCheckedChange={(checked) =>
+							setAcknowledgedKey(
+								checked ? acknowledgeKey : null,
+							)
+						}
+						disabled={isSignPending}
+						data-testid="acknowledge-alias-calls"
+					/>
+					{COPY.sign.aliasCalls.acknowledge}
+				</label>
+			)}
 
-			{isDryRunSuccessful &&
-				!signedResult &&
-				!unreadable && (
-					<ToolActions
-						note={signNote}
-						noteTestId="sign-note"
+			{showActions && (
+				<ToolActions note={signNote} noteTestId="sign-note">
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => handleSign(true)}
+						disabled={!canSign || foreignSender}
+						className={disabledButton}
+						data-testid="sign-and-execute-button"
 					>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => handleSign(true)}
-							disabled={!canSign || foreignSender}
-							className={disabledButton}
-							data-testid="sign-and-execute-button"
-						>
-							<Send />
-							{isSigningAndExecuting
-								? content.common.states.signing
-								: content.common.actions.signAndExecute}
-						</Button>
-						<Button
-							type="button"
-							onClick={() => handleSign(false)}
-							disabled={!canSign}
-							className={disabledButton}
-							data-testid="sign-button"
-						>
-							<PenLine />
-							{isSigning
-								? content.common.states.signing
-								: COPY.sign.sign}
-						</Button>
-					</ToolActions>
-				)}
+						<Send />
+						{isSigningAndExecuting
+							? content.common.states.signing
+							: content.common.actions.signAndExecute}
+					</Button>
+					<Button
+						type="button"
+						onClick={() => handleSign(false)}
+						disabled={!canSign}
+						className={disabledButton}
+						data-testid="sign-button"
+					>
+						<PenLine />
+						{isSigning
+							? content.common.states.signing
+							: COPY.sign.sign}
+					</Button>
+				</ToolActions>
+			)}
 		</ToolCard>
 	);
 }
