@@ -1503,6 +1503,89 @@ test.describe('overview and signers', () => {
 		});
 	});
 
+	test('a transfer that was ready needs one more signature after a signer change removes one of its signers, and executes once another signer signs it', async ({
+		createActor,
+		createIdentity,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		const bob = await createActor('bob');
+		const carol = createIdentity('carol');
+		const dave = createIdentity('dave');
+		// No coins: the transfer and the change both pay gas from the address balance.
+		const multisig = await podWithSignerChanges(
+			{ alice, bob, carol, chain },
+			{ addressBalance: 100n * MIST_PER_SUI },
+		);
+		await alice.signIn();
+		const { page } = alice;
+		await openNewProposal(page, multisig.address, {
+			type: 'transfer',
+		});
+		await fillTransfer(page, {
+			coinType: SUI_TYPE_ARG,
+			amount: '1',
+			recipient: randomAddress(),
+		});
+		await reviewTransfer(page);
+		await expectSimulation(page, 'success');
+		const transfer = await alice.apiV1.getProposalByDigest(
+			await proposeAndSign(page),
+		);
+		expect(
+			(await signProposal(carol, transfer)).ready,
+		).toBe(true);
+
+		const change = await proposeReplace(
+			alice,
+			multisig.address,
+			{ replaced: carol, position: 2 },
+			dave.publicKey,
+		);
+		await signProposal(bob, change);
+		await alice.page.goto(
+			`/multisig/${multisig.address}/proposals/${change.digest}`,
+		);
+		await executeProposal(alice.page);
+
+		const transferPath = `/multisig/${multisig.address}/proposals/${transfer.digest}`;
+		await alice.page.goto(transferPath);
+		const alicePage = alice.proposalPage(transfer.digest);
+		await expect(alicePage).toHaveAttribute(
+			'data-status',
+			'pending',
+		);
+		await expect(
+			alicePage.getByTestId('approvals-status'),
+		).toHaveText(
+			content.proposal.approvals.status.needs(1),
+		);
+		// Carol’s signature is kept, but no acting signer set holds her key.
+		const signed = alicePage.locator(
+			'[data-testid="approval-row"][data-signed="true"]',
+		);
+		await expect(signed).toHaveCount(1);
+		await expect(signed).toHaveAttribute(
+			'data-address',
+			alice.address,
+		);
+
+		await bob.signIn();
+		await bob.page.goto(transferPath);
+		const bobPage = bob.proposalPage(transfer.digest);
+		await bobPage
+			.getByTestId('execute-after-signing')
+			.click();
+		await bobPage
+			.getByTestId('sign-proposal-button')
+			.click();
+		await expect(bobPage).toHaveAttribute(
+			'data-status',
+			'ready',
+		);
+		await executeProposal(bob.page);
+	});
+
 	test('a signer change waits for its new signer, who signs it from its link, before it executes, and the new signer then opens the pod with no invitation', async ({
 		createActor,
 		chain,
@@ -1647,12 +1730,7 @@ test.describe('overview and signers', () => {
 
 // On a 2-of-3 pod with Bob and Carol (without Carol, 2-of-2 with Bob), Alice proposes replacing the last of them with `key` from Members.
 async function replaceFromMembers(
-	{
-		alice,
-		bob,
-		carol,
-		chain,
-	}: {
+	cast: {
 		alice: Actor;
 		bob: Identity;
 		carol?: Identity;
@@ -1661,25 +1739,39 @@ async function replaceFromMembers(
 	key: string,
 	{ label, name }: { label?: string; name?: string } = {},
 ) {
-	const others = carol ? [bob, carol] : [bob];
-	const replaced = others[others.length - 1];
-	const multisig = await setupMultisig({
-		creator: alice,
-		members: others,
-		threshold: 2,
+	const others = cast.carol
+		? [cast.bob, cast.carol]
+		: [cast.bob];
+	const multisig = await podWithSignerChanges(cast, {
 		name,
 	});
-	await chain.fund(multisig.address);
-	await enableAliases(chain, {
-		members: [alice, ...others].map((identity) => ({
-			identity,
-		})),
-		threshold: 2,
-		signers: [alice, bob],
-	});
-	await alice.signIn();
+	await cast.alice.signIn();
+	const change = await proposeReplace(
+		cast.alice,
+		multisig.address,
+		{
+			replaced: others[others.length - 1],
+			position: others.length,
+		},
+		key,
+		label,
+	);
+	return { multisig, change };
+}
+
+// Alice, signed in, proposes replacing the signer at `position` with `key` from Members.
+async function proposeReplace(
+	alice: Actor,
+	address: string,
+	{
+		replaced,
+		position,
+	}: { replaced: Identity; position: number },
+	key: string,
+	label?: string,
+) {
 	const { page } = alice;
-	await page.goto(`/multisig/${multisig.address}/signers`);
+	await page.goto(`/multisig/${address}/signers`);
 	await page
 		.locator(
 			`[data-testid="member-item"][data-address="${replaced.address}"]`,
@@ -1689,18 +1781,59 @@ async function replaceFromMembers(
 	await page.getByTestId('signer-menu-replace').click();
 	await page
 		.getByTestId('create-signer-key')
-		.nth(others.length)
+		.nth(position)
 		.fill(key);
 	if (label)
 		await page
 			.getByTestId('create-signer-label')
-			.nth(others.length)
+			.nth(position)
 			.fill(label);
 	await page.getByTestId('change-review').click();
 	const created = page.waitForResponse((response) =>
 		isCreateRequest(response.request()),
 	);
 	await page.getByTestId('review-submit').click();
-	const change = (await (await created).json()) as Proposal;
-	return { multisig, change };
+	return (await (await created).json()) as Proposal;
+}
+
+// A 2-of-3 pod of Alice, Bob and Carol (without Carol, 2-of-2), funded with coins unless `addressBalance` is given, its alias set enabled on chain.
+async function podWithSignerChanges(
+	{
+		alice,
+		bob,
+		carol,
+		chain,
+	}: {
+		alice: Identity;
+		bob: Identity;
+		carol?: Identity;
+		chain: Chain;
+	},
+	{
+		name,
+		addressBalance,
+	}: { name?: string; addressBalance?: bigint } = {},
+) {
+	const others = carol ? [bob, carol] : [bob];
+	const multisig = await setupMultisig({
+		creator: alice,
+		members: others,
+		threshold: 2,
+		name,
+	});
+	if (addressBalance === undefined)
+		await chain.fund(multisig.address);
+	else
+		await chain.fundAddressBalance(
+			multisig.address,
+			addressBalance,
+		);
+	await enableAliases(chain, {
+		members: [alice, ...others].map((identity) => ({
+			identity,
+		})),
+		threshold: 2,
+		signers: [alice, bob],
+	});
+	return multisig;
 }
