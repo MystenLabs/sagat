@@ -249,9 +249,13 @@ jobs:
         run: bun run build
         working-directory: docs
 
-  test:
-    name: API E2E Tests
+  api-e2e:
+    name: API E2E Tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       postgres:
         image: postgres:15
@@ -301,7 +305,7 @@ jobs:
           echo "Sui network is ready!"
 
       - name: Run API E2E tests
-        run: bun test:e2e
+        run: bun test:e2e --shard=${{ matrix.shard }}/2
         working-directory: api
         env:
           TEST_DATABASE_URL: postgresql://sagat:sagat@localhost:5432/sagat_test
@@ -309,10 +313,26 @@ jobs:
           SUPPORTED_NETWORKS: localnet
           CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
 
+  # Required check: a skipped job counts as passing, so this one always runs.
+  test:
+    name: API E2E Tests
+    needs: api-e2e
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that every shard passed
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.api-e2e.result }}
+
   ui-e2e:
-    name: UI E2E Tests
+    name: UI E2E Tests (${{ matrix.shard }}/2)
     # Larger runner: Playwright runs its CI workers alongside the local network, API and app.
     runs-on: ubuntu-ghcloud
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # The Playwright image ships Chromium, its system libraries and Node. Bump
     # the tag together with the @playwright/test pin in e2e/package.json.
     container:
@@ -355,7 +375,7 @@ jobs:
       # Playwright starts the local Sui network, the API and a production
       # build of the app itself (see e2e/playwright.config.ts).
       - name: Run UI E2E tests
-        run: bun run test
+        run: bun run test --shard=${{ matrix.shard }}/2
         working-directory: e2e
         env:
           E2E_DATABASE_URL: postgresql://sagat:sagat@postgres:5432/sagat_e2e
@@ -364,7 +384,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pin@v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             e2e/playwright-report
             e2e/test-results

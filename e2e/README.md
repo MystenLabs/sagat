@@ -58,7 +58,8 @@ With the Postgres from `docker-compose.yml`:
 
 Failed tests keep a Playwright trace (every step with DOM snapshots, network
 and console) and screenshots. `bun run report` opens the HTML report; CI
-uploads it as the `playwright-report` artifact.
+uploads one per shard, as the `playwright-report-1` and `playwright-report-2`
+artifacts.
 
 ## How it works
 
