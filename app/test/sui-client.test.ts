@@ -30,7 +30,7 @@ test('the app’s client refuses to build or serialize alias calls, which is wha
 	).resolves.toBeTruthy();
 });
 
-test('the refusal is lifted only where asked, keeping the bytes', async () => {
+test('lifting the refusal keeps the bytes', async () => {
 	const bytes = await aliasAdd();
 	expect(
 		toBase64(

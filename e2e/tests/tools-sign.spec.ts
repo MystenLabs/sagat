@@ -486,13 +486,18 @@ test.describe('transaction signer tool', () => {
 
 			// An acknowledgement doesn't carry over to another transaction.
 			const replacement = randomAddress();
+			const replaceAll = await aliasCallBytes(
+				chain,
+				alice.address,
+				'replace_all',
+				replacement,
+			);
 			await input.fill(
-				await aliasCallBytes(
-					chain,
-					alice.address,
-					'replace_all',
-					replacement,
-				),
+				format === 'JSON'
+					? await Transaction.from(replaceAll).toJSON({
+							restrictedMoveCalls: [],
+						})
+					: replaceAll,
 			);
 			await expect(warning).toHaveAttribute(
 				'data-replace-all',
@@ -553,6 +558,68 @@ test.describe('transaction signer tool', () => {
 		await expect(
 			warning.getByTestId('alias-call-address'),
 		).toHaveCount(0);
+	});
+
+	test('lists no address that another command may change first', async ({
+		createActor,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		await chain.fund(alice.address);
+		const { page } = alice;
+		await page.goto('/tools/sign');
+
+		const tx = new Transaction();
+		tx.setSender(alice.address);
+		const listed = tx.pure.vector('address', [
+			alice.address,
+		]);
+		tx.moveCall({
+			target: '0x1::vector::append',
+			typeArguments: ['address'],
+			arguments: [
+				listed,
+				tx.pure.vector('address', [randomAddress()]),
+			],
+		});
+		tx.moveCall({
+			target: '0x2::address_alias::replace_all',
+			arguments: [
+				tx.object(deriveAliasesObjectId(alice.address)),
+				listed,
+			],
+		});
+		await page
+			.getByTestId('transaction-data-input')
+			.fill(await tx.toJSON({ restrictedMoveCalls: [] }));
+		const warning = page.getByTestId('alias-calls-warning');
+		await expect(
+			warning.getByTestId('alias-call-unreadable'),
+		).toBeVisible();
+		await expect(
+			warning.getByTestId('alias-call-address'),
+		).toHaveCount(0);
+	});
+
+	test('an enable call beside another command is no change of control', async ({
+		createActor,
+	}) => {
+		const alice = await createActor('alice');
+		const { page } = alice;
+		await page.goto('/tools/sign');
+
+		const tx = new Transaction();
+		tx.setSender(alice.address);
+		buildEnable(tx);
+		tx.transferObjects([tx.gas], randomAddress());
+		await page
+			.getByTestId('transaction-data-input')
+			.fill(await tx.toJSON({ restrictedMoveCalls: [] }));
+		const warning = page.getByTestId('alias-calls-warning');
+		await expect(warning).toBeVisible();
+		await expect(warning).not.toHaveAttribute(
+			'data-replace-all',
+		);
 	});
 
 	test('shows an error for input that is not a transaction', async ({

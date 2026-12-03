@@ -19,7 +19,7 @@ import {
 	toBase64,
 } from '@mysten/sui/utils';
 
-/** A top-level call to `0x2::address_alias`; `aliases` is null when the argument is not a pure input that decodes. */
+/** A top-level call to `0x2::address_alias`; `aliases` is null when the argument is not a pure input that decodes, or when another command takes that input too and may change it. */
 export type AliasCall = {
 	function: string;
 	aliases: string[] | null;
@@ -183,6 +183,8 @@ export function buildRemove(
 	});
 }
 
+type Command = TransactionData['commands'][number];
+
 const FRAMEWORK = normalizeSuiAddress('0x2');
 const ALIAS_MODULE = 'address_alias';
 const AddressListBcs = bcs.vector(bcs.Address);
@@ -208,6 +210,27 @@ export function decodePure<T extends Input, Input>(
 	}
 }
 
+/** Indices of the inputs the commands take. */
+export function usedInputs(
+	commands: TransactionData['commands'],
+): Set<number> {
+	const used = new Set<number>();
+	const visit = (value: unknown) => {
+		if (Array.isArray(value)) value.forEach(visit);
+		else if (value && typeof value === 'object') {
+			const record = value as Record<string, unknown>;
+			if (
+				record.$kind === 'Input' &&
+				typeof record.Input === 'number'
+			)
+				used.add(record.Input);
+			Object.values(record).forEach(visit);
+		}
+	};
+	visit(commands);
+	return used;
+}
+
 /** Top-level calls only, in command order; pass `Transaction.getData()` or a `TransactionDataBuilder` read from the bytes. */
 export function findAliasCalls({
 	commands,
@@ -216,16 +239,28 @@ export function findAliasCalls({
 	TransactionData,
 	'commands' | 'inputs'
 >): AliasCall[] {
+	const isAliasCall = (command: Command) =>
+		command.$kind === 'MoveCall' &&
+		normalizeSuiAddress(command.MoveCall.package) ===
+			FRAMEWORK &&
+		command.MoveCall.module === ALIAS_MODULE;
+	// Taken by `&mut`, an input no longer holds the bytes it came with.
+	const mutable = usedInputs(
+		commands.filter((command) => !isAliasCall(command)),
+	);
 	const calls: AliasCall[] = [];
 	for (const command of commands) {
-		if (command.$kind !== 'MoveCall') continue;
-		const call = command.MoveCall;
 		if (
-			normalizeSuiAddress(call.package) !== FRAMEWORK ||
-			call.module !== ALIAS_MODULE
+			command.$kind !== 'MoveCall' ||
+			!isAliasCall(command)
 		)
 			continue;
-		const argument = call.arguments[1];
+		const call = command.MoveCall;
+		const passed = call.arguments[1];
+		const argument =
+			passed?.$kind === 'Input' && mutable.has(passed.Input)
+				? undefined
+				: passed;
 		let aliases: string[] | null;
 		switch (call.function) {
 			case 'enable':

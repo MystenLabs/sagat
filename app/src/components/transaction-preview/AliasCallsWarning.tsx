@@ -10,10 +10,7 @@ import {
 	networkLabel,
 	type SuiNetwork,
 } from '@/lib/network';
-import {
-	aliasCallsIn,
-	enablesSignerChanges,
-} from '@/lib/proposalUtils';
+import { aliasCallsIn } from '@/lib/proposalUtils';
 
 /** What the warning names as changing hands: the pod, or any sender. */
 const COPY = {
@@ -90,7 +87,7 @@ export function AliasCallsWarning({
 }) {
 	const calls = useMemo(() => aliasCallsIn(bytes), [bytes]);
 	if (calls.length === 0) return null;
-	if (enablesSignerChanges(bytes))
+	if (calls.every((call) => call.function === 'enable'))
 		return (
 			<Alert
 				variant="info"

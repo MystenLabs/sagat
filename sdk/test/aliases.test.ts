@@ -95,4 +95,27 @@ describe('findAliasCalls', () => {
 			{ function: 'add', aliases: null },
 		]);
 	});
+
+	test('gives null aliases for an argument another command may change', () => {
+		const tx = new Transaction();
+		const listed = tx.pure.vector('address', [first]);
+		const single = tx.pure.address(first);
+		tx.moveCall({
+			target: '0x1::vector::append',
+			typeArguments: ['address'],
+			arguments: [
+				listed,
+				tx.pure.vector('address', [second]),
+			],
+		});
+		call(tx, 'replace_all', listed);
+		call(tx, 'add', single);
+		call(tx, 'remove', single);
+
+		expect(findAliasCalls(tx.getData())).toEqual([
+			{ function: 'replace_all', aliases: null },
+			{ function: 'add', aliases: [first] },
+			{ function: 'remove', aliases: [first] },
+		]);
+	});
 });
