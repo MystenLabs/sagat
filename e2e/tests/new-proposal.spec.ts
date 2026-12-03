@@ -454,8 +454,6 @@ test.describe('new proposal: transfer', () => {
 		).toHaveAttribute('data-coin-type', /::sui::SUI$/);
 	});
 
-	// Not proposed: the API 400s on the reservation ref an address balance adds to gasData.payment
-	// (extractOwnedObjects in api/src/services/multisig.service.ts). The end-to-end part lands with that fix.
 	test('Max fills the coins and the address balance together, and Review shows the expiry', async ({
 		createActor,
 		createIdentity,
@@ -506,6 +504,13 @@ test.describe('new proposal: transfer', () => {
 		await expect(
 			expiry.getByTestId('proposal-expiry'),
 		).toHaveText(/^Expires in /);
+
+		await proposeAndSign(page);
+		const digest = await executeProposal(page);
+		expect(await chain.balance(recipient)).toBe(
+			funded - (await chain.gasCost(digest)),
+		);
+		expect(await chain.balance(multisig.address)).toBe(0n);
 	});
 
 	test('Send on the overview opens Details for a transfer', async ({

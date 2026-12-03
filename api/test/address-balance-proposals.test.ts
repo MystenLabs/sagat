@@ -99,6 +99,13 @@ describe('Address Balance Proposals', () => {
 		expect(parsed.getData().expiration).not.toBeNull();
 	}
 
+	// The payment starts with a coin reservation, the only ref with version 0.
+	function assertReservationGas(built: string) {
+		const payment =
+			Transaction.from(built).getData().gasData.payment;
+		expect(String(payment?.[0]?.version)).toBe('0');
+	}
+
 	describe('Basic Address Balance Proposals', () => {
 		test('creates, votes, and executes a proposal using address balance gas', async () => {
 			const { session, users, multisig } =
@@ -241,6 +248,85 @@ describe('Address Balance Proposals', () => {
 			expect(coinTxResult.effects!.status.success).toBe(
 				true,
 			);
+		});
+	});
+
+	describe('Gas Coin With An Address Balance', () => {
+		test('creates, votes, and executes a transfer out of the gas coin', async () => {
+			const { session, users, multisig } =
+				await framework.createFundedVerifiedMultisig(2, 2);
+			await depositToAddressBalance(multisig.address, 1n);
+
+			const built = await buildTransfer(multisig.address);
+			assertReservationGas(built);
+
+			const proposal = await session.createProposal(
+				users[0],
+				multisig.address,
+				'localnet',
+				built,
+			);
+			const tx = await session.voteAndExecute(
+				users,
+				proposal.digest,
+			);
+			expect(tx.effects!.status.success).toBe(true);
+		});
+
+		test('creates, votes, and executes a transfer of everything', async () => {
+			const { session, users, multisig } =
+				await framework.createFundedVerifiedMultisig(2, 2);
+			await depositToAddressBalance(multisig.address);
+
+			const maxTx = new Transaction();
+			maxTx.setSender(multisig.address);
+			maxTx.transferObjects(
+				[maxTx.gas],
+				'0x6666666666666666666666666666666666666666666666666666666666666666',
+			);
+			const built = (
+				await maxTx.build({ client })
+			).toBase64();
+			assertReservationGas(built);
+
+			const proposal = await session.createProposal(
+				users[0],
+				multisig.address,
+				'localnet',
+				built,
+			);
+			const tx = await session.voteAndExecute(
+				users,
+				proposal.digest,
+			);
+			expect(tx.effects!.status.success).toBe(true);
+
+			const { balance } = await client.getBalance({
+				owner: multisig.address,
+			});
+			expect(balance.balance).toBe('0');
+		});
+
+		test('two pending proposals can both reserve from the address balance', async () => {
+			const { session, users, multisig } =
+				await framework.createVerifiedMultisig(2, 2);
+			await depositToAddressBalance(multisig.address);
+
+			for (const amount of [100_000, 200_000]) {
+				const built = await buildTransfer(
+					multisig.address,
+					{ amount },
+				);
+				assertReservationGas(built);
+
+				const proposal = await session.createProposal(
+					users[0],
+					multisig.address,
+					'localnet',
+					built,
+				);
+				expect(proposal.id).toBeDefined();
+			}
 		});
 	});
 

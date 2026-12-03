@@ -65,6 +65,7 @@ import {
 	queryAllOwnedObjects,
 	type SuiNetwork,
 } from '../utils/client';
+import { isCoinReservation } from '../utils/coin-reservation';
 import {
 	compareStrings,
 	unwrap,
@@ -643,18 +644,21 @@ const getPendingProposals = async (
 // Extracts all the owned or receiving objects from a supplied transaction.
 const extractOwnedObjects = (tx: Transaction) => {
 	const { inputs, gasData } = tx.getData();
-	return [
+	const refs = [
 		...inputs.flatMap((input) =>
 			input.$kind !== 'Object'
 				? []
 				: input.Object.$kind === 'ImmOrOwnedObject'
-					? [input.Object.ImmOrOwnedObject.objectId]
+					? [input.Object.ImmOrOwnedObject]
 					: input.Object.$kind === 'Receiving'
-						? [input.Object.Receiving.objectId]
+						? [input.Object.Receiving]
 						: [],
 		),
-		...(gasData?.payment?.map((x) => x.objectId) || []),
+		...(gasData?.payment || []),
 	];
+	return refs
+		.filter((ref) => !isCoinReservation(ref))
+		.map((ref) => ref.objectId);
 };
 
 // Returns the objects of a proposed transaction that no other pending
