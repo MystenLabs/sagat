@@ -30,7 +30,10 @@ import {
 	randomAddress,
 	type Chain,
 } from '../support/chain';
-import { ageAliasState } from '../support/db';
+import {
+	ageAliasState,
+	replaceProposalBytes,
+} from '../support/db';
 import { E2E } from '../support/env';
 import {
 	expect,
@@ -1321,26 +1324,28 @@ test.describe('proposal integrity', () => {
 		createIdentity,
 		chain,
 	}) => {
-		const alice = createIdentity('alice');
-		const bob = await createActor('bob');
-		const multisig = await setupMultisig({
-			creator: alice,
-			members: [bob],
-			threshold: 2,
-		});
-		await chain.fund(multisig.address);
-		const transactionBytes = await buildForAnotherChain(
+		const {
+			alice,
+			bob,
+			multisig,
+			proposal: proposed,
+		} = await setupProposal({
+			createActor,
+			createIdentity,
 			chain,
-			multisig.address,
-		);
-		const proposal = await alice.apiV1.createProposal({
-			accountAddress: multisig.address,
-			transactionBytes,
-			signature: await alice.signTransaction(
-				transactionBytes,
-			),
-			network: 'localnet',
 		});
+		// The API refuses to create these bytes.
+		const proposal = withBytes(
+			proposed,
+			await buildForAnotherChain(chain, multisig.address),
+		);
+		await replaceProposalBytes(
+			proposed,
+			proposal,
+			await alice.signTransaction(
+				proposal.transactionBytes,
+			),
+		);
 		const votes = recordVotes(bob.page);
 		await bob.signIn();
 		await bob.page.goto(

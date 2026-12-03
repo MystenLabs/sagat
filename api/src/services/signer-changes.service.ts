@@ -130,19 +130,27 @@ const chainIdentifierOf = (
 	return identifier;
 };
 
-// A signer change must name the chain the API's node reports for the network.
-export const assertNamesChain = async (
+// A named chain must be the network's.
+export const assertSameChain = async (
 	data: TransactionInput,
 	network: SuiNetwork,
 ) => {
 	const chain = namedChain(data);
-	if (chain === null)
+	if (
+		chain !== null &&
+		chain !== (await chainIdentifierOf(network))
+	)
 		throw new ValidationError(
-			'A signer change must name its chain in the transaction’s expiration.',
+			`The transaction names another chain than ${network}.`,
 		);
-	if (chain !== (await chainIdentifierOf(network)))
+};
+
+export const assertNamesChain = (
+	data: TransactionInput,
+) => {
+	if (namedChain(data) === null)
 		throw new ValidationError(
-			`This signer change names another chain than ${network}.`,
+			'The transaction must name its chain in its expiration.',
 		);
 };
 

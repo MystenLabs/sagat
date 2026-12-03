@@ -6,7 +6,7 @@ import {
 	coinWithBalance,
 	Transaction,
 } from '@mysten/sui/transactions';
-import { MIST_PER_SUI } from '@mysten/sui/utils';
+import { MIST_PER_SUI, toBase58 } from '@mysten/sui/utils';
 import {
 	beforeEach,
 	describe,
@@ -17,6 +17,8 @@ import {
 import {
 	ApiTestFramework,
 	buildTransfer,
+	refusal,
+	withExpiration,
 } from './framework/api-test-framework';
 import {
 	createTestApp,
@@ -97,6 +99,13 @@ describe('Address Balance Proposals', () => {
 		const payment = parsed.getData().gasData?.payment || [];
 		expect(payment.length).toBe(0);
 		expect(parsed.getData().expiration).not.toBeNull();
+	}
+
+	// The payment starts with a coin reservation, the only ref with version 0.
+	function assertReservationGas(built: string) {
+		const payment =
+			Transaction.from(built).getData().gasData.payment;
+		expect(String(payment?.[0]?.version)).toBe('0');
 	}
 
 	describe('Basic Address Balance Proposals', () => {
@@ -241,6 +250,139 @@ describe('Address Balance Proposals', () => {
 			expect(coinTxResult.effects!.status.success).toBe(
 				true,
 			);
+		});
+	});
+
+	describe('Gas Coin With An Address Balance', () => {
+		test('creates, votes, and executes a transfer out of the gas coin', async () => {
+			const { session, users, multisig } =
+				await framework.createFundedVerifiedMultisig(2, 2);
+			await depositToAddressBalance(multisig.address, 1n);
+
+			const built = await buildTransfer(multisig.address);
+			assertReservationGas(built);
+
+			const proposal = await session.createProposal(
+				users[0],
+				multisig.address,
+				'localnet',
+				built,
+			);
+			const tx = await session.voteAndExecute(
+				users,
+				proposal.digest,
+			);
+			expect(tx.effects!.status.success).toBe(true);
+		});
+
+		test('two pending proposals can both reserve from the address balance', async () => {
+			const { session, users, multisig } =
+				await framework.createVerifiedMultisig(2, 2);
+			await depositToAddressBalance(multisig.address);
+
+			for (const amount of [100_000, 200_000]) {
+				const built = await buildTransfer(
+					multisig.address,
+					{ amount },
+				);
+				assertReservationGas(built);
+
+				const proposal = await session.createProposal(
+					users[0],
+					multisig.address,
+					'localnet',
+					built,
+				);
+				expect(proposal.id).toBeDefined();
+			}
+		});
+	});
+
+	describe('Named Chain', () => {
+		const namesAnotherChain = {
+			ValidDuring: {
+				minEpoch: null,
+				maxEpoch: null,
+				minTimestamp: null,
+				maxTimestamp: null,
+				chain: toBase58(new Uint8Array(32).fill(1)),
+				nonce: 0,
+			},
+		};
+
+		test('refuses a transaction that names another chain, with and without owned objects', async () => {
+			const { session, users, multisig } =
+				await framework.createFundedVerifiedMultisig(2, 2);
+
+			const withCoins = await buildTransfer(
+				multisig.address,
+			);
+			await depositToAddressBalance(multisig.address);
+			const withoutObjects = await buildAddressBalanceTx(
+				multisig.address,
+				multisig.address,
+				1_000_000,
+			);
+			assertAddressBalanceGas(withoutObjects);
+
+			for (const built of [
+				withCoins,
+				withoutObjects.toBase64(),
+			])
+				expect(
+					await refusal(
+						session.createProposal(
+							users[0],
+							multisig.address,
+							'localnet',
+							await withExpiration(
+								built,
+								namesAnotherChain,
+							),
+						),
+					),
+				).toEqual({
+					status: 400,
+					message:
+						'The transaction names another chain than localnet.',
+				});
+		});
+
+		test('refuses a transaction that uses no owned objects and names no chain', async () => {
+			const { session, users, multisig } =
+				await framework.createVerifiedMultisig(2, 2);
+			await depositToAddressBalance(multisig.address);
+
+			const withdrawal = await buildAddressBalanceTx(
+				multisig.address,
+				multisig.address,
+				1_000_000,
+			);
+			assertAddressBalanceGas(withdrawal);
+			// The node executes a coin reservation without an expiration.
+			const reservation = await buildTransfer(
+				multisig.address,
+			);
+			assertReservationGas(reservation);
+
+			for (const built of [
+				withdrawal.toBase64(),
+				reservation,
+			])
+				expect(
+					await refusal(
+						session.createProposal(
+							users[0],
+							multisig.address,
+							'localnet',
+							await withExpiration(built, { None: true }),
+						),
+					),
+				).toEqual({
+					status: 400,
+					message:
+						'The transaction must name its chain in its expiration.',
+				});
 		});
 	});
 

@@ -46,6 +46,7 @@ import {
 	newUser,
 	refusal,
 	signedBy,
+	withExpiration,
 	type TestSession,
 	type TestUser,
 } from './framework/api-test-framework';
@@ -366,17 +367,6 @@ describe('POST /v1/proposals with a signer change', () => {
 		const cast = await createCast(session);
 		const { k1, A, S2 } = cast;
 		const bytes = await buildCastChange(cast, S2);
-		const withExpiration = async (
-			expiration: Parameters<
-				Transaction['setExpiration']
-			>[0],
-		) => {
-			const tx = Transaction.from(bytes);
-			tx.setExpiration(expiration);
-			return toBase64(
-				await tx.build({ restrictedMoveCalls: [] }),
-			);
-		};
 		const { ValidDuring } =
 			Transaction.from(bytes).getData().expiration!;
 
@@ -386,7 +376,7 @@ describe('POST /v1/proposals with a signer change', () => {
 					session,
 					k1,
 					A,
-					await withExpiration({
+					await withExpiration(bytes, {
 						ValidDuring: {
 							...ValidDuring!,
 							chain: toBase58(new Uint8Array(32).fill(1)),
@@ -397,7 +387,7 @@ describe('POST /v1/proposals with a signer change', () => {
 		).toEqual({
 			status: 400,
 			message:
-				'This signer change names another chain than localnet.',
+				'The transaction names another chain than localnet.',
 		});
 		expect(
 			await refusal(
@@ -405,13 +395,13 @@ describe('POST /v1/proposals with a signer change', () => {
 					session,
 					k1,
 					A,
-					await withExpiration({ None: true }),
+					await withExpiration(bytes, { None: true }),
 				),
 			),
 		).toEqual({
 			status: 400,
 			message:
-				'A signer change must name its chain in the transaction’s expiration.',
+				'The transaction must name its chain in its expiration.',
 		});
 		const epoch = await currentEpochOf('localnet');
 		for (const maxEpoch of [String(epoch + 3n), null])
@@ -421,7 +411,7 @@ describe('POST /v1/proposals with a signer change', () => {
 						session,
 						k1,
 						A,
-						await withExpiration({
+						await withExpiration(bytes, {
 							ValidDuring: { ...ValidDuring!, maxEpoch },
 						}),
 					),
@@ -437,7 +427,7 @@ describe('POST /v1/proposals with a signer change', () => {
 					session,
 					k1,
 					A,
-					await withExpiration({
+					await withExpiration(bytes, {
 						ValidDuring: {
 							...ValidDuring!,
 							maxEpoch: String(epoch + 2n),
