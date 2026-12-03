@@ -45,7 +45,10 @@ import { signersRefusedLine } from '@/lib/signers-refused';
 import { toast } from '@/lib/toast';
 import { type MultisigWithMembersForPublicKey } from '@/lib/types';
 import { withListedChecks } from '@/lib/user-multisig';
-import { SignatureDeclinedError } from '@/lib/wallet-session';
+import {
+	SignatureDeclinedError,
+	wrongNetworkLine,
+} from '@/lib/wallet-session';
 
 import { BytesDetailsStep } from './BytesDetailsStep';
 import { ReviewStep } from './ReviewStep';
@@ -261,7 +264,10 @@ function NewProposalWizard({
 					),
 				onError: (error) => {
 					if (error instanceof SignatureDeclinedError)
-						toast.error(COPY.signatureDeclined);
+						toast.error(
+							wrongNetworkLine(error) ??
+								COPY.signatureDeclined,
+						);
 				},
 				onSettled: () => {
 					submitting.current = false;

@@ -10,14 +10,19 @@
 // personal-message signatures, `rejectSigning` has it decline every
 // transaction to sign, the way a user declines (not a wallet failing), and
 // `failRestore` has its silent session restore throw. An account marked
-// `zkLogin` presents a zkLogin key and can't sign anything.
+// `zkLogin` presents a zkLogin key and can't sign anything. Setting
+// `offNetwork` drops the app's network from its accounts' chains (not the
+// wallet's), as when the user switches the wallet to another network.
 //
 // Registration goes through the wallet-standard window events rather than
 // `wallet.register()`: this bundle has its own copy of the wallet registry,
 // so only the event protocol reaches the app's registry (the same way
 // browser-extension wallets register).
 import { DevWallet } from '@mysten-incubation/dev-wallet';
-import { InMemorySignerAdapter } from '@mysten-incubation/dev-wallet/adapters';
+import {
+	buildManagedAccount,
+	InMemorySignerAdapter,
+} from '@mysten-incubation/dev-wallet/adapters';
 import {
 	decodeSuiPrivateKey,
 	Signer,
@@ -45,10 +50,60 @@ type Connect =
 type SignPersonalMessage =
 	DevWallet['features']['sui:signPersonalMessage']['signPersonalMessage'];
 
+class E2EAdapter extends InMemorySignerAdapter {
+	// Rebuilt accounts reach the wallet, which emits `change` with them.
+	setAccountChains(chains?: `sui:${string}`[]) {
+		for (const {
+			signer,
+			address,
+			label,
+		} of this.getAccounts())
+			this.replaceAccount(
+				address,
+				buildManagedAccount(
+					signer,
+					address,
+					label,
+					undefined,
+					chains,
+				),
+			);
+	}
+}
+
 // A transaction that executes but fails on chain comes back from real
 // wallets with its effects, which say it failed; the dev wallet throws
 // instead. Sign with the dev wallet and execute here, like a real wallet.
 class E2EWallet extends DevWallet {
+	// The adapter holding the accounts, and the app's network, for `offNetwork`.
+	readonly #adapter: E2EAdapter;
+	readonly #network: string;
+	#offNetwork = false;
+
+	constructor(
+		config: ConstructorParameters<typeof DevWallet>[0],
+		adapter: E2EAdapter,
+		network: string,
+	) {
+		super(config);
+		this.#adapter = adapter;
+		this.#network = network;
+	}
+
+	get offNetwork() {
+		return this.#offNetwork;
+	}
+
+	set offNetwork(off: boolean) {
+		this.#offNetwork = off;
+		const chain = `sui:${this.#network}`;
+		this.#adapter.setAccountChains(
+			off
+				? this.chains.filter((c) => c !== chain)
+				: undefined,
+		);
+	}
+
 	// See `E2EWalletConfig.failRestore`.
 	failRestore = false;
 	// `declineConnect` rejects a connect from the app (the silent restore
@@ -178,7 +233,7 @@ type RegisterApi = {
 };
 
 async function registerE2EWallet(config: E2EWalletConfig) {
-	const adapter = new InMemorySignerAdapter();
+	const adapter = new E2EAdapter();
 	for (const {
 		label,
 		secretKey,
@@ -195,20 +250,24 @@ async function registerE2EWallet(config: E2EWalletConfig) {
 	}
 
 	const { network } = config;
-	const wallet = new E2EWallet({
-		name: config.name,
-		adapters: [adapter],
-		networks: { [network]: config.rpcUrl },
-		activeNetwork: network,
-		clientFactory: (network, url) =>
-			new SuiGrpcClient({
-				network,
-				baseUrl: url,
-				restrictedMoveCalls: [],
-			}),
-		autoApprove: true,
-		autoConnect: true,
-	});
+	const wallet = new E2EWallet(
+		{
+			name: config.name,
+			adapters: [adapter],
+			networks: { [network]: config.rpcUrl },
+			activeNetwork: network,
+			clientFactory: (network, url) =>
+				new SuiGrpcClient({
+					network,
+					baseUrl: url,
+					restrictedMoveCalls: [],
+				}),
+			autoApprove: true,
+			autoConnect: true,
+		},
+		adapter,
+		network,
+	);
 	// The dev wallet always advertises every standard chain, so a narrower
 	// list replaces its getter.
 	const { chains } = config;

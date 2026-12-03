@@ -66,7 +66,10 @@ import { QueryKeys } from '@/lib/queryKeys';
 import { SignersUncheckedError } from '@/lib/signers-refused';
 import { toast } from '@/lib/toast';
 import { type MultisigWithMembersForPublicKey } from '@/lib/types';
-import { SignatureDeclinedError } from '@/lib/wallet-session';
+import {
+	SignatureDeclinedError,
+	wrongNetworkLine,
+} from '@/lib/wallet-session';
 
 import { ChangesStep } from './ChangesStep';
 import { ReviewStep } from './ReviewStep';
@@ -383,7 +386,10 @@ function ChangeSignersWizard({
 				onError: (error) => {
 					onHoldRedirect(false);
 					if (error instanceof SignatureDeclinedError)
-						toast.error(NEW_PROPOSAL.signatureDeclined);
+						toast.error(
+							wrongNetworkLine(error) ??
+								NEW_PROPOSAL.signatureDeclined,
+						);
 				},
 				onSettled: () => {
 					submitting.current = false;

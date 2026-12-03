@@ -286,6 +286,8 @@ export const content = {
 			`Network: ${network}`,
 		notInWallet: (wallet: string | undefined) =>
 			`Not in ${wallet}`,
+		walletOnAnotherNetwork: (network: string) =>
+			`Your wallet is on a different network or doesn’t support ${network}. Switch it to ${network} and try again.`,
 		notAvailable: 'Not available',
 		switchToMainnet: 'Switch to Mainnet',
 		switchToTestnet: 'Switch to Testnet',

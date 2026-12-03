@@ -42,6 +42,7 @@ import { unsupportedAccountScheme } from '@/lib/wallet';
 import {
 	SignInCancelledError,
 	WalletDeclinedError,
+	wrongNetworkLine,
 } from '@/lib/wallet-session';
 import {
 	isWalletConnect,
@@ -106,6 +107,7 @@ interface ConnectOptions {
 
 interface Declined {
 	wallet: string;
+	line: string;
 }
 
 const ApiAuthContext = createContext<
@@ -335,10 +337,12 @@ export function ApiAuthProvider({
 					?.address !== error.address
 			)
 				return;
+			const line =
+				wrongNetworkLine(error) ??
+				COPY.declined(error.wallet);
 			// The wallet stays connected, so Sign in is the retry.
-			if (options?.notice === 'toast')
-				toast.error(COPY.declined(error.wallet));
-			else setDeclined({ wallet: error.wallet });
+			if (options?.notice === 'toast') toast.error(line);
+			else setDeclined({ wallet: error.wallet, line });
 		},
 	});
 
@@ -392,9 +396,9 @@ export function ApiAuthProvider({
 			source: 'wallet',
 			operation: 'wallet-connect',
 		});
-		if (notice === 'toast')
-			toast.error(COPY.declined(wallet.name));
-		else setDeclined({ wallet: wallet.name });
+		const line = COPY.declined(wallet.name);
+		if (notice === 'toast') toast.error(line);
+		else setDeclined({ wallet: wallet.name, line });
 	};
 
 	const connectWithLock = (

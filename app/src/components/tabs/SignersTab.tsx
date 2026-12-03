@@ -64,6 +64,7 @@ import { approvalsThresholdLabel } from '@/lib/threshold';
 import { toast } from '@/lib/toast';
 import { type MultisigWithMembersForPublicKey } from '@/lib/types';
 import { cn, getExplorerUrl } from '@/lib/utils';
+import { wrongNetworkLine } from '@/lib/wallet-session';
 
 import { FoldedRow } from '../multisig/FoldedRow';
 import { OtherSignerSetsCard } from '../multisig/OtherSignerSetsCard';
@@ -232,6 +233,7 @@ export function SignersTab() {
 				onError: (error) =>
 					toast.error(
 						createFailedLine(error) ??
+							wrongNetworkLine(error) ??
 							NEW_PROPOSAL.signatureDeclined,
 					),
 			},
