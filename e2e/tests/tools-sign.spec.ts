@@ -1,6 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { buildAdd, buildEnable } from '@mysten/sagat';
 import { Transaction } from '@mysten/sui/transactions';
 import { MIST_PER_SUI, toBase64 } from '@mysten/sui/utils';
 import type { Route } from '@playwright/test';
@@ -11,6 +12,7 @@ import {
 	type Chain,
 } from '../support/chain';
 import { expect, test } from '../support/fixtures';
+import { aliasCallBytes } from '../support/scenarios';
 
 // Pastes the JSON, signs the bytes the preview shows once the dry run
 // passes, and executes those bytes with the signature on chain.
@@ -389,6 +391,119 @@ test.describe('transaction signer tool', () => {
 			alice.page.getByTestId('gas-owner-notice'),
 		).toBeVisible();
 	});
+
+	// The tool signs any bytes, so a transaction that hands the sender to
+	// another address must be warned about and acknowledged first.
+	for (const format of ['base64', 'JSON'] as const) {
+		test(`warns about ${format} that calls the alias module and signs it only once acknowledged`, async ({
+			createActor,
+			chain,
+		}) => {
+			const alice = await createActor('alice');
+			await chain.fund(alice.address);
+			const { page } = alice;
+			await page.goto('/tools/sign');
+			await alice.connectWallet({ signIn: false });
+			const input = page.getByTestId(
+				'transaction-data-input',
+			);
+			const result = page.getByTestId(
+				'transaction-preview-result',
+			);
+			const warning = page.getByTestId(
+				'alias-calls-warning',
+			);
+			const acknowledge = page.getByTestId(
+				'acknowledge-alias-calls',
+			);
+			const sign = page.getByTestId('sign-button');
+			const signAndExecute = page.getByTestId(
+				'sign-and-execute-button',
+			);
+
+			// `add` needs the alias set, which only `enable` creates.
+			const enable = new Transaction();
+			enable.setSender(alice.address);
+			buildEnable(enable);
+			await input.fill(
+				toBase64(
+					await enable.build({ client: chain.client }),
+				),
+			);
+			await expect(result).toHaveAttribute(
+				'data-result',
+				'success',
+			);
+			await expect(warning).toBeVisible();
+			await expect(signAndExecute).toBeDisabled();
+			await acknowledge.click();
+			await signAndExecute.click();
+			await expect(
+				page.getByTestId('signed-result'),
+			).toHaveAttribute('data-digest', /.+/);
+			await chain.client.waitForTransaction({
+				digest: (await page
+					.getByTestId('signed-result')
+					.getAttribute('data-digest'))!,
+			});
+			await page.getByTestId('start-over-button').click();
+			await expect(warning).toHaveCount(0);
+
+			const add = new Transaction();
+			add.setSender(alice.address);
+			const alias = randomAddress();
+			buildAdd(add, { account: alice.address, alias });
+			await input.fill(
+				format === 'JSON'
+					? await add.toJSON({ restrictedMoveCalls: [] })
+					: toBase64(
+							await add.build({ client: chain.client }),
+						),
+			);
+			await expect(warning).toHaveAttribute(
+				'data-replace-all',
+				'false',
+			);
+			await expect(result).toHaveAttribute(
+				'data-result',
+				'success',
+			);
+			await expect(sign).toBeDisabled();
+			await expect(signAndExecute).toBeDisabled();
+			await acknowledge.click();
+			await expect(sign).toBeEnabled();
+
+			// An acknowledgement doesn't carry over to another transaction.
+			await input.fill(
+				await aliasCallBytes(
+					chain,
+					alice.address,
+					'replace_all',
+				),
+			);
+			await expect(warning).toHaveAttribute(
+				'data-replace-all',
+				'true',
+			);
+			await expect(result).toHaveAttribute(
+				'data-result',
+				'success',
+			);
+			await expect(sign).toBeDisabled();
+			await acknowledge.click();
+			await page
+				.getByTestId('transaction-preview-raw-toggle')
+				.click();
+			const bytes = await page
+				.getByTestId('transaction-preview-raw')
+				.inputValue();
+			await sign.click();
+			const signature = await page
+				.getByTestId('signed-result')
+				.getAttribute('data-signature');
+			await chain.execute(bytes, signature!);
+		});
+	}
 
 	test('shows an error for input that is not a transaction', async ({
 		createActor,

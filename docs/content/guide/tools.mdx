@@ -36,6 +36,8 @@ Once the simulation passes, two buttons appear. They need a connected wallet but
 
 ![The Transaction Signer after a passed simulation of a transfer from Team Treasury, with the note that the pod’s threshold of 2 of 3 means it can’t run on your signature alone, Sign and execute disabled and Sign available](/screenshots/transaction-signer.png)
 
+If the transaction calls `0x2::address_alias`, a warning above the preview says it changes who controls the sender’s address, and calls out `replace_all`. Both buttons stay disabled until you tick the box that says you’ve checked it.
+
 Check the transaction in this preview and in your wallet’s own preview, and make sure they agree. See [Check what you sign](/security/trust-model#check-what-you-sign).
 
 ## Broadcasts

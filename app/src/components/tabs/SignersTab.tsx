@@ -44,6 +44,7 @@ import { buildFailedLine } from '@/lib/new-proposal';
 import { originalSignerSet } from '@/lib/proposal-integrity';
 import { checkedChange } from '@/lib/proposal-page';
 import {
+	ALLOW_ALIAS_CALLS,
 	calculateCurrentWeight,
 	enablesSignerChanges,
 	proposalPagePath,
@@ -201,6 +202,7 @@ export function SignersTab() {
 			bytes = toBase64(
 				await tx.build({
 					client: dappKit.getClient(network),
+					...ALLOW_ALIAS_CALLS,
 				}),
 			);
 		} catch (error) {

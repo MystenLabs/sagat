@@ -1548,6 +1548,15 @@ export const content = {
 				`${accountName}’s threshold is ${threshold}, so it can’t run on your signature alone. Sign to add yours.`,
 			foreignSender:
 				'The sender isn’t your connected wallet, so this can’t run on your signature alone. Sign to add yours.',
+			/** Like `transactionPreview.aliasCalls`, for a sender that may not be a pod. */
+			aliasCalls: {
+				warning: (network: string, replaceAll: boolean) =>
+					`This transaction changes who controls the sender’s address on ${network}. An address it adds can move everything the sender owns. Pods can’t show who is added. Check every address in it before you sign.${replaceAll ? ' It calls replace_all, which replaces everyone who controls the sender at once.' : ''}`,
+				enablesChanges: (network: string) =>
+					`This transaction enables signer changes for the sender’s address on ${network}. It doesn’t change who controls it.`,
+				acknowledge:
+					'I’ve checked what this transaction does to who controls the sender’s address.',
+			},
 			sign: 'Sign',
 		},
 		broadcast: {

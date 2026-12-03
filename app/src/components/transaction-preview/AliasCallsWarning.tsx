@@ -14,15 +14,21 @@ import {
 	enablesSignerChanges,
 } from '@/lib/proposalUtils';
 
-const COPY = content.transactionPreview.aliasCalls;
+/** What the warning names as changing hands: the pod, or any sender. */
+const COPY = {
+	pod: content.transactionPreview.aliasCalls,
+	sender: content.tools.sign.aliasCalls,
+};
 
 export function AliasCallsWarning({
 	bytes,
 	network,
+	subject = 'pod',
 	className,
 }: {
 	bytes: string;
 	network: SuiNetwork;
+	subject?: keyof typeof COPY;
 	className?: string;
 }) {
 	const calls = useMemo(() => aliasCallsIn(bytes), [bytes]);
@@ -34,7 +40,9 @@ export function AliasCallsWarning({
 				className={className}
 				data-testid="alias-calls-warning"
 			>
-				{COPY.enablesChanges(networkLabel(network))}
+				{COPY[subject].enablesChanges(
+					networkLabel(network),
+				)}
 			</Alert>
 		);
 	const replaceAll = calls.some(
@@ -47,7 +55,10 @@ export function AliasCallsWarning({
 			data-testid="alias-calls-warning"
 			data-replace-all={replaceAll}
 		>
-			{COPY.warning(networkLabel(network), replaceAll)}
+			{COPY[subject].warning(
+				networkLabel(network),
+				replaceAll,
+			)}
 		</Alert>
 	);
 }

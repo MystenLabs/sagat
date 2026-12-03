@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+	buildAdd,
 	buildSignerChange,
 	deriveAliasesObjectId,
 	type Composition,
@@ -39,6 +40,34 @@ export async function transfer(
 	if (expiration) tx.setExpiration(expiration);
 	tx.transferObjects([tx.gas], '0x3');
 	return toBase64(await tx.build());
+}
+
+// An `address_alias::add` from `sender`, as bytes.
+export async function aliasAdd(sender = '0x1') {
+	const tx = new Transaction();
+	tx.setSender(sender);
+	tx.setGasPrice(1000);
+	tx.setGasBudget(10_000_000);
+	tx.setGasPayment([
+		{
+			objectId: normalizeSuiAddress('0x99'),
+			version: '1',
+			digest: toBase58(new Uint8Array(32).fill(1)),
+		},
+	]);
+	tx.object(
+		Inputs.SharedObjectRef({
+			objectId: deriveAliasesObjectId(
+				normalizeSuiAddress(sender),
+			),
+			initialSharedVersion: 1,
+			mutable: true,
+		}),
+	);
+	buildAdd(tx, { account: sender, alias: '0x5' });
+	return toBase64(
+		await tx.build({ restrictedMoveCalls: [] }),
+	);
 }
 
 // The digest of a transaction's base64 bytes.
