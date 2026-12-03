@@ -5,6 +5,7 @@ Sagat is a full-stack application for managing Sui blockchain multisig wallets, 
 ## Architecture
 
 - **Backend API** (`/api`): Bun + Hono + PostgreSQL + Drizzle ORM
+- **Indexer** (`/api/src/indexer`): a separate process that follows the chain, see `api/README.md`
 - **Frontend** (`/app`): React + Vite + TypeScript + Tailwind CSS
 - **Database**: PostgreSQL with Drizzle ORM migrations
 - **Blockchain**: Sui Network integration via @mysten/sui

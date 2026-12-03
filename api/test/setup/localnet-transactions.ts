@@ -154,3 +154,10 @@ export function expectSuccess(result: Executed) {
 	}
 	return result.Transaction;
 }
+
+// Runs a transaction that must succeed, and returns its digest.
+export const send = async (
+	sender: string,
+	signer: Signer,
+	fill: (tx: Transaction) => void,
+) => expectSuccess(await run(sender, signer, fill)).digest;

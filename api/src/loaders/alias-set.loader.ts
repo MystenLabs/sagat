@@ -16,6 +16,10 @@ import DataLoader from 'dataloader';
 
 import { toError } from '../errors';
 import {
+	aliasReadLastSuccess,
+	aliasReads,
+} from '../metrics';
+import {
 	getSuiClient,
 	type SuiNetwork,
 } from '../utils/client';
@@ -35,7 +39,7 @@ export type AliasSetLoaders = (
 ) => DataLoader<string, AliasSet>;
 
 const loadAliasSets =
-	(client: AliasObjectReader) =>
+	(client: AliasObjectReader, network: SuiNetwork) =>
 	async (
 		addresses: readonly string[],
 	): Promise<(AliasSet | Error)[]> => {
@@ -59,15 +63,21 @@ const loadAliasSets =
 				})
 				.then((response) => response.objects, toError);
 			group.forEach((owner, i) => {
+				let status = 'success';
 				try {
 					if (objects instanceof Error) throw objects;
 					sets.set(
 						owner,
 						decodeAliasSet(owner, objects[i]),
 					);
+					aliasReadLastSuccess.setToCurrentTime({
+						network,
+					});
 				} catch (error) {
+					status = 'failed';
 					sets.set(owner, toError(error));
 				}
+				aliasReads.inc({ network, status });
 			});
 		};
 		await Promise.all(
@@ -93,7 +103,7 @@ export const createAliasSetLoaders = (
 		let loader = loaders.get(network);
 		if (!loader) {
 			loader = new DataLoader(
-				loadAliasSets(clientFor(network)),
+				loadAliasSets(clientFor(network), network),
 				{
 					cache: false,
 					batchScheduleFn: (callback) =>

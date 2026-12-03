@@ -7,6 +7,7 @@ import {
 	toBase58,
 	toHex,
 } from '@mysten/sui/utils';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../../src/db';
 import {
@@ -65,3 +66,17 @@ export const insertProposal = async (
 		.returning();
 	return proposal;
 };
+
+export const outcomesOf = async (ids: number[]) =>
+	Promise.all(
+		ids.map(async (id) => {
+			const [row] = await db
+				.select({
+					status: SchemaProposals.status,
+					executedVia: SchemaProposals.executedVia,
+				})
+				.from(SchemaProposals)
+				.where(eq(SchemaProposals.id, id));
+			return row;
+		}),
+	);

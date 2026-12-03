@@ -1,13 +1,14 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 
 import { db } from '../../src/db';
 import {
 	SchemaAccountAcceptances,
 	SchemaAccountAliases,
 	SchemaAccountAliasState,
+	SchemaAccountEvents,
 	SchemaAddresses,
 } from '../../src/db/schema';
 import { ALIAS_STATE_MAX_AGE_MS } from '../../src/services/aliases.service';
@@ -48,7 +49,47 @@ export const setAliases = async (
 	);
 };
 
-// Observed `ageMs` ago; by default older than the max age, so the next decision reads the chain.
+export const aliasStateOf = (
+	account: string,
+	network: SuiNetwork,
+) =>
+	and(
+		eq(SchemaAccountAliasState.accountAddress, account),
+		eq(SchemaAccountAliasState.network, network),
+	);
+
+// What the mirror holds for the account, and the account's events.
+export const mirrorOf = async (
+	account: string,
+	network: SuiNetwork = 'localnet',
+) => {
+	const [state] = await db
+		.select()
+		.from(SchemaAccountAliasState)
+		.where(aliasStateOf(account, network));
+	const aliases = await db
+		.select({ address: SchemaAccountAliases.aliasAddress })
+		.from(SchemaAccountAliases)
+		.where(
+			and(
+				eq(SchemaAccountAliases.accountAddress, account),
+				eq(SchemaAccountAliases.network, network),
+			),
+		)
+		.orderBy(asc(SchemaAccountAliases.aliasAddress));
+	const events = await db
+		.select()
+		.from(SchemaAccountEvents)
+		.where(eq(SchemaAccountEvents.accountAddress, account))
+		.orderBy(asc(SchemaAccountEvents.id));
+	return {
+		state,
+		aliases: aliases.map((row) => row.address),
+		events,
+	};
+};
+
+// Observed `ageMs` ago; by default older than the max age, so the next decision refreshes.
 export const ageAliasState = (
 	account: string,
 	network: SuiNetwork,
@@ -57,12 +98,7 @@ export const ageAliasState = (
 	db
 		.update(SchemaAccountAliasState)
 		.set({ observedAt: new Date(Date.now() - ageMs) })
-		.where(
-			and(
-				eq(SchemaAccountAliasState.accountAddress, account),
-				eq(SchemaAccountAliasState.network, network),
-			),
-		);
+		.where(aliasStateOf(account, network));
 
 export const answerFor = (
 	account: string,

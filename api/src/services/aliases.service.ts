@@ -1,7 +1,10 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { type AliasSet } from '@mysten/sagat';
+import {
+	deriveAliasesObjectId,
+	type AliasSet,
+} from '@mysten/sagat';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
@@ -13,7 +16,6 @@ import {
 	SchemaProposals,
 	SchemaProposalSignatures,
 	type AccountAliasState,
-	type Proposal,
 } from '../db/schema';
 import {
 	lockAccount,
@@ -29,8 +31,7 @@ import {
 	type AliasSetLoaders,
 } from '../loaders/alias-set.loader';
 import {
-	aliasReadLastSuccess,
-	aliasReads,
+	aliasStaleRefreshes,
 	aliasStateUnavailable,
 } from '../metrics';
 import { type SuiNetwork } from '../utils/client';
@@ -39,12 +40,13 @@ import {
 	recordAccountEvent,
 	SYSTEM_ACTOR,
 } from './account-events.service';
+import { readIndexerState } from './indexer-state.service';
 import { acceptAddedKey } from './invitations.service';
 import {
 	findAliasProposals,
 	lookUpOnChainOutcome,
 	recordOnChainOutcome,
-	type OnChainOutcome,
+	type Settlement,
 } from './onchain-outcomes.service';
 import { signerChangeIn } from './signer-changes.service';
 import { mirroredAliasSet } from './signers.service';
@@ -109,13 +111,15 @@ const isBehind = (row: StateRow, read: AliasSet) =>
 		(row.observedVersion !== null &&
 			BigInt(read.version) < BigInt(row.observedVersion)));
 
+// A time in the future never counts.
+const isWithinMaxAge = (at: Date, now = Date.now()) =>
+	at.getTime() <= now &&
+	now - at.getTime() <= ALIAS_STATE_MAX_AGE_MS;
+
 export const needsRefresh = (
 	row: Pick<StateRow, 'observedAt'> | undefined,
 	now = Date.now(),
-) =>
-	!row ||
-	row.observedAt.getTime() > now ||
-	now - row.observedAt.getTime() > ALIAS_STATE_MAX_AGE_MS;
+) => !row || !isWithinMaxAge(row.observedAt, now);
 
 const stateOf = (account: string, network: SuiNetwork) =>
 	and(
@@ -182,10 +186,77 @@ const difference = (before: string[], after: string[]) => ({
 	removed: before.filter((a) => !after.includes(a)).sort(),
 });
 
-type Settlement = {
-	proposal: Proposal;
-	outcome: OnChainOutcome;
+// Replaces the mirrored set and returns the difference; null when the mirror is as new already.
+const replaceSet = async (
+	tx: DatabaseTransaction,
+	address: string,
+	network: SuiNetwork,
+	read: AliasSet,
+	readAt: Date,
+) => {
+	const state = {
+		exists: read.exists,
+		observedVersion:
+			read.version === null ? null : Number(read.version),
+		observedAt: readAt,
+	};
+	const written = await tx
+		.insert(SchemaAccountAliasState)
+		.values({ accountAddress: address, network, ...state })
+		.onConflictDoUpdate({
+			target: [
+				SchemaAccountAliasState.accountAddress,
+				SchemaAccountAliasState.network,
+			],
+			set: state,
+			setWhere: sql`${SchemaAccountAliasState.observedVersion} IS NULL OR ${SchemaAccountAliasState.observedVersion} < EXCLUDED.observed_version`,
+		})
+		.returning({
+			address: SchemaAccountAliasState.accountAddress,
+		});
+	if (written.length === 0) return null;
+
+	const before = await mirroredAliasSet(
+		tx,
+		address,
+		network,
+	);
+	await tx
+		.delete(SchemaAccountAliases)
+		.where(
+			and(
+				eq(SchemaAccountAliases.accountAddress, address),
+				eq(SchemaAccountAliases.network, network),
+			),
+		);
+	if (read.exists)
+		await tx.insert(SchemaAccountAliases).values(
+			read.aliases.map((aliasAddress) => ({
+				accountAddress: address,
+				network,
+				aliasAddress,
+			})),
+		);
+	return difference(before, read.aliases);
 };
+
+// For an address that is no account: no events. False when the mirror is as new already.
+export const mirrorAliasSet = (
+	address: string,
+	network: SuiNetwork,
+	read: AliasSet,
+	readAt: Date,
+) =>
+	db.transaction(
+		async (tx) =>
+			(await replaceSet(
+				tx,
+				address,
+				network,
+				read,
+				readAt,
+			)) !== null,
+	);
 
 const findExecutedAliasProposals = async (
 	account: string,
@@ -290,17 +361,21 @@ const writeMirror = (
 ): Promise<AliasRefreshResult> =>
 	db.transaction(async (tx) => {
 		await lockAccount(tx, account);
-		const [row] = await tx
-			.select()
-			.from(SchemaAccountAliasState)
-			.where(stateOf(account, network));
+		const readRow = async () =>
+			(
+				await tx
+					.select()
+					.from(SchemaAccountAliasState)
+					.where(stateOf(account, network))
+			)[0];
+		const kept = (row: StateRow): AliasRefreshResult => ({
+			accountAddress: account,
+			outcome: 'kept',
+			...mirrored(row),
+		});
+		const row = await readRow();
 
-		if (row && isBehind(row, read))
-			return {
-				accountAddress: account,
-				outcome: 'kept',
-				...mirrored(row),
-			};
+		if (row && isBehind(row, read)) return kept(row);
 		if (row && sameAs(row, read)) {
 			await touch(tx, account, network, read, readAt);
 			return {
@@ -312,37 +387,15 @@ const writeMirror = (
 
 		for (const { proposal, outcome } of settlements)
 			await recordOnChainOutcome(tx, proposal, outcome);
-		const aliasRows = and(
-			eq(SchemaAccountAliases.accountAddress, account),
-			eq(SchemaAccountAliases.network, network),
-		);
-		const before = await mirroredAliasSet(
+		const changed = await replaceSet(
 			tx,
 			account,
 			network,
+			read,
+			readAt,
 		);
-
-		const state = {
-			exists: read.exists,
-			observedVersion:
-				read.version === null ? null : Number(read.version),
-			observedAt: readAt,
-		};
-		await tx
-			.insert(SchemaAccountAliasState)
-			.values({
-				accountAddress: account,
-				network,
-				...state,
-			})
-			.onConflictDoUpdate({
-				target: [
-					SchemaAccountAliasState.accountAddress,
-					SchemaAccountAliasState.network,
-				],
-				set: state,
-			});
-		await tx.delete(SchemaAccountAliases).where(aliasRows);
+		// The indexer wrote it meanwhile, before it saw the account.
+		if (!changed) return kept(await readRow());
 
 		if (!read.exists)
 			return {
@@ -355,17 +408,7 @@ const writeMirror = (
 				removed: [],
 			};
 
-		await tx.insert(SchemaAccountAliases).values(
-			read.aliases.map((aliasAddress) => ({
-				accountAddress: account,
-				network,
-				aliasAddress,
-			})),
-		);
-		const { added, removed } = difference(
-			before,
-			read.aliases,
-		);
+		const { added, removed } = changed;
 		const proof = {
 			kind: 'chain',
 			digest: read.previousTransaction,
@@ -417,6 +460,7 @@ const refreshOne = async (
 	read: AliasSet | Error,
 	row: StateRow | undefined,
 	readAt: Date,
+	settlements?: Settlement[],
 ): Promise<AliasRefreshResult> => {
 	if (read instanceof Error)
 		return {
@@ -440,9 +484,13 @@ const refreshOne = async (
 			network,
 			read,
 			readAt,
-			read.exists
-				? await findExecutedAliasProposals(account, network)
-				: [],
+			settlements ??
+				(read.exists
+					? await findExecutedAliasProposals(
+							account,
+							network,
+						)
+					: []),
 		);
 	} catch (error) {
 		return {
@@ -453,11 +501,37 @@ const refreshOne = async (
 	}
 };
 
-// Re-reads the alias sets from the chain and updates the mirror. The addresses must be accounts.
+// Updates the mirror with the set a transaction left, and records `settlements` with it, unless the set is already there.
+export const applyAliasSet = async (
+	account: string,
+	network: SuiNetwork,
+	set: AliasSet,
+	changedAt: Date,
+	settlements: Settlement[],
+) => {
+	const rows = await readStateRows([account], network);
+	return refreshOne(
+		account,
+		network,
+		set,
+		rows.get(account),
+		changedAt,
+		settlements,
+	);
+};
+
+type AliasSetSource = (network: SuiNetwork) => {
+	loadMany: (
+		accounts: string[],
+	) => Promise<(AliasSet | Error)[]>;
+};
+
+// Updates the mirror with the alias sets `loaders` reads, by default from the chain. The addresses must be accounts.
 export const refreshAliases = async (
 	accountAddresses: string[],
 	network: SuiNetwork,
-	loaders: AliasSetLoaders = aliasSetLoaders,
+	loaders: AliasSetSource = aliasSetLoaders,
+	readAt = new Date(),
 ): Promise<AliasRefreshResult[]> => {
 	const inputs = accountAddresses.map((address) =>
 		normalizeSuiAddress(address),
@@ -465,15 +539,7 @@ export const refreshAliases = async (
 	const accounts = [...new Set(inputs)];
 	if (accounts.length === 0) return [];
 
-	const readAt = new Date();
 	const reads = await loaders(network).loadMany(accounts);
-	for (const read of reads)
-		aliasReads.inc({
-			network,
-			status: read instanceof Error ? 'failed' : 'success',
-		});
-	if (reads.some((read) => !(read instanceof Error)))
-		aliasReadLastSuccess.setToCurrentTime({ network });
 	const readOf = new Map(
 		accounts.map((account, i) => [account, reads[i]]),
 	);
@@ -496,6 +562,65 @@ export const refreshAliases = async (
 	return inputs.map((account) => results.get(account)!);
 };
 
+const neverEnabled: AliasSetSource = () => ({
+	loadMany: async (accounts) =>
+		accounts.map((account) => ({
+			exists: false,
+			objectId: deriveAliasesObjectId(account),
+			version: null,
+			previousTransaction: null,
+			aliases: [account],
+		})),
+});
+
+export const STALE_REFRESH_OUTCOMES = [
+	'skipped',
+	'not_covered',
+] as const;
+
+// Where the indexer is current, the mirror holds every set the chain has.
+const refreshStale = async (
+	accounts: string[],
+	network: SuiNetwork,
+	loaders: AliasSetLoaders,
+): Promise<StaleAliasRefreshResult[]> => {
+	if (accounts.length === 0) return [];
+	const count = (
+		outcome: (typeof STALE_REFRESH_OUTCOMES)[number],
+	) =>
+		aliasStaleRefreshes.inc(
+			{ network, outcome },
+			accounts.length,
+		);
+	// Before the rows, so they hold every change up to it.
+	const covered = (
+		await readIndexerState({ kind: 'alias', network })
+	)?.coveredThrough;
+	if (!covered || !isWithinMaxAge(covered)) {
+		count('not_covered');
+		return refreshAliases(accounts, network, loaders);
+	}
+
+	count('skipped');
+	const rows = await readStateRows(accounts, network);
+	const missing = accounts.filter(
+		(account) => !rows.has(account),
+	);
+	return [
+		...[...rows.values()].map((row) => ({
+			accountAddress: row.accountAddress,
+			outcome: 'fresh' as const,
+			...mirrored(row),
+		})),
+		...(await refreshAliases(
+			missing,
+			network,
+			neverEnabled,
+			covered,
+		)),
+	];
+};
+
 // Refreshes only the accounts whose state is missing or older than the max age.
 export const refreshStaleAliases = async (
 	accountAddresses: string[],
@@ -505,16 +630,14 @@ export const refreshStaleAliases = async (
 	const inputs = accountAddresses.map((address) =>
 		normalizeSuiAddress(address),
 	);
-	const rows = await readStateRows(
-		[...new Set(inputs)],
-		network,
-	);
+	const accounts = [...new Set(inputs)];
+	const rows = await readStateRows(accounts, network);
 	const now = Date.now();
-	const stale = inputs.filter((account) =>
+	const stale = accounts.filter((account) =>
 		needsRefresh(rows.get(account), now),
 	);
 	const refreshed = new Map(
-		(await refreshAliases(stale, network, loaders)).map(
+		(await refreshStale(stale, network, loaders)).map(
 			(result) => [result.accountAddress, result],
 		),
 	);

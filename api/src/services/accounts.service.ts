@@ -20,13 +20,13 @@ import {
 } from '../loaders/alias-set.loader';
 import { type SuiNetwork } from '../utils/client';
 import { compareStrings } from '../utils/collections';
+import { validateIsoExpiry } from '../utils/expiry';
 import {
 	aliasObjectExists,
 	refreshStaleAliases,
 	requireFreshAliases,
 	waitForAliasReads,
 } from './aliases.service';
-import { validateIsoExpiry } from './auth.service';
 import { answerInvitation } from './invitations.service';
 import {
 	addProposer,

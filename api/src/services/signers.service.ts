@@ -530,6 +530,14 @@ const actingForKeys = (
 						),
 						eq(SchemaAccountAliases.network, network),
 					),
+				)
+				// The mirror holds other addresses too.
+				.innerJoin(
+					SchemaAccounts,
+					eq(
+						SchemaAccounts.address,
+						SchemaAccountAliases.accountAddress,
+					),
 				),
 			db
 				.select({

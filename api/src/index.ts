@@ -8,19 +8,21 @@ import { csrf } from 'hono/csrf';
 import { secureHeaders } from 'hono/secure-headers';
 
 import { LIMITS } from './constants/limits';
-import {
-	CORS_ALLOWED_ORIGINS,
-	SUI_RPC_URL,
-	SUPPORTED_NETWORKS,
-} from './db/env';
+import { CORS_ALLOWED_ORIGINS } from './db/api-env';
+import { SUI_RPC_URL, SUPPORTED_NETWORKS } from './db/env';
 import { runMigrations } from './db/migrate';
 import { appErrorHandler } from './errors';
-import { register } from './metrics';
+import {
+	aliasStaleRefreshes,
+	aliasStateUnavailable,
+	register,
+} from './metrics';
 import { metricsMiddleware } from './middleware/metrics';
 import addressesRouter from './routes/addresses';
 import authRouter from './routes/auth';
 import multisigRouter from './routes/multisig';
 import proposalsRouter from './routes/proposals';
+import { STALE_REFRESH_OUTCOMES } from './services/aliases.service';
 import { optionalEnv } from './utils/env';
 import v1App from './v1';
 
@@ -57,6 +59,13 @@ app.use(
 console.log(
 	`Using RPC URLs: ${SUPPORTED_NETWORKS.map((n) => SUI_RPC_URL[n]).join(', ')}`,
 );
+
+// A counter that is born at 1 hides its first increase.
+for (const network of SUPPORTED_NETWORKS) {
+	aliasStateUnavailable.inc({ network }, 0);
+	for (const outcome of STALE_REFRESH_OUTCOMES)
+		aliasStaleRefreshes.inc({ network, outcome }, 0);
+}
 
 // Allow localhost for development, and the origins from environment.
 const isAllowedOrigin = (origin: string) =>

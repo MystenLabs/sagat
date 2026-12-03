@@ -240,14 +240,13 @@ const accountProposers = pgTable(
 	],
 );
 
-// Mirror of the on-chain alias set of an account, per network.
-// Written only by the alias refresh function; the chain is the source of truth.
+// Mirror of the on-chain alias sets, per network: of accounts, and of every
+// other address the indexer saw, so readers must keep to accounts.
+// Written only by aliases.service.ts; the chain is the source of truth.
 const accountAliases = pgTable(
 	'account_aliases',
 	{
-		accountAddress: text('account_address')
-			.notNull()
-			.references(() => accounts.address),
+		accountAddress: text('account_address').notNull(),
 		network: text('network').notNull(),
 		aliasAddress: text('alias_address').notNull(),
 	},
@@ -270,16 +269,13 @@ const accountAliases = pgTable(
 	],
 );
 
-// What the last alias refresh saw for an account on a network. No row means
-// the network was never refreshed; `exists = false` means the account never
-// called `enable` there, so its alias set is `{account}`.
-// Written only by the alias refresh function.
+// What was last seen of an address's alias object on a network, for the same
+// addresses. No row means it was never seen; `exists = false` means the
+// address never called `enable` there, so its alias set is `{address}`.
 const accountAliasState = pgTable(
 	'account_alias_state',
 	{
-		accountAddress: text('account_address')
-			.notNull()
-			.references(() => accounts.address),
+		accountAddress: text('account_address').notNull(),
 		network: text('network').notNull(),
 		exists: boolean('exists').notNull(),
 		// Version of the `AddressAliases` object, null when it does not exist.
@@ -294,6 +290,29 @@ const accountAliasState = pgTable(
 		}),
 		networkCheck(
 			'account_alias_state_network_check',
+			table.network,
+		),
+	],
+);
+
+export const INDEXER_KINDS = ['alias'] as const;
+
+// How far each indexer is on a network.
+const indexerState = pgTable(
+	'indexer_state',
+	{
+		kind: text('kind', { enum: INDEXER_KINDS }).notNull(),
+		network: text('network').notNull(),
+		resumeToken: text('resume_token').notNull(),
+		// Everything the node had up to this time is stored.
+		coveredThrough: timestamp('covered_through', {
+			withTimezone: true,
+		}),
+	},
+	(table) => [
+		primaryKey({ columns: [table.kind, table.network] }),
+		networkCheck(
+			'indexer_state_network_check',
 			table.network,
 		),
 	],
@@ -476,6 +495,7 @@ export const SchemaProposalSignatures = proposalSignatures;
 export const SchemaAccountProposers = accountProposers;
 export const SchemaAccountAliases = accountAliases;
 export const SchemaAccountAliasState = accountAliasState;
+export const SchemaIndexerState = indexerState;
 export const SchemaAccountSignerSets = accountSignerSets;
 export const SchemaAccountKeys = accountKeys;
 export const SchemaAccountEvents = accountEvents;
@@ -495,6 +515,7 @@ export type AccountAlias =
 	typeof accountAliases.$inferSelect;
 export type AccountAliasState =
 	typeof accountAliasState.$inferSelect;
+export type IndexerState = typeof indexerState.$inferSelect;
 export type AccountSignerSet =
 	typeof accountSignerSets.$inferSelect;
 /** Who drafted a signer set for an account, and when. */

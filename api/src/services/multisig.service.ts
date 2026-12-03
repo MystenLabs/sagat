@@ -70,6 +70,7 @@ import {
 	compareStrings,
 	unwrap,
 } from '../utils/collections';
+import { validateIsoExpiry } from '../utils/expiry';
 import { parsePublicKey } from '../utils/pubKey';
 import { normalizeText } from '../utils/text';
 import {
@@ -83,7 +84,6 @@ import {
 	expandSignerSetsWithMembers,
 	registerPublicKeyStrings,
 } from './addresses.service';
-import { validateIsoExpiry } from './auth.service';
 import {
 	answerInvitation,
 	assertKeyBelowMultisigLimit,

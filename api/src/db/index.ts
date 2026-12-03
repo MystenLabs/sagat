@@ -20,6 +20,7 @@ import {
 	SchemaAccounts,
 	SchemaAccountSignerSets,
 	SchemaAddresses,
+	SchemaIndexerState,
 	SchemaProposals,
 	SchemaProposalSignatures,
 	SchemaSignerSetMembers,
@@ -48,6 +49,7 @@ const pool = new Pool({
 	min: poolMin,
 	idleTimeoutMillis: 30000,
 	connectionTimeoutMillis: 2000,
+	keepAlive: true,
 	idle_in_transaction_session_timeout:
 		IDLE_IN_TRANSACTION_TIMEOUT_MS,
 });
@@ -104,6 +106,7 @@ export const db = drizzle(pool, {
 		SchemaProposalSignatures,
 		SchemaAccountAliases,
 		SchemaAccountAliasState,
+		SchemaIndexerState,
 		SchemaAccountSignerSets,
 		SchemaAccountKeys,
 		SchemaAccountEvents,

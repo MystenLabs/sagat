@@ -19,15 +19,11 @@ import {
 	setDefaultTimeout,
 	test,
 } from 'bun:test';
-import { and, asc, eq } from 'drizzle-orm';
 
 import { db } from '../src/db';
 import {
 	ProposalStatus,
-	SchemaAccountAliases,
 	SchemaAccountAliasState,
-	SchemaAccountEvents,
-	SchemaProposals,
 } from '../src/db/schema';
 import { lockAccount } from '../src/db/transaction';
 import {
@@ -47,7 +43,11 @@ import {
 } from '../src/services/aliases.service';
 import { fetchAliasSet } from '../src/utils/aliases';
 import { ApiTestFramework } from './framework/api-test-framework';
-import { ageAliasState } from './setup/acting-sets';
+import {
+	ageAliasState,
+	aliasStateOf,
+	mirrorOf,
+} from './setup/acting-sets';
 import {
 	readObjects,
 	serving,
@@ -59,7 +59,7 @@ import {
 	expectSuccess,
 	keySigner,
 	multisigSigner,
-	run,
+	send,
 	type Signer,
 } from './setup/localnet-transactions';
 import { metricValue } from './setup/rpc-calls';
@@ -73,7 +73,10 @@ import {
 	LOCALNET_WAIT,
 } from './setup/sui-network';
 import { untilBackendsWaitOnALock } from './setup/test-db';
-import { insertProposal } from './setup/v1-proposals';
+import {
+	insertProposal,
+	outcomesOf,
+} from './setup/v1-proposals';
 
 setupSharedTestEnvironment();
 setDefaultTimeout(60_000);
@@ -82,59 +85,6 @@ const client = getLocalClient();
 const NETWORK = 'localnet';
 
 const unreachable = new Error('node unreachable');
-
-const send = async (
-	sender: string,
-	signer: Signer,
-	fill: (tx: Transaction) => void,
-) => expectSuccess(await run(sender, signer, fill)).digest;
-
-const stateWhere = (account: string) =>
-	and(
-		eq(SchemaAccountAliasState.accountAddress, account),
-		eq(SchemaAccountAliasState.network, NETWORK),
-	);
-
-const mirrorOf = async (account: string) => {
-	const [state] = await db
-		.select()
-		.from(SchemaAccountAliasState)
-		.where(stateWhere(account));
-	const aliases = await db
-		.select({ address: SchemaAccountAliases.aliasAddress })
-		.from(SchemaAccountAliases)
-		.where(
-			and(
-				eq(SchemaAccountAliases.accountAddress, account),
-				eq(SchemaAccountAliases.network, NETWORK),
-			),
-		)
-		.orderBy(asc(SchemaAccountAliases.aliasAddress));
-	const events = await db
-		.select()
-		.from(SchemaAccountEvents)
-		.where(eq(SchemaAccountEvents.accountAddress, account))
-		.orderBy(asc(SchemaAccountEvents.id));
-	return {
-		state,
-		aliases: aliases.map((row) => row.address),
-		events,
-	};
-};
-
-const outcomesOf = async (ids: number[]) =>
-	Promise.all(
-		ids.map(async (id) => {
-			const [row] = await db
-				.select({
-					status: SchemaProposals.status,
-					executedVia: SchemaProposals.executedVia,
-				})
-				.from(SchemaProposals)
-				.where(eq(SchemaProposals.id, id));
-			return row;
-		}),
-	);
 
 describe('Alias mirror', () => {
 	let A: string;
@@ -448,7 +398,7 @@ describe('Alias mirror', () => {
 		await ageAliasState(A, NETWORK);
 		await db
 			.delete(SchemaAccountAliasState)
-			.where(stateWhere(B));
+			.where(aliasStateOf(B, NETWORK));
 		const results = await refreshStaleAliases(
 			[A, B],
 			NETWORK,
@@ -540,7 +490,7 @@ describe('Alias mirror', () => {
 	test('12. a write that fails stays with its account', async () => {
 		await db
 			.delete(SchemaAccountAliasState)
-			.where(stateWhere(B));
+			.where(aliasStateOf(B, NETWORK));
 
 		// Wrapped, as returning it bare would make the transaction wait for it.
 		const { refresh, required } = await db.transaction(

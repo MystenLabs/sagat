@@ -18,6 +18,22 @@ The files run across 4 worker processes (`--parallel`, which needs bun 1.4 or la
 
 Set `TEST_DATABASE_URL` to a Postgres server you can create databases on (defaults to `postgresql://localhost:5432/postgres`).
 
+## Indexer tests (`alias-indexer*.test.ts`)
+
+Each file runs an indexer inside the test process and lets it fill from checkpoint 0, so the network must still keep all its history: started with the script above, less than two epochs (two hours) ago. The node must also serve filtered transaction streams: Sui 1.85.2 does, 1.81.1 does not.
+
+`alias-indexer-graphql.test.ts` covers the first fill from GraphQL, as on mainnet and testnet, and is skipped without `SUI_GRAPHQL_URL_localnet`. Create an empty database for Sui's own indexer and start the network with GraphQL, in place of the last line of the script above, then run the file:
+
+```bash
+createdb sui_indexer
+sui start --network.config ../e2e/.cache/localnet --fullnode-rpc-port 9000 --with-faucet=9123 \
+  --with-indexer=postgresql://$USER@localhost:5432/sui_indexer \
+  --with-consistent-store=127.0.0.1:9324 --with-graphql=127.0.0.1:9325
+
+SUI_GRAPHQL_URL_localnet=http://127.0.0.1:9325/graphql \
+  bun test ./test/alias-indexer-graphql.test.ts
+```
+
 ## Migration tests (`migrations/`)
 
 `migrations/migration-safety.test.ts` needs Postgres only, no Sui network. CI runs it in the `migration-test` job; locally:
