@@ -4,6 +4,8 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
+import { wrongNetworkLine } from './wallet-session';
+
 // The design's pixel-named text sizes (see index.css). Without this,
 // tailwind-merge reads `text-13` as a colour and drops it whenever a text
 // colour appears in the same class list.
@@ -47,6 +49,8 @@ export function errorMessage(
 	error: unknown,
 	fallback: string,
 ): string {
+	const wrongNetwork = wrongNetworkLine(error);
+	if (wrongNetwork) return wrongNetwork;
 	if (error instanceof Error && error.message)
 		return error.message;
 	if (typeof error === 'string' && error) return error;

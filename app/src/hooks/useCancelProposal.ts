@@ -15,6 +15,7 @@ import {
 import { content } from '@/content';
 import { useApiAuth } from '@/contexts/ApiAuthContext';
 import { toast } from '@/lib/toast';
+import { errorMessage } from '@/lib/utils';
 
 import { apiV1Client } from '../lib/api';
 import { MutationKeys } from '../lib/queryKeys';
@@ -56,7 +57,9 @@ export function useCancelProposal() {
 		},
 		onError: (error: Error) => {
 			toast.error(
-				content.toasts.proposalCancelFailed(error.message),
+				content.toasts.proposalCancelFailed(
+					errorMessage(error, error.message),
+				),
 			);
 		},
 	});

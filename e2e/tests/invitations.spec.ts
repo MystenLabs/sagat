@@ -4,6 +4,8 @@
 import { formatAddress } from '@mysten/sui/utils';
 import { type Locator } from '@playwright/test';
 
+import { content } from '../../app/src/content';
+import { networkLabel } from '../../app/src/lib/network';
 import { expect, test } from '../support/fixtures';
 import { isInboxRead } from '../support/requests';
 import {
@@ -158,6 +160,45 @@ test.describe('invitations', () => {
 			multisig.address,
 		);
 		expect(saved.isVerified).toBe(true);
+	});
+
+	test('accepting with the wallet on another network says to switch it', async ({
+		createActor,
+		createIdentity,
+	}) => {
+		const alice = createIdentity('alice');
+		const bob = await createActor('bob');
+		const multisig = await setupMultisig({
+			creator: alice,
+			members: [bob],
+			threshold: 2,
+			accept: false,
+		});
+
+		await bob.signIn();
+		await bob.page.getByTestId('nav-invitations').click();
+		// The wallet still advertises the network; its account no longer does.
+		await bob.page.evaluate(() => {
+			window.__e2eWallet!.setOffNetwork(true);
+		});
+		await bob
+			.invitationCard(multisig.address)
+			.getByTestId('invitation-toggle-details')
+			.click();
+		await bob.page
+			.getByTestId('accept-invitation-button')
+			.click();
+
+		await expect(
+			bob.page.getByTestId('invitation-review'),
+		).toHaveAttribute('data-state-kind', 'failed');
+		await expect(
+			bob.page.getByTestId('accept-invitation-error'),
+		).toHaveText(
+			content.common.walletOnAnotherNetwork(
+				networkLabel('localnet'),
+			),
+		);
 	});
 
 	test('accepting lands on the account even while the account list fails to refresh', async ({

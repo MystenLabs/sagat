@@ -18,6 +18,7 @@ import {
 import { content } from '@/content';
 import { useNetwork } from '@/contexts/NetworkContext';
 import { toast } from '@/lib/toast';
+import { errorMessage } from '@/lib/utils';
 
 import { apiV1Client } from '../lib/api';
 import { MutationKeys, QueryKeys } from '../lib/queryKeys';
@@ -71,9 +72,10 @@ export function useAddProposer(
 		},
 		onError: (error) => {
 			toast.error(
-				error instanceof Error
-					? error.message
-					: content.toasts.proposerAddFailed,
+				errorMessage(
+					error,
+					content.toasts.proposerAddFailed,
+				),
 			);
 		},
 	});

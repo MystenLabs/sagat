@@ -57,7 +57,7 @@ export function ConnectWalletCard() {
 			data-wallet={declined.wallet}
 		>
 			<TriangleAlert className="size-3.5 shrink-0" />
-			{COPY.declined(declined.wallet)}
+			{declined.line}
 		</p>
 	);
 

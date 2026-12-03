@@ -64,6 +64,7 @@ import { approvalsThresholdLabel } from '@/lib/threshold';
 import { toast } from '@/lib/toast';
 import { type MultisigWithMembersForPublicKey } from '@/lib/types';
 import { cn, getExplorerUrl } from '@/lib/utils';
+import { signatureDeclinedLine } from '@/lib/wallet-session';
 
 import { FoldedRow } from '../multisig/FoldedRow';
 import { OtherSignerSetsCard } from '../multisig/OtherSignerSetsCard';
@@ -89,7 +90,6 @@ import { InlineRetry } from '../ui/inline-retry';
 
 const COPY = content.signers;
 const COMMON = content.common;
-const NEW_PROPOSAL = content.newProposal;
 
 interface SignersTabContext {
 	multisig: MultisigWithMembersForPublicKey;
@@ -232,7 +232,7 @@ export function SignersTab() {
 				onError: (error) =>
 					toast.error(
 						createFailedLine(error) ??
-							NEW_PROPOSAL.signatureDeclined,
+							signatureDeclinedLine(error),
 					),
 			},
 		);

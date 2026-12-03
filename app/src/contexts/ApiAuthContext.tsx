@@ -3,6 +3,7 @@
 
 import {
 	useCurrentAccount,
+	useCurrentNetwork,
 	useDAppKit,
 	type UiWallet,
 } from '@mysten/dapp-kit-react';
@@ -42,6 +43,7 @@ import { unsupportedAccountScheme } from '@/lib/wallet';
 import {
 	SignInCancelledError,
 	WalletDeclinedError,
+	wrongNetworkLine,
 } from '@/lib/wallet-session';
 import {
 	isWalletConnect,
@@ -106,6 +108,7 @@ interface ConnectOptions {
 
 interface Declined {
 	wallet: string;
+	line: string;
 }
 
 const ApiAuthContext = createContext<
@@ -188,6 +191,10 @@ export function ApiAuthProvider({
 		if (currentAccount) setDeclined(null);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [currentAccount?.address]);
+
+	// A note can name the network to switch the wallet to.
+	const network = useCurrentNetwork();
+	useEffect(() => setDeclined(null), [network]);
 
 	// Run here after a sign-in or sign-out, and in every other tab.
 	const afterSignIn = useCallback(async () => {
@@ -335,10 +342,12 @@ export function ApiAuthProvider({
 					?.address !== error.address
 			)
 				return;
+			const line =
+				wrongNetworkLine(error) ??
+				COPY.declined(error.wallet);
 			// The wallet stays connected, so Sign in is the retry.
-			if (options?.notice === 'toast')
-				toast.error(COPY.declined(error.wallet));
-			else setDeclined({ wallet: error.wallet });
+			if (options?.notice === 'toast') toast.error(line);
+			else setDeclined({ wallet: error.wallet, line });
 		},
 	});
 
@@ -392,9 +401,9 @@ export function ApiAuthProvider({
 			source: 'wallet',
 			operation: 'wallet-connect',
 		});
-		if (notice === 'toast')
-			toast.error(COPY.declined(wallet.name));
-		else setDeclined({ wallet: wallet.name });
+		const line = COPY.declined(wallet.name);
+		if (notice === 'toast') toast.error(line);
+		else setDeclined({ wallet: wallet.name, line });
 	};
 
 	const connectWithLock = (

@@ -24,6 +24,7 @@
 		"@mysten/sagat": "workspace:*",
 		"@mysten/sui": "^3.0.1",
 		"@mysten/wallet-sdk": "^0.12.1",
+		"@mysten/wallet-standard": "^0.22.1",
 		"@mysten/walletconnect-wallet": "^2.0.1",
 		"@noble/hashes": "^2.4.0",
 		"@sentry/core": "^11.11.0",

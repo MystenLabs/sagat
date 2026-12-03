@@ -66,13 +66,15 @@ import { QueryKeys } from '@/lib/queryKeys';
 import { SignersUncheckedError } from '@/lib/signers-refused';
 import { toast } from '@/lib/toast';
 import { type MultisigWithMembersForPublicKey } from '@/lib/types';
-import { SignatureDeclinedError } from '@/lib/wallet-session';
+import {
+	SignatureDeclinedError,
+	signatureDeclinedLine,
+} from '@/lib/wallet-session';
 
 import { ChangesStep } from './ChangesStep';
 import { ReviewStep } from './ReviewStep';
 
 const COPY = content.changeSigners;
-const NEW_PROPOSAL = content.newProposal;
 
 /** Change signers: its own page, like New proposal; back to Members unless the pod can take a change now. */
 export function ChangeSignersPage() {
@@ -383,7 +385,7 @@ function ChangeSignersWizard({
 				onError: (error) => {
 					onHoldRedirect(false);
 					if (error instanceof SignatureDeclinedError)
-						toast.error(NEW_PROPOSAL.signatureDeclined);
+						toast.error(signatureDeclinedLine(error));
 				},
 				onSettled: () => {
 					submitting.current = false;

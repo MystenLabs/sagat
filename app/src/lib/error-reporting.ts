@@ -14,6 +14,7 @@ import {
 	SignatureDeclinedError,
 	SignInCancelledError,
 	WalletDeclinedError,
+	wrongNetworkLine,
 } from './wallet-session';
 
 type ErrorSource = 'rpc' | 'api' | 'wallet' | 'app';
@@ -26,6 +27,7 @@ export function isExpectedError(error: unknown): boolean {
 	if (error instanceof RpcError) return false;
 	return (
 		isWalletDecline(error) ||
+		wrongNetworkLine(error) !== null ||
 		(error instanceof Error &&
 			error.name === 'AbortError') ||
 		isCancelledError(error) ||

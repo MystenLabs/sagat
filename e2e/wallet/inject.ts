@@ -11,13 +11,18 @@
 // transaction to sign, the way a user declines (not a wallet failing), and
 // `failRestore` has its silent session restore throw. An account marked
 // `zkLogin` presents a zkLogin key and can't sign anything.
+// `setOffNetwork(true)` drops the app's network from its accounts' chains
+// (not the wallet's), as when the user switches the wallet to another network.
 //
 // Registration goes through the wallet-standard window events rather than
 // `wallet.register()`: this bundle has its own copy of the wallet registry,
 // so only the event protocol reaches the app's registry (the same way
 // browser-extension wallets register).
 import { DevWallet } from '@mysten-incubation/dev-wallet';
-import { InMemorySignerAdapter } from '@mysten-incubation/dev-wallet/adapters';
+import {
+	buildManagedAccount,
+	InMemorySignerAdapter,
+} from '@mysten-incubation/dev-wallet/adapters';
 import {
 	decodeSuiPrivateKey,
 	Signer,
@@ -44,6 +49,27 @@ type Connect =
 	DevWallet['features']['standard:connect']['connect'];
 type SignPersonalMessage =
 	DevWallet['features']['sui:signPersonalMessage']['signPersonalMessage'];
+
+class E2EAdapter extends InMemorySignerAdapter {
+	// Rebuilt accounts reach the wallet, which emits `change` with them.
+	setAccountChains(chains?: `sui:${string}`[]) {
+		for (const {
+			signer,
+			address,
+			label,
+		} of this.getAccounts())
+			this.replaceAccount(
+				address,
+				buildManagedAccount(
+					signer,
+					address,
+					label,
+					undefined,
+					chains,
+				),
+			);
+	}
+}
 
 // A transaction that executes but fails on chain comes back from real
 // wallets with its effects, which say it failed; the dev wallet throws
@@ -74,6 +100,18 @@ class E2EWallet extends DevWallet {
 	releaseSigning() {
 		this.signingHold = null;
 		this.releaseHold();
+	}
+
+	// The wallet's one network is the app's.
+	setOffNetwork(off: boolean) {
+		const chain = `sui:${this.activeNetwork}`;
+		for (const adapter of this.adapters)
+			if (adapter instanceof E2EAdapter)
+				adapter.setAccountChains(
+					off
+						? this.chains.filter((c) => c !== chain)
+						: undefined,
+				);
 	}
 
 	get features() {
@@ -178,7 +216,7 @@ type RegisterApi = {
 };
 
 async function registerE2EWallet(config: E2EWalletConfig) {
-	const adapter = new InMemorySignerAdapter();
+	const adapter = new E2EAdapter();
 	for (const {
 		label,
 		secretKey,
