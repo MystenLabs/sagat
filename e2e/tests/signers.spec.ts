@@ -12,6 +12,7 @@ import {
 	fromBase64,
 	MIST_PER_SUI,
 	normalizeStructTag,
+	normalizeSuiAddress,
 	SUI_TYPE_ARG,
 	toBase64,
 } from '@mysten/sui/utils';
@@ -29,6 +30,7 @@ import { E2E } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import type { Identity } from '../support/identity';
 import {
+	balanceChange,
 	executeProposal,
 	expectOnProposal,
 	expectSimulation,
@@ -1586,6 +1588,102 @@ test.describe('overview and signers', () => {
 			'ready',
 		);
 		await executeProposal(bob.page);
+	});
+
+	test('after a second signer change, a transfer previews the pod’s own balance change on Review and on its page, and executes with the third signer set’s signatures', async ({
+		createActor,
+		createIdentity,
+		chain,
+	}) => {
+		test.slow();
+		const alice = await createActor('alice');
+		const bob = createIdentity('bob');
+		const carol = createIdentity('carol');
+		const dave = createIdentity('dave');
+		const erin = createIdentity('erin');
+		const { multisig, members } =
+			await podWithSignerChanges({
+				alice,
+				bob,
+				carol,
+				chain,
+			});
+		await alice.signIn();
+		const { page } = alice;
+
+		for (const [set, replaced, key] of [
+			[members, carol, dave.publicKey],
+			[[alice, bob, dave], dave, erin.publicKey],
+		] as const) {
+			const change = await proposeReplace(
+				alice,
+				multisig.address,
+				[...set],
+				replaced,
+				key,
+			);
+			await signProposal(bob, change);
+			await page.goto(
+				`/multisig/${multisig.address}/proposals/${change.digest}`,
+			);
+			await executeProposal(page);
+		}
+
+		const account = normalizeSuiAddress(multisig.address);
+		const recipient = randomAddress();
+		const expectPreview = async () => {
+			await expectSimulation(page, 'success');
+			await expect(
+				page.locator(
+					`[data-testid="balance-change"][data-address="${account}"]:not([data-gas])`,
+				),
+			).toHaveAttribute(
+				'data-amount',
+				String(-MIST_PER_SUI),
+			);
+			await expect(
+				balanceChange(page, recipient),
+			).toHaveAttribute(
+				'data-amount',
+				String(MIST_PER_SUI),
+			);
+		};
+		await openNewProposal(page, multisig.address, {
+			type: 'transfer',
+		});
+		await fillTransfer(page, {
+			coinType: SUI_TYPE_ARG,
+			amount: '1',
+			recipient,
+		});
+		await reviewTransfer(page);
+		await expectPreview();
+		const digest = await proposeAndSign(page);
+		await expect(
+			alice.proposalPage(digest),
+		).toHaveAttribute('data-status', 'pending');
+		await expectPreview();
+
+		await signProposal(
+			bob,
+			await alice.apiV1.getProposalByDigest(digest),
+		);
+		await page.reload();
+		await executeProposal(page);
+		expect(await chain.balance(recipient)).toBe(
+			MIST_PER_SUI,
+		);
+		expect(
+			(await alice.apiV1.getProposalByDigest(digest))
+				.executedVia,
+		).toBe(
+			multisigAddressOf(
+				[alice, bob, erin].map((identity) => ({
+					identity,
+				})),
+				2,
+			),
+		);
 	});
 
 	test('a signer change waits for its new signer, who signs it from its link, before it executes, and the new signer then opens the pod with no invitation', async ({
