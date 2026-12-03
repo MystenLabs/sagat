@@ -16,7 +16,6 @@ import {
 	SchemaProposals,
 	SchemaProposalSignatures,
 	type AccountAliasState,
-	type Proposal,
 } from '../db/schema';
 import {
 	lockAccount,
@@ -47,7 +46,7 @@ import {
 	findAliasProposals,
 	lookUpOnChainOutcome,
 	recordOnChainOutcome,
-	type OnChainOutcome,
+	type Settlement,
 } from './onchain-outcomes.service';
 import { signerChangeIn } from './signer-changes.service';
 import { mirroredAliasSet } from './signers.service';
@@ -259,11 +258,6 @@ export const mirrorAliasSet = (
 			)) !== null,
 	);
 
-type Settlement = {
-	proposal: Proposal;
-	outcome: OnChainOutcome;
-};
-
 const findExecutedAliasProposals = async (
 	account: string,
 	network: SuiNetwork,
@@ -466,7 +460,7 @@ const refreshOne = async (
 	read: AliasSet | Error,
 	row: StateRow | undefined,
 	readAt: Date,
-	settle = true,
+	settlements?: Settlement[],
 ): Promise<AliasRefreshResult> => {
 	if (read instanceof Error)
 		return {
@@ -490,9 +484,13 @@ const refreshOne = async (
 			network,
 			read,
 			readAt,
-			settle && read.exists
-				? await findExecutedAliasProposals(account, network)
-				: [],
+			settlements ??
+				(read.exists
+					? await findExecutedAliasProposals(
+							account,
+							network,
+						)
+					: []),
 		);
 	} catch (error) {
 		return {
@@ -503,12 +501,13 @@ const refreshOne = async (
 	}
 };
 
-// Updates the mirror with the set a transaction left. Its own proposal must be settled already.
+// Updates the mirror with the set a transaction left, and records `settlements` with it, unless the set is already there.
 export const applyAliasSet = async (
 	account: string,
 	network: SuiNetwork,
 	set: AliasSet,
 	changedAt: Date,
+	settlements: Settlement[],
 ) => {
 	const rows = await readStateRows([account], network);
 	return refreshOne(
@@ -517,7 +516,7 @@ export const applyAliasSet = async (
 		set,
 		rows.get(account),
 		changedAt,
-		false,
+		settlements,
 	);
 };
 
@@ -574,6 +573,11 @@ const neverEnabled: AliasSetSource = () => ({
 		})),
 });
 
+export const STALE_REFRESH_OUTCOMES = [
+	'skipped',
+	'not_covered',
+] as const;
+
 // Where the indexer is current, the mirror holds every set the chain has.
 const refreshStale = async (
 	accounts: string[],
@@ -581,22 +585,23 @@ const refreshStale = async (
 	loaders: AliasSetLoaders,
 ): Promise<StaleAliasRefreshResult[]> => {
 	if (accounts.length === 0) return [];
+	const count = (
+		outcome: (typeof STALE_REFRESH_OUTCOMES)[number],
+	) =>
+		aliasStaleRefreshes.inc(
+			{ network, outcome },
+			accounts.length,
+		);
 	// Before the rows, so they hold every change up to it.
 	const covered = (
 		await readIndexerState({ kind: 'alias', network })
 	)?.coveredThrough;
 	if (!covered || !isWithinMaxAge(covered)) {
-		aliasStaleRefreshes.inc(
-			{ network, outcome: 'not_covered' },
-			accounts.length,
-		);
+		count('not_covered');
 		return refreshAliases(accounts, network, loaders);
 	}
 
-	aliasStaleRefreshes.inc(
-		{ network, outcome: 'skipped' },
-		accounts.length,
-	);
+	count('skipped');
 	const rows = await readStateRows(accounts, network);
 	const missing = accounts.filter(
 		(account) => !rows.has(account),

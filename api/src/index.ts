@@ -22,6 +22,7 @@ import addressesRouter from './routes/addresses';
 import authRouter from './routes/auth';
 import multisigRouter from './routes/multisig';
 import proposalsRouter from './routes/proposals';
+import { STALE_REFRESH_OUTCOMES } from './services/aliases.service';
 import { optionalEnv } from './utils/env';
 import v1App from './v1';
 
@@ -62,7 +63,7 @@ console.log(
 // A counter that is born at 1 hides its first increase.
 for (const network of SUPPORTED_NETWORKS) {
 	aliasStateUnavailable.inc({ network }, 0);
-	for (const outcome of ['skipped', 'not_covered'])
+	for (const outcome of STALE_REFRESH_OUTCOMES)
 		aliasStaleRefreshes.inc({ network, outcome }, 0);
 }
 

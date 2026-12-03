@@ -20,6 +20,7 @@ import {
 	normalizeSuiAddress,
 } from '@mysten/sui/utils';
 
+import { db } from '../db';
 import { SUI_GRAPHQL_URL, SUI_RPC_URL } from '../db/env';
 import {
 	aliasChangesApplied,
@@ -36,7 +37,10 @@ import {
 	dropIndexerState,
 	readIndexerState,
 } from '../services/indexer-state.service';
-import { recordTransactionOutcome } from '../services/onchain-outcomes.service';
+import {
+	findOwnSettlement,
+	recordOnChainOutcome,
+} from '../services/onchain-outcomes.service';
 import { type SuiNetwork } from '../utils/client';
 import {
 	checkChain,
@@ -230,7 +234,7 @@ const writtenAliasObject = (
 	return version ? { digest, objectId, version } : null;
 };
 
-const decodeAliasSet = (
+const aliasSetFromContents = (
 	{ digest, objectId, version }: WrittenObject,
 	contents: Uint8Array | undefined,
 ): AliasSet => {
@@ -259,7 +263,7 @@ const decodeAliasSet = (
 	);
 };
 
-// Mirrors the alias set the transaction left, if it wrote one.
+// Settles the transaction's own proposal and mirrors the alias set it left, if it wrote one.
 const recordTransaction = async (
 	network: SuiNetwork,
 	result: AliasTransaction,
@@ -287,25 +291,37 @@ const recordTransaction = async (
 			aliasChangesStored.inc({ network });
 		return;
 	}
-	await recordTransactionOutcome(network, result);
-	if (!set) return;
-	const refreshed = await applyAliasSet(
-		sender,
+	const settlement = await findOwnSettlement(
 		network,
-		set,
-		changedAt,
+		result,
 	);
-	if (refreshed.outcome === 'updated') {
-		aliasChangesStored.inc({ network });
-		aliasChangesApplied.inc({ network });
+	if (set) {
+		const refreshed = await applyAliasSet(
+			sender,
+			network,
+			set,
+			changedAt,
+			settlement ? [settlement] : [],
+		);
+		if (refreshed.outcome === 'updated') {
+			aliasChangesStored.inc({ network });
+			aliasChangesApplied.inc({ network });
+		}
+		if (refreshed.outcome === 'failed')
+			throw new IndexerStop(
+				'apply_failed',
+				new Error(
+					`transaction ${tx.digest}: ${messageOf(refreshed.error)}`,
+					{ cause: refreshed.error },
+				),
+			);
 	}
-	if (refreshed.outcome === 'failed')
-		throw new IndexerStop(
-			'apply_failed',
-			new Error(
-				`transaction ${tx.digest}: ${messageOf(refreshed.error)}`,
-				{ cause: refreshed.error },
-			),
+	// Not recorded yet if there is no set, or it was there already.
+	if (settlement)
+		await recordOnChainOutcome(
+			db,
+			settlement.proposal,
+			settlement.outcome,
 		);
 };
 
@@ -323,7 +339,7 @@ const recordTransactions = async (
 	const sets = new Map(
 		written.map((object, i) => [
 			object.digest,
-			decodeAliasSet(object, contents[i]),
+			aliasSetFromContents(object, contents[i]),
 		]),
 	);
 	for (const result of results) {

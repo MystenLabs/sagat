@@ -472,6 +472,45 @@ test('a signer change executed outside the app is settled, with no other proposa
 	);
 });
 
+test('a proposal is settled although its set is already mirrored', async () => {
+	const { account, signer, enabled } =
+		await createEnabledAccount(framework);
+	await untilApplied(account, enabled);
+	await indexer.stop();
+	const bytes = await build(
+		account,
+		addAlias(account, newUser().address),
+	);
+	await execute(bytes, await signer.sign(bytes));
+	await refreshAliases([account], 'localnet');
+	const { id, digest } = await insertProposal(
+		account,
+		'localnet',
+		account,
+		{ transactionBytes: toBase64(bytes) },
+	);
+
+	indexer = startIndexer();
+	await until(
+		'the proposal is settled',
+		async () =>
+			(await outcomesOf([id]))[0].status !==
+			ProposalStatus.PENDING,
+	);
+
+	expect(await outcomesOf([id])).toEqual([
+		{
+			status: ProposalStatus.SUCCESS,
+			executedVia: account,
+		},
+	]);
+	expect(
+		(await aliasEventsOf(account)).map(
+			(event) => event.digest,
+		),
+	).toEqual([digest]);
+});
+
 test('a failed transaction that wrote no alias object still settles its proposal', async () => {
 	const { account, signer } =
 		await createAccount(framework);
@@ -608,7 +647,7 @@ test('what is covered never passes a change that is not stored yet, while follow
 	}
 });
 
-test('a change whose account stays locked is applied once the lock is gone', async () => {
+test('a change whose account stays locked is applied once the lock is gone, with its proposal settled only then', async () => {
 	const { account, signer, enabled } =
 		await createEnabledAccount(framework);
 	await untilApplied(account, enabled);
@@ -619,22 +658,39 @@ test('a change whose account stays locked is applied once the lock is gone', asy
 			reason: 'apply_failed',
 		})) ?? 0;
 	const before = await stops();
+	const bytes = await build(
+		account,
+		addAlias(account, alias),
+	);
+	const { id, digest } = await insertProposal(
+		account,
+		'localnet',
+		account,
+		{ transactionBytes: toBase64(bytes) },
+	);
 
-	const digest = await db.transaction(async (tx) => {
+	await db.transaction(async (tx) => {
 		await lockAccount(tx, account);
-		const digest = await send(
-			account,
-			signer,
-			addAlias(account, alias),
-		);
+		await execute(bytes, await signer.sign(bytes));
 		await until(
 			'the indexer gives up on the lock twice',
 			async () => (await stops()) >= before + 2,
 		);
-		return digest;
+		expect(await outcomesOf([id])).toEqual([
+			{
+				status: ProposalStatus.PENDING,
+				executedVia: null,
+			},
+		]);
 	});
 	await untilApplied(account, digest);
 
+	expect(await outcomesOf([id])).toEqual([
+		{
+			status: ProposalStatus.SUCCESS,
+			executedVia: account,
+		},
+	]);
 	expect(await aliasEventsOf(account)).toEqual([
 		{ action: 'alias.added', subject: alias, digest },
 	]);

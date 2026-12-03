@@ -212,7 +212,7 @@ export const setState = (
 		indexer.message === message
 	)
 		return;
-	// From the first stop or follow on, catching up is not shown, unless it fills again.
+	// From the first stop or follow on, catching up is not shown, except after one of REFILL_REASONS.
 	if (
 		(state === 'filling' || state === 'catching_up') &&
 		!['starting', 'filling', ...REFILL_REASONS].includes(

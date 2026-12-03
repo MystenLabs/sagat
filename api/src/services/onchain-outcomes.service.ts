@@ -33,6 +33,11 @@ export type OnChainOutcome = {
 	executedVia: string | null;
 };
 
+export type Settlement = {
+	proposal: Pick<Proposal, 'id' | 'network' | 'digest'>;
+	outcome: OnChainOutcome;
+};
+
 export const aliasCallsOf = (transactionBytes: string) =>
 	findAliasCalls(
 		Transaction.from(transactionBytes).getData(),
@@ -107,17 +112,18 @@ export const recordOnChainOutcome = async (
 	return true;
 };
 
-// Records the outcome of a transaction's own proposal, if there is an open one.
-export const recordTransactionOutcome = async (
+// The outcome of a transaction's own proposal, if there is one.
+export const findOwnSettlement = async (
 	network: SuiNetwork,
 	result: SuiClientTypes.TransactionResult,
-) => {
+): Promise<Settlement | null> => {
 	const { digest, sender } =
 		result.Transaction ?? result.FailedTransaction;
 	const [proposal] = await db
 		.select({
 			id: SchemaProposals.id,
 			network: SchemaProposals.network,
+			digest: SchemaProposals.digest,
 		})
 		.from(SchemaProposals)
 		.where(
@@ -130,12 +136,9 @@ export const recordTransactionOutcome = async (
 				),
 			),
 		);
-	if (proposal)
-		await recordOnChainOutcome(
-			db,
-			proposal,
-			onChainOutcomeOf(result),
-		);
+	return proposal
+		? { proposal, outcome: onChainOutcomeOf(result) }
+		: null;
 };
 
 // Can only over-match: a Move call's BCS holds its module name as a string.
