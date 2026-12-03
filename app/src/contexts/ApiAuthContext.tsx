@@ -3,6 +3,7 @@
 
 import {
 	useCurrentAccount,
+	useCurrentNetwork,
 	useDAppKit,
 	type UiWallet,
 } from '@mysten/dapp-kit-react';
@@ -190,6 +191,10 @@ export function ApiAuthProvider({
 		if (currentAccount) setDeclined(null);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [currentAccount?.address]);
+
+	// A note can name the network to switch the wallet to.
+	const network = useCurrentNetwork();
+	useEffect(() => setDeclined(null), [network]);
 
 	// Run here after a sign-in or sign-out, and in every other tab.
 	const afterSignIn = useCallback(async () => {

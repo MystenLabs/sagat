@@ -3,6 +3,10 @@
 
 import { SagatApiError } from '@mysten/sagat';
 import { RpcError } from '@mysten/sui/grpc';
+import {
+	WALLET_STANDARD_ERROR__FEATURES__WALLET_ACCOUNT_CHAIN_UNSUPPORTED,
+	WalletStandardError,
+} from '@mysten/wallet-standard';
 import * as Sentry from '@sentry/react';
 import type { ErrorInfo } from 'react';
 import {
@@ -62,6 +66,28 @@ describe('isExpectedError', () => {
 				),
 			),
 		).toBe(false);
+	});
+
+	test('a wallet account off the app’s network is expected', () => {
+		const offNetwork = new WalletStandardError(
+			WALLET_STANDARD_ERROR__FEATURES__WALLET_ACCOUNT_CHAIN_UNSUPPORTED,
+			{
+				address: '0x1',
+				chain: 'sui:testnet',
+				featureName: 'sui:signTransaction',
+				supportedChains: ['sui:mainnet'],
+				supportedFeatures: [],
+			},
+		);
+		expect(
+			isExpectedError(
+				new SignatureDeclinedError(
+					new Error('Chain not supported', {
+						cause: offNetwork,
+					}),
+				),
+			),
+		).toBe(true);
 	});
 
 	test('an API 4xx is expected, a 500 is not', () => {
