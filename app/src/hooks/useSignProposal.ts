@@ -6,7 +6,6 @@ import {
 	useDAppKit,
 } from '@mysten/dapp-kit-react';
 import { namedChain } from '@mysten/sagat';
-import { Transaction } from '@mysten/sui/transactions';
 import {
 	useMutation,
 	useQueryClient,
@@ -28,6 +27,7 @@ import {
 	shownSignerSet,
 	signatureAddedMessage,
 	toProposalCardInput,
+	walletJsonAllowingAliasCalls,
 } from '@/lib/proposalUtils';
 import {
 	signersUncheckedLine,
@@ -134,10 +134,11 @@ export function useSignProposal() {
 					signRefusedLine('proposer', network),
 				);
 
-			// Create transaction from built bytes for signing
-			const transaction = Transaction.from(
-				transactionBytes,
-			);
+			// The page showed the alias warning, or the checked change.
+			const transaction =
+				await walletJsonAllowingAliasCalls(
+					transactionBytes,
+				);
 
 			// Sign the transaction
 			let result;

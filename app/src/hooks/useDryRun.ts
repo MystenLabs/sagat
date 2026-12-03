@@ -6,6 +6,10 @@ import { RpcError } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
 import { useMutation } from '@tanstack/react-query';
 
+import {
+	aliasCallsIn,
+	ALLOW_ALIAS_CALLS,
+} from '@/lib/proposalUtils';
 import { MutationKeys } from '@/lib/queryKeys';
 import type { SimulatedTransaction } from '@/lib/transaction-preview';
 
@@ -69,7 +73,14 @@ export function useDryRun() {
 			const tx = Transaction.from(transactionData);
 
 			const result = await client.simulateTransaction({
-				transaction: await tx.build({ client }),
+				transaction: await tx.build({
+					client,
+					// Callers show the alias warning for these calls, or checked
+					// the signer change. Calls only the resolver would reveal
+					// (a named package) stay refused.
+					...(aliasCallsIn(transactionData).length > 0 &&
+						ALLOW_ALIAS_CALLS),
+				}),
 				include: {
 					effects: true,
 					balanceChanges: true,

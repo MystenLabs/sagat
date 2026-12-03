@@ -122,6 +122,26 @@ export function aliasCallsIn(bytes: string) {
 	}
 }
 
+/**
+ * Build options that lift the SDK's refusal of `0x2::address_alias` calls.
+ * Only for a transaction the user was warned about (`AliasCallsWarning`),
+ * or a signer change the app built or checked.
+ */
+export const ALLOW_ALIAS_CALLS = {
+	restrictedMoveCalls: [],
+};
+
+/**
+ * Built bytes as the JSON handed to the wallet, alias calls allowed (see
+ * `ALLOW_ALIAS_CALLS`). dapp-kit passes a string on as it is, and
+ * serializes a `Transaction` with its client, which refuses them.
+ */
+export function walletJsonAllowingAliasCalls(
+	bytes: string,
+): Promise<string> {
+	return Transaction.from(bytes).toJSON(ALLOW_ALIAS_CALLS);
+}
+
 /** Whether the bytes are nothing but `enable` calls of the alias module. */
 export function enablesSignerChanges(bytes: string) {
 	try {

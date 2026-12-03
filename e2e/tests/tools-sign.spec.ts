@@ -1,6 +1,11 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+	buildAdd,
+	buildEnable,
+	deriveAliasesObjectId,
+} from '@mysten/sagat';
 import { Transaction } from '@mysten/sui/transactions';
 import { MIST_PER_SUI, toBase64 } from '@mysten/sui/utils';
 import type { Route } from '@playwright/test';
@@ -11,6 +16,7 @@ import {
 	type Chain,
 } from '../support/chain';
 import { expect, test } from '../support/fixtures';
+import { aliasCallBytes } from '../support/scenarios';
 
 // Pastes the JSON, signs the bytes the preview shows once the dry run
 // passes, and executes those bytes with the signature on chain.
@@ -388,6 +394,232 @@ test.describe('transaction signer tool', () => {
 		await expect(
 			alice.page.getByTestId('gas-owner-notice'),
 		).toBeVisible();
+	});
+
+	// The tool signs any bytes, so a transaction that hands the sender to
+	// another address must be warned about and acknowledged first.
+	for (const format of ['base64', 'JSON'] as const) {
+		test(`warns about ${format} that calls the alias module and signs it only once acknowledged`, async ({
+			createActor,
+			chain,
+		}) => {
+			const alice = await createActor('alice');
+			await chain.fund(alice.address);
+			const { page } = alice;
+			await page.goto('/tools/sign');
+			await alice.connectWallet({ signIn: false });
+			const input = page.getByTestId(
+				'transaction-data-input',
+			);
+			const result = page.getByTestId(
+				'transaction-preview-result',
+			);
+			const warning = page.getByTestId(
+				'alias-calls-warning',
+			);
+			const acknowledge = page.getByTestId(
+				'acknowledge-alias-calls',
+			);
+			const sign = page.getByTestId('sign-button');
+			const signAndExecute = page.getByTestId(
+				'sign-and-execute-button',
+			);
+
+			// `add` needs the alias set, which only `enable` creates.
+			const enable = new Transaction();
+			enable.setSender(alice.address);
+			buildEnable(enable);
+			await input.fill(
+				toBase64(
+					await enable.build({ client: chain.client }),
+				),
+			);
+			await expect(result).toHaveAttribute(
+				'data-result',
+				'success',
+			);
+			await expect(warning).toBeVisible();
+			await expect(signAndExecute).toBeDisabled();
+			await acknowledge.click();
+			await signAndExecute.click();
+			await expect(
+				page.getByTestId('signed-result'),
+			).toHaveAttribute('data-digest', /.+/);
+			await chain.client.waitForTransaction({
+				digest: (await page
+					.getByTestId('signed-result')
+					.getAttribute('data-digest'))!,
+			});
+			await page.getByTestId('start-over-button').click();
+			await expect(warning).toHaveCount(0);
+
+			const add = new Transaction();
+			add.setSender(alice.address);
+			const alias = randomAddress();
+			buildAdd(add, { account: alice.address, alias });
+			await input.fill(
+				format === 'JSON'
+					? await add.toJSON({ restrictedMoveCalls: [] })
+					: toBase64(
+							await add.build({ client: chain.client }),
+						),
+			);
+			await expect(warning).toHaveAttribute(
+				'data-replace-all',
+				'false',
+			);
+			await expect(warning).toHaveAttribute(
+				'role',
+				'alert',
+			);
+			await expect(
+				warning.getByTestId('alias-call-address'),
+			).toHaveText([alias]);
+			await expect(result).toHaveAttribute(
+				'data-result',
+				'success',
+			);
+			await expect(sign).toBeDisabled();
+			await expect(signAndExecute).toBeDisabled();
+			await acknowledge.click();
+			await expect(sign).toBeEnabled();
+
+			// An acknowledgement doesn't carry over to another transaction.
+			const replacement = randomAddress();
+			const replaceAll = await aliasCallBytes(
+				chain,
+				alice.address,
+				'replace_all',
+				replacement,
+			);
+			await input.fill(
+				format === 'JSON'
+					? await Transaction.from(replaceAll).toJSON({
+							restrictedMoveCalls: [],
+						})
+					: replaceAll,
+			);
+			await expect(warning).toHaveAttribute(
+				'data-replace-all',
+				'true',
+			);
+			await expect(
+				warning.getByTestId('alias-call-address'),
+			).toHaveText([alice.address, replacement]);
+			await expect(result).toHaveAttribute(
+				'data-result',
+				'success',
+			);
+			await expect(sign).toBeDisabled();
+			await acknowledge.click();
+			await page
+				.getByTestId('transaction-preview-raw-toggle')
+				.click();
+			const bytes = await page
+				.getByTestId('transaction-preview-raw')
+				.inputValue();
+			await sign.click();
+			const signature = await page
+				.getByTestId('signed-result')
+				.getAttribute('data-signature');
+			await chain.execute(bytes, signature!);
+		});
+	}
+
+	test('says so when an alias call takes an address the app can’t read', async ({
+		createActor,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		await chain.fund(alice.address);
+		const { page } = alice;
+		await page.goto('/tools/sign');
+
+		// The address is another command's result, so it's in no input.
+		const tx = new Transaction();
+		tx.setSender(alice.address);
+		const [address] = tx.moveCall({
+			target: '0x2::tx_context::sender',
+		});
+		tx.moveCall({
+			target: '0x2::address_alias::add',
+			arguments: [
+				tx.object(deriveAliasesObjectId(alice.address)),
+				address,
+			],
+		});
+		await page
+			.getByTestId('transaction-data-input')
+			.fill(await tx.toJSON({ restrictedMoveCalls: [] }));
+		const warning = page.getByTestId('alias-calls-warning');
+		await expect(
+			warning.getByTestId('alias-call-unreadable'),
+		).toBeVisible();
+		await expect(
+			warning.getByTestId('alias-call-address'),
+		).toHaveCount(0);
+	});
+
+	test('lists no address that another command may change first', async ({
+		createActor,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		await chain.fund(alice.address);
+		const { page } = alice;
+		await page.goto('/tools/sign');
+
+		const tx = new Transaction();
+		tx.setSender(alice.address);
+		const listed = tx.pure.vector('address', [
+			alice.address,
+		]);
+		tx.moveCall({
+			target: '0x1::vector::append',
+			typeArguments: ['address'],
+			arguments: [
+				listed,
+				tx.pure.vector('address', [randomAddress()]),
+			],
+		});
+		tx.moveCall({
+			target: '0x2::address_alias::replace_all',
+			arguments: [
+				tx.object(deriveAliasesObjectId(alice.address)),
+				listed,
+			],
+		});
+		await page
+			.getByTestId('transaction-data-input')
+			.fill(await tx.toJSON({ restrictedMoveCalls: [] }));
+		const warning = page.getByTestId('alias-calls-warning');
+		await expect(
+			warning.getByTestId('alias-call-unreadable'),
+		).toBeVisible();
+		await expect(
+			warning.getByTestId('alias-call-address'),
+		).toHaveCount(0);
+	});
+
+	test('an enable call beside another command is no change of control', async ({
+		createActor,
+	}) => {
+		const alice = await createActor('alice');
+		const { page } = alice;
+		await page.goto('/tools/sign');
+
+		const tx = new Transaction();
+		tx.setSender(alice.address);
+		buildEnable(tx);
+		tx.transferObjects([tx.gas], randomAddress());
+		await page
+			.getByTestId('transaction-data-input')
+			.fill(await tx.toJSON({ restrictedMoveCalls: [] }));
+		const warning = page.getByTestId('alias-calls-warning');
+		await expect(warning).toBeVisible();
+		await expect(warning).not.toHaveAttribute(
+			'data-replace-all',
+		);
 	});
 
 	test('shows an error for input that is not a transaction', async ({

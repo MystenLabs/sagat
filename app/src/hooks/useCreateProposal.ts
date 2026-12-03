@@ -29,6 +29,7 @@ import {
 	checkSignerOnNetwork,
 	shownActingSets,
 } from '@/lib/proposal-integrity';
+import { walletJsonAllowingAliasCalls } from '@/lib/proposalUtils';
 import {
 	SignersRefusedError,
 	SignersUncheckedError,
@@ -168,13 +169,17 @@ export function useCreateProposal() {
 				}
 			}
 
+			// Review showed the alias warning, or the app built the change.
+			const walletJson =
+				await walletJsonAllowingAliasCalls(transactionData);
+
 			// The wallet builds and signs it. Anything thrown here comes from
 			// the wallet, so nothing has been sent yet.
 			let signatureResult;
 			setAwaitingWallet(true);
 			try {
 				signatureResult = await dappKit.signTransaction({
-					transaction,
+					transaction: walletJson,
 					account: currentAccount,
 				});
 			} catch (cause) {

@@ -1162,6 +1162,7 @@ test.describe('new proposal: transaction bytes', () => {
 		const { page } = alice;
 		await enableAliases(chain, bothSign(alice, bob));
 		const warning = page.getByTestId('alias-calls-warning');
+		const alias = randomAddress();
 
 		await openNewProposal(page, multisig.address, {
 			type: 'bytes',
@@ -1196,19 +1197,29 @@ test.describe('new proposal: transaction bytes', () => {
 		});
 		await bytesOnReview(
 			page,
-			await aliasCallBytes(chain, multisig.address, 'add'),
+			await aliasCallBytes(
+				chain,
+				multisig.address,
+				'add',
+				alias,
+			),
 			'Add a signer set',
 		);
 		await expect(warning).toHaveAttribute(
 			'data-replace-all',
 			'false',
 		);
-		await expect(warning).toHaveText(
+		await expect(
+			warning.getByTestId('alias-calls-message'),
+		).toHaveText(
 			content.transactionPreview.aliasCalls.warning(
 				'Localnet',
 				false,
 			),
 		);
+		await expect(
+			warning.getByTestId('alias-call-address'),
+		).toHaveText([alias]);
 	});
 });
 

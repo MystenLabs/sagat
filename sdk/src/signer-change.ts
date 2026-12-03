@@ -24,6 +24,7 @@ import {
 	deriveAliasesObjectId,
 	findAliasCalls,
 	MAX_ALIASES,
+	usedInputs,
 } from './aliases.js';
 
 /** A signer set: threshold, and public keys with weights, in order. */
@@ -337,26 +338,6 @@ export function buildSignerChange(
 			nonce: Math.floor(Math.random() * 2 ** 32),
 		},
 	});
-}
-
-function usedInputs(
-	commands: TransactionData['commands'],
-): Set<number> {
-	const used = new Set<number>();
-	const visit = (value: unknown) => {
-		if (Array.isArray(value)) value.forEach(visit);
-		else if (value && typeof value === 'object') {
-			const record = value as Record<string, unknown>;
-			if (
-				record.$kind === 'Input' &&
-				typeof record.Input === 'number'
-			)
-				used.add(record.Input);
-			Object.values(record).forEach(visit);
-		}
-	};
-	visit(commands);
-	return used;
 }
 
 // The text of a pure input whose JSON names a note type, or null.

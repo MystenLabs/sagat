@@ -196,6 +196,9 @@ export function ProposalView({
 				: signerChangeIn(proposal.transactionBytes, null),
 		[aliases, checked, proposal.transactionBytes],
 	);
+	// A signer change by its note, until the alias read checks it: the list
+	// or the alias warning shows then, and Sign waits for it too.
+	const checkingChange = aliases === undefined && !!adding;
 	const newSigner =
 		!member && open
 			? newSignerKey(adding, wallet?.address)
@@ -456,7 +459,7 @@ export function ProposalView({
 					)}
 				</div>
 			)}
-			{open && !shown?.list && (
+			{open && !shown?.list && !checkingChange && (
 				<AliasCallsWarning
 					bytes={proposal.transactionBytes}
 					network={proposal.network as SuiNetwork}

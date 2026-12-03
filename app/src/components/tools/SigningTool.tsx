@@ -18,6 +18,7 @@ import { PenLine, Send } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { analyzerTab } from '@/components/preview-effects/IntentSummary';
+import { AliasCallsWarning } from '@/components/transaction-preview/AliasCallsWarning';
 import {
 	pendingSimulation,
 	simulationProps,
@@ -30,6 +31,7 @@ import {
 	disabledButton,
 } from '@/components/ui/button';
 import { CardHeading } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { SkeletonLine } from '@/components/ui/skeleton';
 import { content } from '@/content';
 import { type useTransactionAnalysis } from '@/hooks/useTransactionAnalysis';
@@ -37,6 +39,10 @@ import { useTransactionPreview } from '@/hooks/useTransactionPreview';
 import { useUserMultisigs } from '@/hooks/useUserMultisigs';
 import { accountName } from '@/lib/account-name';
 import { reportUnexpected } from '@/lib/error-reporting';
+import {
+	aliasCallsIn,
+	walletJsonAllowingAliasCalls,
+} from '@/lib/proposalUtils';
 import { thresholdLabel } from '@/lib/threshold';
 import { toast } from '@/lib/toast';
 import {
@@ -263,6 +269,9 @@ export default function SigningTool() {
 	const [isSigning, setIsSigning] = useState(false);
 	const [isSigningAndExecuting, setIsSigningAndExecuting] =
 		useState(false);
+	const [acknowledgedKey, setAcknowledgedKey] = useState<
+		string | null
+	>(null);
 	const isSignPending = isSigning || isSigningAndExecuting;
 
 	const network = useCurrentNetwork();
@@ -292,8 +301,24 @@ export default function SigningTool() {
 		[transactionData, simulated],
 	);
 
-	const isDryRunSuccessful =
-		simulation?.status === 'passed';
+	// The bytes to sign, or the input until it resolves to some.
+	const shownData = bytes ?? transactionData;
+	const callsAlias = useMemo(
+		() => aliasCallsIn(shownData).length > 0,
+		[shownData],
+	);
+	// Holds only for these bytes on this network.
+	const acknowledgeKey = `${network}:${shownData}`;
+	const acknowledged = acknowledgedKey === acknowledgeKey;
+	const canSign =
+		!!currentAccount &&
+		!isSignPending &&
+		(!callsAlias || acknowledged);
+
+	const showActions =
+		simulation?.status === 'passed' &&
+		!signedResult &&
+		!unreadable;
 
 	useEffect(() => {
 		resetPreview();
@@ -319,6 +344,7 @@ export default function SigningTool() {
 
 	const handleTransactionDataChange = (value: string) => {
 		setTransactionData(value);
+		setAcknowledgedKey(null);
 		setUnreadable(false);
 		setSender(null);
 		// Drops a run still in flight too, so its result can't land on the
@@ -327,17 +353,22 @@ export default function SigningTool() {
 	};
 
 	const handleSign = async (shouldExecute: boolean) => {
-		if (!bytes || isSignPending) return;
+		if (!bytes || !canSign) return;
 
 		const signedOn = network;
 		try {
-			const tx = Transaction.from(bytes);
+			// Without an acknowledged warning, dapp-kit's client still refuses
+			// alias calls.
+			const walletTransaction = async () =>
+				acknowledged
+					? walletJsonAllowingAliasCalls(bytes)
+					: Transaction.from(bytes);
 
 			if (shouldExecute) {
 				setIsSigningAndExecuting(true);
 				const result =
 					await dappKit.signAndExecuteTransaction({
-						transaction: tx,
+						transaction: await walletTransaction(),
 					});
 
 				const failed = result.FailedTransaction;
@@ -359,7 +390,7 @@ export default function SigningTool() {
 			} else {
 				setIsSigning(true);
 				const result = await dappKit.signTransaction({
-					transaction: tx,
+					transaction: await walletTransaction(),
 				});
 
 				setSignedResult({
@@ -384,6 +415,7 @@ export default function SigningTool() {
 
 	const handleStartOver = () => {
 		setSignedResult(null);
+		setAcknowledgedKey(null);
 		setTransactionData('');
 		setUnreadable(false);
 		setSender(null);
@@ -439,6 +471,14 @@ export default function SigningTool() {
 				errorTestId="transaction-data-error"
 			/>
 
+			{!signedResult && !unreadable && (
+				<AliasCallsWarning
+					bytes={shownData}
+					network={network}
+					subject="sender"
+				/>
+			)}
+
 			{showPreview && (
 				<PreviewResult
 					simulation={simulation}
@@ -457,44 +497,51 @@ export default function SigningTool() {
 				/>
 			)}
 
-			{isDryRunSuccessful &&
-				!signedResult &&
-				!unreadable && (
-					<ToolActions
-						note={signNote}
-						noteTestId="sign-note"
+			{showActions && callsAlias && (
+				<label className="flex w-fit cursor-pointer items-center gap-2 text-13">
+					<Checkbox
+						checked={acknowledged}
+						onCheckedChange={(checked) =>
+							setAcknowledgedKey(
+								checked ? acknowledgeKey : null,
+							)
+						}
+						disabled={isSignPending}
+						data-testid="acknowledge-alias-calls"
+					/>
+					{COPY.sign.aliasCalls.acknowledge}
+				</label>
+			)}
+
+			{showActions && (
+				<ToolActions note={signNote} noteTestId="sign-note">
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => handleSign(true)}
+						disabled={!canSign || foreignSender}
+						className={disabledButton}
+						data-testid="sign-and-execute-button"
 					>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => handleSign(true)}
-							disabled={
-								!currentAccount ||
-								foreignSender ||
-								isSignPending
-							}
-							className={disabledButton}
-							data-testid="sign-and-execute-button"
-						>
-							<Send />
-							{isSigningAndExecuting
-								? content.common.states.signing
-								: content.common.actions.signAndExecute}
-						</Button>
-						<Button
-							type="button"
-							onClick={() => handleSign(false)}
-							disabled={!currentAccount || isSignPending}
-							className={disabledButton}
-							data-testid="sign-button"
-						>
-							<PenLine />
-							{isSigning
-								? content.common.states.signing
-								: COPY.sign.sign}
-						</Button>
-					</ToolActions>
-				)}
+						<Send />
+						{isSigningAndExecuting
+							? content.common.states.signing
+							: content.common.actions.signAndExecute}
+					</Button>
+					<Button
+						type="button"
+						onClick={() => handleSign(false)}
+						disabled={!canSign}
+						className={disabledButton}
+						data-testid="sign-button"
+					>
+						<PenLine />
+						{isSigning
+							? content.common.states.signing
+							: COPY.sign.sign}
+					</Button>
+				</ToolActions>
+			)}
 		</ToolCard>
 	);
 }

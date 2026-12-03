@@ -61,7 +61,10 @@ import {
 import { addressInput } from '@/lib/create-multisig';
 import { networkLabel } from '@/lib/network';
 import { buildFailedLine } from '@/lib/new-proposal';
-import { proposalPagePath } from '@/lib/proposalUtils';
+import {
+	ALLOW_ALIAS_CALLS,
+	proposalPagePath,
+} from '@/lib/proposalUtils';
 import { QueryKeys } from '@/lib/queryKeys';
 import { SignersUncheckedError } from '@/lib/signers-refused';
 import { toast } from '@/lib/toast';
@@ -306,7 +309,9 @@ function ChangeSignersWizard({
 				epoch: epochInfo.epoch,
 			});
 			next = {
-				bytes: toBase64(await tx.build({ client })),
+				bytes: toBase64(
+					await tx.build({ client, ...ALLOW_ALIAS_CALLS }),
+				),
 			};
 		} catch (error) {
 			next = {
