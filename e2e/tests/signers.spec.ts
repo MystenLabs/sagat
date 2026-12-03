@@ -16,7 +16,7 @@ import {
 	SUI_TYPE_ARG,
 	toBase64,
 } from '@mysten/sui/utils';
-import { type Locator } from '@playwright/test';
+import { type Locator, type Route } from '@playwright/test';
 
 import { content } from '../../app/src/content';
 import { docsUrl } from '../../app/src/lib/docs';
@@ -42,6 +42,7 @@ import {
 import {
 	isAccountListRead,
 	isCreateRequest,
+	routeAliasReads,
 } from '../support/requests';
 import {
 	acceptAccountInvite,
@@ -1126,6 +1127,68 @@ test.describe('overview and signers', () => {
 		).toBe(true);
 		await expect(enable).toHaveCount(0);
 		await expect(banner).toHaveCount(0);
+	});
+
+	test('an open change shows no alias warning while its alias set loads, and shows it when the read fails', async ({
+		createActor,
+		createIdentity,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		const bob = await createActor('bob');
+		const dave = createIdentity('dave');
+		const { multisig, change } = await replaceFromMembers(
+			{ alice, bob, chain },
+			dave.publicKey,
+			{ label: 'Dave' },
+		);
+		await expect(
+			alice.proposalPage(change.digest),
+		).toBeVisible();
+		await bob.signIn();
+		const { page } = bob;
+		const path = `/multisig/${multisig.address}/proposals/${change.digest}`;
+		const warning = page.getByTestId('alias-calls-warning');
+		const changes = page.getByTestId(
+			'signer-change-changes',
+		);
+		const sign = page.getByTestId('sign-proposal-button');
+
+		const held: Route[] = [];
+		let holding = true;
+		const stop = await routeAliasReads(
+			page,
+			multisig.address,
+			async (route) => {
+				if (holding) held.push(route);
+				else await route.fallback();
+			},
+		);
+		await page.goto(path);
+		await expect(
+			bob.proposalPage(change.digest),
+		).toBeVisible();
+		await expect.poll(() => held.length).toBeGreaterThan(0);
+		// Sign waits for the same read, so nothing is signed unwarned.
+		await expect(sign).toBeDisabled();
+		await expect(changes).toHaveCount(0);
+		await expect(warning).toHaveCount(0);
+
+		holding = false;
+		await Promise.all(
+			held.map((route) => route.continue()),
+		);
+		await expect(changes).toBeVisible();
+		await expect(warning).toHaveCount(0);
+		await expect(sign).toBeEnabled();
+
+		await stop();
+		await routeAliasReads(page, multisig.address, (route) =>
+			route.abort(),
+		);
+		await page.goto(path);
+		await expect(warning).toBeVisible();
+		await expect(changes).toHaveCount(0);
 	});
 
 	test('replace a signer from Members and propose the change, then hold new changes while it’s open', async ({
