@@ -1513,10 +1513,11 @@ test.describe('overview and signers', () => {
 		const carol = createIdentity('carol');
 		const dave = createIdentity('dave');
 		// No coins: the transfer and the change both pay gas from the address balance.
-		const multisig = await podWithSignerChanges(
-			{ alice, bob, carol, chain },
-			{ addressBalance: 100n * MIST_PER_SUI },
-		);
+		const { multisig, members } =
+			await podWithSignerChanges(
+				{ alice, bob, carol, chain },
+				{ addressBalance: 100n * MIST_PER_SUI },
+			);
 		await alice.signIn();
 		const { page } = alice;
 		await openNewProposal(page, multisig.address, {
@@ -1539,7 +1540,8 @@ test.describe('overview and signers', () => {
 		const change = await proposeReplace(
 			alice,
 			multisig.address,
-			{ replaced: carol, position: 2 },
+			members,
+			carol,
 			dave.publicKey,
 		);
 		await signProposal(bob, change);
@@ -1739,37 +1741,32 @@ async function replaceFromMembers(
 	key: string,
 	{ label, name }: { label?: string; name?: string } = {},
 ) {
-	const others = cast.carol
-		? [cast.bob, cast.carol]
-		: [cast.bob];
-	const multisig = await podWithSignerChanges(cast, {
-		name,
-	});
+	const { multisig, members } = await podWithSignerChanges(
+		cast,
+		{ name },
+	);
 	await cast.alice.signIn();
 	const change = await proposeReplace(
 		cast.alice,
 		multisig.address,
-		{
-			replaced: others[others.length - 1],
-			position: others.length,
-		},
+		members,
+		members[members.length - 1],
 		key,
 		label,
 	);
 	return { multisig, change };
 }
 
-// Alice, signed in, proposes replacing the signer at `position` with `key` from Members.
+// Alice, signed in, proposes replacing `replaced` with `key` from Members; `members` in the pod’s order.
 async function proposeReplace(
 	alice: Actor,
 	address: string,
-	{
-		replaced,
-		position,
-	}: { replaced: Identity; position: number },
+	members: Identity[],
+	replaced: Identity,
 	key: string,
 	label?: string,
 ) {
+	const position = members.indexOf(replaced);
 	const { page } = alice;
 	await page.goto(`/multisig/${address}/signers`);
 	await page
@@ -1796,7 +1793,7 @@ async function proposeReplace(
 	return (await (await created).json()) as Proposal;
 }
 
-// A 2-of-3 pod of Alice, Bob and Carol (without Carol, 2-of-2), funded with coins unless `addressBalance` is given, its alias set enabled on chain.
+// A 2-of-3 pod of Alice, Bob and Carol (without Carol, 2-of-2), funded with coins unless `addressBalance` is given, its alias set enabled on chain; returns it and its members in order.
 async function podWithSignerChanges(
 	{
 		alice,
@@ -1828,12 +1825,11 @@ async function podWithSignerChanges(
 			multisig.address,
 			addressBalance,
 		);
+	const members = [alice, ...others];
 	await enableAliases(chain, {
-		members: [alice, ...others].map((identity) => ({
-			identity,
-		})),
+		members: members.map((identity) => ({ identity })),
 		threshold: 2,
 		signers: [alice, bob],
 	});
-	return multisig;
+	return { multisig, members };
 }
