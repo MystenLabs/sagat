@@ -387,7 +387,7 @@ describe('POST /v1/proposals with a signer change', () => {
 		).toEqual({
 			status: 400,
 			message:
-				'This signer change names another chain than localnet.',
+				'The transaction names another chain than localnet.',
 		});
 		expect(
 			await refusal(
@@ -401,7 +401,7 @@ describe('POST /v1/proposals with a signer change', () => {
 		).toEqual({
 			status: 400,
 			message:
-				'A signer change must name its chain in the transaction’s expiration.',
+				'The transaction must name its chain in its expiration.',
 		});
 		const epoch = await currentEpochOf('localnet');
 		for (const maxEpoch of [String(epoch + 3n), null])

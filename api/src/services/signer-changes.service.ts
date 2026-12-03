@@ -130,30 +130,27 @@ const chainIdentifierOf = (
 	return identifier;
 };
 
-// Bytes that name a chain must name the network's. Signer changes, and bytes no owned object ties to the network, must name one.
-export const assertChain = async (
+// A named chain must be the network's.
+export const assertSameChain = async (
 	data: TransactionInput,
 	network: SuiNetwork,
-	{
-		isSignerChange,
-		usesOwnedObjects,
-	}: { isSignerChange: boolean; usesOwnedObjects: boolean },
 ) => {
 	const chain = namedChain(data);
-	if (chain === null) {
-		if (isSignerChange)
-			throw new ValidationError(
-				'A signer change must name its chain in the transaction’s expiration.',
-			);
-		if (!usesOwnedObjects)
-			throw new ValidationError(
-				'A transaction that uses no owned objects must name its chain in its expiration.',
-			);
-		return;
-	}
-	if (chain !== (await chainIdentifierOf(network)))
+	if (
+		chain !== null &&
+		chain !== (await chainIdentifierOf(network))
+	)
 		throw new ValidationError(
-			`This ${isSignerChange ? 'signer change' : 'transaction'} names another chain than ${network}.`,
+			`The transaction names another chain than ${network}.`,
+		);
+};
+
+export const assertNamesChain = (
+	data: TransactionInput,
+) => {
+	if (namedChain(data) === null)
+		throw new ValidationError(
+			'The transaction must name its chain in its expiration.',
 		);
 };
 

@@ -106,9 +106,10 @@ import {
 	verifyTransactionSignature,
 } from './signatures.service';
 import {
-	assertChain,
 	assertExpiresSoon,
+	assertNamesChain,
 	assertNoPendingAliasProposal,
+	assertSameChain,
 	checkAndWriteSignerChange,
 	currentEpochOf,
 	signerChangeIn,
@@ -725,16 +726,17 @@ export const createProposal = async ({
 	const { isMember, notMemberError } =
 		originalAccount ?? (await checkAccount());
 
+	await assertSameChain(data, network);
+
 	// Look up the objects only this proposal may use before opening the
 	// database transaction, so it is not held open during RPC calls.
 	const exclusiveObjects = await getExclusiveObjects(
 		proposedTransaction,
 		network,
 	);
-	await assertChain(data, network, {
-		isSignerChange: note !== null,
-		usesOwnedObjects: exclusiveObjects.length > 0,
-	});
+	// Nothing else ties these to the network.
+	if (note || exclusiveObjects.length === 0)
+		assertNamesChain(data);
 	const epoch = callsAliasModule
 		? await currentEpochOf(network)
 		: null;
