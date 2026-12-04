@@ -17,7 +17,7 @@
 	"dependencies": {
 		"@hono/zod-openapi": "^1.6.3",
 		"@mysten/sagat": "workspace:*",
-		"@mysten/sui": "^3.0.1",
+		"@mysten/sui": "^3.1.0",
 		"dataloader": "^2.2.3",
 		"drizzle-orm": "^0.45.4",
 		"hono": "^4.13.23",
