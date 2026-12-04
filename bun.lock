@@ -24,7 +24,7 @@
       "dependencies": {
         "@hono/zod-openapi": "^1.6.3",
         "@mysten/sagat": "workspace:*",
-        "@mysten/sui": "^3.0.1",
+        "@mysten/sui": "^3.1.0",
         "dataloader": "^2.2.3",
         "drizzle-orm": "^0.45.4",
         "hono": "^4.13.23",
@@ -53,10 +53,10 @@
         "@mysten/dapp-kit-core": "^2.0.1",
         "@mysten/dapp-kit-react": "^3.0.1",
         "@mysten/sagat": "workspace:*",
-        "@mysten/sui": "^3.0.1",
+        "@mysten/sui": "^3.1.0",
         "@mysten/wallet-sdk": "^0.12.1",
-        "@mysten/wallet-standard": "^0.22.1",
-        "@mysten/walletconnect-wallet": "^2.0.1",
+        "@mysten/wallet-standard": "^0.22.3",
+        "@mysten/walletconnect-wallet": "^2.0.4",
         "@noble/hashes": "^2.4.0",
         "@sentry/core": "^11.11.0",
         "@sentry/react": "^11.11.0",
@@ -131,7 +131,7 @@
         "@mysten-incubation/dev-wallet": "0.6.0",
         "@mysten/sagat": "workspace:*",
         "@mysten/signers": "^2.0.1",
-        "@mysten/sui": "^3.0.1",
+        "@mysten/sui": "^3.1.0",
         "@playwright/test": "1.64.1",
         "@types/node": "^24.5.2",
         "esbuild": "^0.28.2",
@@ -145,7 +145,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@mysten/sui": "^3.0.1",
+        "@mysten/sui": "^3.1.0",
         "@types/bun": "latest",
         "tsup": "^9.0.0",
       },
@@ -500,15 +500,15 @@
 
     "@mysten/slush-wallet": ["@mysten/slush-wallet@2.0.1", "", { "dependencies": { "@mysten/utils": "^0.4.2", "@mysten/wallet-standard": "^0.22.1", "@mysten/window-wallet-core": "^0.4.1", "valibot": "^1.4.2" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-Fo+WWnwII1It24gyf+ekJFtoDUuIsOTUVgayr/NCCdXJy9n8yx4pjoBUiYEFrNUr3ab0DwqhzrULTGK6GmAByg=="],
 
-    "@mysten/sui": ["@mysten/sui@3.0.1", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0", "@mysten/bcs": "^2.1.4", "@mysten/utils": "^0.4.2", "@noble/curves": "^2.3.0", "@noble/hashes": "^2.3.0", "@noble/post-quantum": "^0.7.1", "@protobuf-ts/grpcweb-transport": "~2.11.1", "@protobuf-ts/runtime": "^2.11.1", "@protobuf-ts/runtime-rpc": "^2.11.1", "@scure/base": "^2.3.0", "@scure/bip32": "^2.3.0", "@scure/bip39": "^2.3.0", "gql.tada": "^1.11.3", "graphql": "^17.0.2", "poseidon-lite": "0.3.0", "valibot": "^1.4.2" } }, "sha512-humKrLNPyScafqwbl2axfffWO9YVK3blAkxHJyBy4tid5CZ1P19NIRlHv659oa8DhR8KeGpCTeb9/8xcoIDKkQ=="],
+    "@mysten/sui": ["@mysten/sui@3.1.0", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0", "@mysten/bcs": "^2.1.4", "@mysten/utils": "^0.4.2", "@noble/curves": "^2.3.0", "@noble/hashes": "^2.3.0", "@noble/post-quantum": "0.7.1", "@protobuf-ts/grpcweb-transport": "~2.11.1", "@protobuf-ts/runtime": "^2.11.1", "@protobuf-ts/runtime-rpc": "^2.11.1", "@scure/base": "^2.3.0", "@scure/bip32": "^2.3.0", "@scure/bip39": "^2.3.0", "gql.tada": "^1.11.3", "graphql": "^17.0.2", "poseidon-lite": "0.3.0", "valibot": "^1.4.2" } }, "sha512-jefvL6X1wUu/x2UAxT9FkgE0bjIwOiA/iGx50vo36UhONX/UKS1V2XEKZI86D0zuHB2KvcMxK8WA+BjFsnCddg=="],
 
     "@mysten/utils": ["@mysten/utils@0.4.2", "", {}, "sha512-K/5eBuYKxUFCrYcic1lvYvWE9OVSH581cjVjwsSJGUqPit91nZq2acUwes+B4lo98VE/CILIUeBcyEIvuNxMhA=="],
 
     "@mysten/wallet-sdk": ["@mysten/wallet-sdk@0.12.1", "", { "dependencies": { "@mysten/bcs": "^2.1.4", "@mysten/wallet-standard": "^0.22.1" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-1JQ4OOQi54+HTyl/5u08Y2Qmk5XY7gQeNHbcr4+A/T8zlIY7KGmjh+LzE/3ChJ8ugKNCnbKy7QuPpsVz2xtbCw=="],
 
-    "@mysten/wallet-standard": ["@mysten/wallet-standard@0.22.1", "", { "dependencies": { "@wallet-standard/core": "1.1.2" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-k4qucZUjRZWZ7jswZLUOdJ/PhTg7UeQuTzLvxb6JkG9rL4DfDYJTv1dSXS6EhvNoNno4ouGwozdNxBsSncX2Sw=="],
+    "@mysten/wallet-standard": ["@mysten/wallet-standard@0.22.3", "", { "dependencies": { "@wallet-standard/core": "1.1.2" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-Np2faz/i/dlYgR4R8xGLXrzMPamVG68w7GL3uID3YkXyMBoiYyxGeA9dh3qFSKajmMWcVhuwC7AF964iN54g+Q=="],
 
-    "@mysten/walletconnect-wallet": ["@mysten/walletconnect-wallet@2.0.1", "", { "dependencies": { "@mysten/utils": "^0.4.2", "@mysten/wallet-standard": "^0.22.1", "@reown/appkit-universal-connector": "1.8.23", "valibot": "^1.4.2" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-n8LxVW2s+10ig0dH2eMljVrzrM4zpSagNrn3OjcaJxbJojEO3glcRM1BQIeqQlfiCmWWYvg3pUvXJZYtkjsmlA=="],
+    "@mysten/walletconnect-wallet": ["@mysten/walletconnect-wallet@2.0.4", "", { "dependencies": { "@mysten/utils": "^0.4.2", "@mysten/wallet-standard": "^0.22.3", "@reown/appkit-universal-connector": "1.8.23", "valibot": "^1.4.2" }, "peerDependencies": { "@mysten/sui": "^3.1.0" } }, "sha512-LeDVG/eRcKXGtvDV+p+j7UsEmQABvedQG0y9zUXFPPTudC1g8GeVzHAklVJyT2HUF7oBuYDk/akPAqg78E5yUw=="],
 
     "@mysten/webcrypto-signer": ["@mysten/webcrypto-signer@0.3.1", "", { "dependencies": { "@noble/curves": "^2.3.0" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-BBbKSpkeW69nMg/sxmQ3PfVPa8eom9SzBodzO+HrThxbUS6O+6gMeOQ76X2ZqUKfwqn58OUxQWlDXZE7UzbaQQ=="],
 
