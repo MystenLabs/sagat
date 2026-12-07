@@ -4,7 +4,10 @@
 import { SagatApiError } from '@mysten/sagat';
 import { parseSerializedSignature } from '@mysten/sui/cryptography';
 import { SuiGraphQLClient } from '@mysten/sui/graphql';
-import { publicKeyFromRawBytes } from '@mysten/sui/verify';
+import {
+	publicKeyFromRawBytes,
+	publicKeyFromSuiBytes,
+} from '@mysten/sui/verify';
 
 import { content } from '../content';
 import { apiClient } from './api';
@@ -152,6 +155,17 @@ async function lookupOnApi(
 		throw error;
 	}
 	if (!info?.publicKey) throw new NotFound();
+	// Keeps the key only if it belongs to the address.
+	let pubKey;
+	try {
+		pubKey = publicKeyFromSuiBytes(info.publicKey, {
+			address,
+		});
+	} catch {
+		throw new NotFound();
+	}
+	if (pubKey.toSuiAddress() !== address)
+		throw new NotFound();
 	return info.publicKey;
 }
 

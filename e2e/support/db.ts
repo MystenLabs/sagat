@@ -41,3 +41,13 @@ export const replaceProposalBytes = (
 			signature,
 		],
 	);
+
+// Records a public key under an address, whether or not the key is the address's.
+export const recordAddress = (
+	address: string,
+	publicKey: string,
+) =>
+	query(
+		`INSERT INTO addresses (address, public_key) VALUES ($1, $2)`,
+		[address, publicKey],
+	);

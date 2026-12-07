@@ -3,15 +3,11 @@
 
 import type { Page } from '@playwright/test';
 
-import {
-	addSigners,
-	nameMultisig,
-} from '../support/create-wizard';
 import { E2E } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import {
 	setupMultisig,
-	signInViaApi,
+	setupProposal,
 } from '../support/scenarios';
 
 // Rewrites a real API response into data the app can't render.
@@ -33,28 +29,31 @@ test.describe('crash screens', () => {
 	test('a page that fails to render shows a crash screen inside the shell, and recovers', async ({
 		createActor,
 		createIdentity,
+		chain,
 	}) => {
-		const alice = await createActor('alice');
-		const bob = createIdentity('bob');
-		// So the API can look up Bob's key from his address.
-		await signInViaApi(bob);
-		const { page } = alice;
-		await alice.signIn();
+		const { bob, multisig, proposal } = await setupProposal(
+			{
+				createActor,
+				createIdentity,
+				chain,
+			},
+		);
+		const { page } = bob;
+		await bob.signIn();
 
-		// The wizard puts the looked-up key in the signer's row.
-		const addressUrl = `${E2E.apiUrl}/addresses/*`;
-		await corrupt<object>(page, addressUrl, (body) => ({
+		// The proposal page reads the node of the proposal's network.
+		const proposalUrl = `${E2E.apiUrl}/v1/proposals/${proposal.digest}`;
+		await corrupt<object>(page, proposalUrl, (body) => ({
 			...body,
-			publicKey: { broken: true },
+			network: 'broken',
 		}));
-		const addBob = async () => {
-			await page.goto('/create');
-			await nameMultisig(page, 'Treasury');
-			await addSigners(page, [{ key: bob.address }]);
-		};
+		const openProposal = () =>
+			page.goto(
+				`/multisig/${multisig.address}/proposals/${proposal.digest}`,
+			);
 
 		const crashed = page.getByTestId('page-crashed');
-		await addBob();
+		await openProposal();
 		await expect(crashed).toBeVisible();
 		await expect(
 			page.getByTestId('nav-invitations'),
@@ -67,14 +66,14 @@ test.describe('crash screens', () => {
 		).toBeVisible();
 		await expect(crashed).toBeHidden();
 
-		await addBob();
+		await openProposal();
 		await expect(crashed).toBeVisible();
 
 		// Once the data is good again, retrying renders the page.
-		await page.unroute(addressUrl);
+		await page.unroute(proposalUrl);
 		await page.getByTestId('page-crashed-retry').click();
 		await expect(
-			page.getByTestId('create-name-input'),
+			bob.proposalPage(proposal.digest),
 		).toBeVisible();
 		await expect(crashed).toBeHidden();
 	});

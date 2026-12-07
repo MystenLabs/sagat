@@ -10,6 +10,7 @@ import {
 	setThreshold,
 	signerRows,
 } from '../support/create-wizard';
+import { recordAddress } from '../support/db';
 import { expect, test } from '../support/fixtures';
 import {
 	multisigAddressOf,
@@ -137,6 +138,30 @@ test.describe('create multisig wizard', () => {
 			);
 			await expect(continueButton).toBeDisabled();
 		});
+	});
+
+	test('keeps a key on record only if it belongs to the address', async ({
+		createActor,
+		createIdentity,
+	}) => {
+		const alice = await createActor('alice');
+		const bob = createIdentity('bob');
+		const address = randomAddress();
+		await recordAddress(address, bob.publicKey);
+		const { page } = alice;
+		const row = signerRows(page).nth(1);
+
+		await alice.signIn();
+		await page.goto('/create');
+		await nameMultisig(page, 'Key on record');
+		await addSigners(page, [{ key: address }]);
+		await expect(row).toHaveAttribute(
+			'data-status',
+			'no-key',
+		);
+		await expect(
+			row.getByTestId('create-signer-key'),
+		).toHaveValue(address);
 	});
 
 	test('searches again for an address once it signs in', async ({
