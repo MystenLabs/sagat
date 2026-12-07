@@ -1,8 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { Info } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { content } from '@/content';
 import {
@@ -13,29 +12,13 @@ import {
 import { cn } from '@/lib/utils';
 
 import { cardClass, CardHeading } from '../ui/card';
-import { chipVariants } from '../ui/chip';
-import { LearnMoreLink } from '../ui/learn-more-link';
-import {
-	Popover,
-	PopoverArrow,
-	PopoverContent,
-	PopoverTrigger,
-} from '../ui/popover';
 import {
 	tableClass,
 	tableHeadRowClass,
 	tableRowClass,
 } from '../ui/table';
-import {
-	tooltipArrowClass,
-	tooltipPopupClass,
-} from '../ui/tooltip';
 import { SignerName } from './SignerName';
 import { SignerStatusChip } from './SignerStatusChip';
-
-const STATUS = content.signers.status;
-const INVITATION_DOCS =
-	'/guide/create-a-pod#accept-an-invitation';
 
 /**
  * The signer set as a card: a numbered row per key with its name over its
@@ -159,12 +142,10 @@ export function SignersTable({
 							{row.member.weight}
 						</td>
 						<td className="px-3 py-2.5">
-							{explainInvited &&
-							row.status === 'pending' ? (
-								<InvitedChip />
-							) : (
-								<SignerStatusChip status={row.status} />
-							)}
+							<SignerStatusChip
+								status={row.status}
+								explain={explainInvited}
+							/>
 						</td>
 						{menu && (
 							<td className="pr-1 text-right">
@@ -175,48 +156,5 @@ export function SignersTable({
 				))}
 			</tbody>
 		</table>
-	);
-}
-
-/** The Invited chip, explaining the status on hover, focus or tap. */
-function InvitedChip() {
-	const [open, setOpen] = useState(false);
-	// A popover, not a tooltip, so a tap opens it too.
-	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger
-				openOnHover
-				delay={150}
-				aria-label={STATUS.pendingHelpLabel}
-				data-testid="member-status-help"
-				// Keyboard focus opens it; a mouse press focuses without :focus-visible.
-				onFocus={(event) => {
-					if (event.currentTarget.matches(':focus-visible'))
-						setOpen(true);
-				}}
-				className={cn(
-					chipVariants({ variant: 'warning' }),
-					'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring',
-				)}
-			>
-				{STATUS.pending}
-				<Info className="size-3" />
-			</PopoverTrigger>
-			<PopoverContent
-				side="top"
-				initialFocus={false}
-				finalFocus={false}
-				className={cn(
-					tooltipPopupClass,
-					'border bg-popover text-popover-foreground ring-0 duration-150',
-				)}
-			>
-				<p className="text-12 leading-relaxed">
-					{STATUS.pendingHelp}{' '}
-					<LearnMoreLink path={INVITATION_DOCS} />
-				</p>
-				<PopoverArrow className={tooltipArrowClass} />
-			</PopoverContent>
-		</Popover>
 	);
 }
