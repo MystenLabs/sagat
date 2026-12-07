@@ -14,6 +14,7 @@ import {
 } from 'react-router-dom';
 
 import { AtMaxTooltip } from '@/components/create-multisig/SignersStep';
+import { LearnMoreLink } from '@/components/ui/learn-more-link';
 import { content } from '@/content';
 import { useApiAuth } from '@/contexts/ApiAuthContext';
 import { useNetwork } from '@/contexts/NetworkContext';
@@ -91,6 +92,8 @@ import { InlineRetry } from '../ui/inline-retry';
 
 const COPY = content.signers;
 const COMMON = content.common;
+const ENABLE_DOCS =
+	'/guide/signer-changes#enable-signer-changes';
 
 interface SignersTabContext {
 	multisig: MultisigWithMembersForPublicKey;
@@ -493,7 +496,8 @@ export function SignersTab() {
 							>
 								{COPY.signerChangesNotEnabled(
 									networkLabel(network),
-								)}
+								)}{' '}
+								<LearnMoreLink path={ENABLE_DOCS} />
 							</p>
 						)}
 						{several && main && (

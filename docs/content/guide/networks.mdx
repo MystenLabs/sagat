@@ -21,8 +21,9 @@ The network you select decides:
 - the balances and assets the app shows for a pod
 - the network a new proposal is created on
 - which [signer sets](/guide/how-a-multisig-works#signer-sets) a pod’s **Members** page shows, when its address has aliases
+- after a [signer change](/guide/signer-changes), which pods are in your list and which invitations you have, since a change adds or removes signers on its own network only
 
-It does not change your list of pods, a pod’s address, the signers, weights and threshold it was created with, or your invitations. These are the same on every network. The same address can hold different balances on Mainnet and on Testnet, and the limit on pending proposals counts each network separately (see [Who can propose](/guide/proposals#who-can-propose)). See also [Pods and networks](/guide/how-a-multisig-works#pods-and-networks).
+It does not change a pod’s address or the signers, weights and threshold it was created with. These are the same on every network, and so are your list of pods and your invitations until a signer change makes a pod’s signers differ between networks. The same address can hold different balances on Mainnet and on Testnet, and the limit on pending proposals counts each network separately (see [Who can propose](/guide/proposals#who-can-propose)). See also [Pods and networks](/guide/how-a-multisig-works#pods-and-networks).
 
 ## Test mode
 

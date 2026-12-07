@@ -3,7 +3,10 @@
 
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import type { AccountDetails } from '@mysten/sagat/v1';
+import type {
+	AccountDetails,
+	Proposal,
+} from '@mysten/sagat/v1';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MIST_PER_SUI } from '@mysten/sui/utils';
 import {
@@ -27,10 +30,12 @@ import { E2E } from '../support/env';
 import { Identity } from '../support/identity';
 import {
 	chooseType,
+	executeProposal,
 	expectSimulation,
 	fillTransfer,
 	reviewTransfer,
 } from '../support/new-proposal';
+import { isCreateRequest } from '../support/requests';
 import {
 	acceptInvitation,
 	addAlias,
@@ -41,6 +46,7 @@ import {
 	proposeTransfer,
 	setupMultisig,
 	signInViaApi,
+	signProposal,
 } from '../support/scenarios';
 
 const OUT_DIR = fileURLToPath(
@@ -90,6 +96,16 @@ async function demoActor(
 const WIDE = { width: 1600, height: 900 };
 // Tall enough for the whole Transaction Signer card without scrolling.
 const WIDE_TALL = { ...WIDE, height: 1208 };
+
+// As tall as the page, so a long page shows whole from the top.
+async function fitHeight(page: Page) {
+	await page.setViewportSize(WIDE);
+	const height = await page.evaluate(() => {
+		window.scrollTo(0, 0);
+		return document.documentElement.scrollHeight;
+	});
+	await page.setViewportSize({ ...WIDE, height });
+}
 
 // Switches theme as the picker does from another tab, via next-themes' storage listener.
 async function setTheme(
@@ -483,6 +499,116 @@ test('other signer sets', async ({ browser }) => {
 	).toHaveAttribute('data-address', outside.address);
 	await card.scrollIntoViewIfNeeded();
 	await shoot(page, 'other-signer-sets');
+
+	await you.context.close();
+});
+
+test('signer changes', async ({ browser }) => {
+	const chain = new Chain();
+	const maya = person('signer-changes-maya', 'Maya');
+	const daniel = person('signer-changes-daniel', 'Daniel');
+	const priya = person('signer-changes-priya', 'Priya');
+
+	const you = await demoActor(
+		browser,
+		'signer-changes-you',
+	);
+	const { page } = you;
+	await page.setViewportSize(WIDE);
+
+	const pod = await setupMultisig({
+		creator: you,
+		members: [maya, daniel],
+		threshold: 2,
+		name: 'Team Treasury',
+		labels: ['Alex', 'Maya', 'Daniel'],
+	});
+	await chain.fund(pod.address);
+
+	await you.signIn();
+	const members = `/multisig/${pod.address}/signers`;
+	const card = page.getByTestId('signers-card');
+	const created = () =>
+		page.waitForResponse((response) =>
+			isCreateRequest(response.request()),
+		);
+
+	await test.step('enable signer changes', async () => {
+		await page.goto(members);
+		const enable = card.getByTestId(
+			'enable-signer-changes',
+		);
+		await expect(enable).toBeVisible();
+		await expect(
+			card.getByTestId('signer-changes-not-enabled'),
+		).toContainText('Mainnet');
+		await card.scrollIntoViewIfNeeded();
+		await shoot(page, 'signer-changes-enable');
+
+		const proposal = created();
+		await enable.click();
+		await signProposal(
+			maya,
+			(await (await proposal).json()) as Proposal,
+		);
+		await page.reload();
+		await executeProposal(page);
+	});
+
+	await test.step('make a change', async () => {
+		await page.goto(members);
+		await page
+			.locator(
+				`[data-testid="member-item"][data-address="${daniel.address}"]`,
+			)
+			.getByTestId('signer-menu')
+			.click();
+		await page.getByTestId('signer-menu-remove').click();
+		await page.getByTestId('change-add-signer').click();
+		await page
+			.getByTestId('create-signer-key')
+			.last()
+			.fill(priya.publicKey);
+		await page
+			.getByTestId('create-signer-label')
+			.last()
+			.fill('Priya');
+		await page.getByTestId('change-review').click();
+		await expect(
+			page.getByTestId('change-review-step'),
+		).toContainText(pod.address);
+		await expect(
+			page.getByTestId('review-expiry'),
+		).toBeVisible();
+		await expect(
+			page.getByTestId('review-submit'),
+		).toBeEnabled();
+		await fitHeight(page);
+		await shoot(page, 'signer-change-review');
+		await page.setViewportSize(WIDE);
+	});
+
+	await test.step('sign and execute', async () => {
+		const proposal = created();
+		await page.getByTestId('review-submit').click();
+		const { digest } = (await (
+			await proposal
+		).json()) as Proposal;
+		const proposalPage = you.proposalPage(digest);
+		await expect(proposalPage).toHaveAttribute(
+			'data-status',
+			'pending',
+		);
+		await expect(
+			page.getByTestId('signer-change-changes'),
+		).toBeVisible();
+		await expect(
+			page.getByTestId('execute-proposal-button'),
+		).toHaveCount(0);
+		await expectSimulation(page, 'success');
+		await fitHeight(page);
+		await shoot(page, 'signer-change-proposal');
+	});
 
 	await you.context.close();
 });
