@@ -69,8 +69,8 @@ export const test = base.extend<Fixtures>({
 			),
 		);
 		await Promise.all(actors.map((a) => a.context.close()));
-		// Only the preview server sends the CSP.
-		if (E2E.appServer === 'preview')
+		// The dev server doesn't send the CSP.
+		if (E2E.appServer !== 'dev')
 			expect(
 				actors.flatMap((a) => a.cspViolations),
 				'CSP violations',
