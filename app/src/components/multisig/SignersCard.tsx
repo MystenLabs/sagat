@@ -208,7 +208,7 @@ function InvitedChip() {
 				finalFocus={false}
 				className={cn(
 					tooltipPopupClass,
-					'border bg-card text-card-foreground ring-0 duration-150',
+					'border bg-popover text-popover-foreground ring-0 duration-150',
 				)}
 			>
 				<p className="text-12 leading-relaxed">
