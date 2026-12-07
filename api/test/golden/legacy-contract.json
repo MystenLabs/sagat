@@ -581,12 +581,14 @@
 						{
 							"proposalId": "<id:0>",
 							"publicKey": "<publicKey:0>",
-							"signature": "<signature:0>"
+							"signature": "<signature:0>",
+							"signedAt": "<timestamp>"
 						},
 						{
 							"proposalId": "<id:0>",
 							"publicKey": "<publicKey:1>",
-							"signature": "<signature:1>"
+							"signature": "<signature:1>",
+							"signedAt": "<timestamp>"
 						}
 					]
 				}
@@ -613,12 +615,14 @@
 				{
 					"publicKey": "<publicKey:0>",
 					"proposalId": "<id:0>",
-					"signature": "<signature:0>"
+					"signature": "<signature:0>",
+					"signedAt": "<timestamp>"
 				},
 				{
 					"publicKey": "<publicKey:1>",
 					"proposalId": "<id:0>",
-					"signature": "<signature:1>"
+					"signature": "<signature:1>",
+					"signedAt": "<timestamp>"
 				}
 			],
 			"currentWeight": 2,

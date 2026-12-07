@@ -124,9 +124,14 @@
 				"type": "object",
 				"properties": {
 					"publicKey": { "type": "string" },
-					"signature": { "type": "string" }
+					"signature": { "type": "string" },
+					"signedAt": {
+						"type": ["string", "null"],
+						"format": "date-time",
+						"description": "When the signature was added; null for signatures recorded before times were kept."
+					}
 				},
-				"required": ["publicKey", "signature"]
+				"required": ["publicKey", "signature", "signedAt"]
 			},
 			"SignerSet": {
 				"type": "object",

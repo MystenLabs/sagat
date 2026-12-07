@@ -308,6 +308,7 @@ const findProposal = async (
 			publicKey: s.publicKey,
 			proposalId: s.proposalId,
 			signature: s.signature,
+			signedAt: s.signedAt,
 		})),
 	};
 };
@@ -913,16 +914,15 @@ export const voteOnProposal = async ({
 
 	if (!signatureFirst) await verifySignature();
 
-	const signatureObject = {
-		proposalId: proposal.id,
-		publicKey: pubKey.toSuiPublicKey(),
-		signature,
-	};
-
 	// cast the vote in the DB.
-	await db
+	const [signatureObject] = await db
 		.insert(SchemaProposalSignatures)
-		.values(signatureObject);
+		.values({
+			proposalId: proposal.id,
+			publicKey: pubKey.toSuiPublicKey(),
+			signature,
+		})
+		.returning();
 	proposal.signatures.push(signatureObject);
 
 	multisigProposalEvents.inc({

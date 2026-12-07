@@ -123,6 +123,7 @@ describe('GET /v1/proposals/:digest', () => {
 				{
 					publicKey: users[0].publicKey,
 					signature: expect.any(String),
+					signedAt: expect.any(String),
 				},
 			],
 			signerSets: [
@@ -175,6 +176,27 @@ describe('GET /v1/proposals/:digest', () => {
 			},
 		);
 		expect(result.status).toBe('verified');
+	});
+
+	test("records when each signature was added: the proposer's at creation, a voter's at the vote", async () => {
+		const { users, created } = await proposeRent();
+
+		const voted = await session.voteOnProposal(
+			users[1],
+			created.digest,
+			created.transactionBytes,
+		);
+
+		const [proposer, voter] = users.map(
+			(user) =>
+				voted.signatures.find(
+					(s) => s.publicKey === user.publicKey,
+				)?.signedAt,
+		);
+		expect(proposer).toBe(voted.createdAt);
+		expect(Date.parse(voter ?? '')).toBeGreaterThanOrEqual(
+			Date.parse(voted.createdAt),
+		);
 	});
 
 	test('a well-formed digest with no proposal is a 404', async () => {

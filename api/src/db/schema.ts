@@ -211,6 +211,10 @@ const proposalSignatures = pgTable(
 			.notNull()
 			.references(() => addresses.publicKey),
 		signature: text('signature').notNull(),
+		// When the signature was added; null for rows from before it was kept.
+		signedAt: timestamp('signed_at', {
+			withTimezone: true,
+		}).default(sql`NOW()`),
 	},
 	(table) => [
 		primaryKey({
