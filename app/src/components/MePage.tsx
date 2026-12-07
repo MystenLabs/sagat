@@ -20,6 +20,8 @@ import {
 
 const COPY = content.me;
 const FIELDS = content.common.fields;
+const TOASTS = content.toasts;
+const SIGN_IN = content.signedOut.signIn;
 const SIGN_IN_CARD =
 	'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-4 md:px-6';
 
@@ -38,14 +40,16 @@ export function MePage() {
 		signAndConnect,
 	} = useApiAuth();
 	const { copied, copy } = useCopyToClipboard(
-		content.toasts.publicKeyCopied,
+		TOASTS.publicKeyCopied,
 	);
 	// The router shows the connect prompt without an account.
 	if (!account) return null;
 
 	const key = accountPublicKey(account);
-	const supported =
-		!!key && !unsupportedAccountScheme(account);
+	const unsupported = unsupportedAccountScheme(account);
+	const supported = !!key && !unsupported;
+	// An unreadable key still signs in; the API reads it from the signature.
+	const offerSignIn = !unsupported && !isCheckingAuth;
 
 	return (
 		<div
@@ -62,15 +66,13 @@ export function MePage() {
 						<Row label={FIELDS.address}>
 							<Value
 								value={account.address}
-								successMessage={
-									content.toasts.addressCopied
-								}
+								successMessage={TOASTS.addressCopied}
 								testId="me-address"
 							/>
 						</Row>
 						{key && (
 							<>
-								<Row label={FIELDS.keyType}>
+								<Row label={COPY.keyType}>
 									<span
 										className="text-14"
 										data-testid="me-key-type"
@@ -81,9 +83,7 @@ export function MePage() {
 								<Row label={FIELDS.publicKey}>
 									<Value
 										value={key.publicKey}
-										successMessage={
-											content.toasts.publicKeyCopied
-										}
+										successMessage={TOASTS.publicKeyCopied}
 										testId="me-public-key"
 									/>
 								</Row>
@@ -115,45 +115,39 @@ export function MePage() {
 					)}
 				</section>
 
-				{supported &&
-					!isCheckingAuth &&
-					isCurrentAddressAuthenticated && (
-						<section
-							className={SIGN_IN_CARD}
-							data-testid="me-signed-in"
-						>
-							<p className="text-13 text-foreground-secondary">
-								{COPY.signedIn}
-							</p>
-						</section>
-					)}
+				{offerSignIn && isCurrentAddressAuthenticated && (
+					<section
+						className={SIGN_IN_CARD}
+						data-testid="me-signed-in"
+					>
+						<p className="text-13 text-foreground-secondary">
+							{COPY.signedIn}
+						</p>
+					</section>
+				)}
 
-				{supported &&
-					!isCheckingAuth &&
-					!isCurrentAddressAuthenticated && (
-						<section
-							className={SIGN_IN_CARD}
-							data-testid="me-sign-in"
+				{offerSignIn && !isCurrentAddressAuthenticated && (
+					<section
+						className={SIGN_IN_CARD}
+						data-testid="me-sign-in"
+					>
+						<p className="text-13 text-foreground-secondary">
+							{COPY.signIn}
+						</p>
+						<Button
+							variant="outline"
+							onClick={() =>
+								signAndConnect({ notice: 'toast' })
+							}
+							disabled={isConnecting || isAuthCheckFailing}
+							data-testid="me-sign-in-button"
 						>
-							<p className="text-13 text-foreground-secondary">
-								{COPY.signIn}
-							</p>
-							<Button
-								variant="outline"
-								onClick={() =>
-									signAndConnect({ notice: 'toast' })
-								}
-								disabled={
-									isConnecting || isAuthCheckFailing
-								}
-								data-testid="me-sign-in-button"
-							>
-								{isConnecting
-									? content.signedOut.signIn.signingIn
-									: content.signedOut.signIn.button}
-							</Button>
-						</section>
-					)}
+							{isConnecting
+								? SIGN_IN.signingIn
+								: SIGN_IN.button}
+						</Button>
+					</section>
+				)}
 			</div>
 		</div>
 	);

@@ -12,7 +12,7 @@ import {
 import { Ed25519PublicKey } from '@mysten/sui/keypairs/ed25519';
 import { Secp256k1PublicKey } from '@mysten/sui/keypairs/secp256k1';
 import { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
-import { fromBase64, toBase64 } from '@mysten/sui/utils';
+import { fromBase64 } from '@mysten/sui/utils';
 import {
 	publicKeyFromRawBytes,
 	publicKeyFromSuiBytes,
@@ -90,23 +90,14 @@ export function unsupportedAccountScheme(account: {
 	}
 }
 
-/** The scheme of a Sui public key (and `address`’s, when given), if it parses. */
+/** The scheme of a Sui public key, if it parses. */
 export function publicKeyScheme(
-	publicKey: string | Uint8Array,
-	address?: string,
+	publicKey: string,
 ): SignatureScheme | undefined {
 	try {
-		const parsed = publicKeyFromSuiBytes(publicKey, {
-			address,
-		});
-		// Without an address, some non-Sui bytes misparse; keep only exact round-trips.
-		if (
-			!address &&
-			parsed.toSuiPublicKey() !==
-				(typeof publicKey === 'string'
-					? publicKey
-					: toBase64(publicKey))
-		)
+		const parsed = publicKeyFromSuiBytes(publicKey);
+		// Some non-Sui bytes misparse; keep only exact round-trips.
+		if (parsed.toSuiPublicKey() !== publicKey)
 			return undefined;
 		return SIGNATURE_FLAG_TO_SCHEME[
 			parsed.flag() as SignatureFlag

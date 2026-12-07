@@ -155,17 +155,12 @@ async function lookupOnApi(
 		throw error;
 	}
 	if (!info?.publicKey) throw new NotFound();
-	// Keeps the key only if it belongs to the address.
-	let pubKey;
+	// Throws unless the key derives the address.
 	try {
-		pubKey = publicKeyFromSuiBytes(info.publicKey, {
-			address,
-		});
+		publicKeyFromSuiBytes(info.publicKey, { address });
 	} catch {
 		throw new NotFound();
 	}
-	if (pubKey.toSuiAddress() !== address)
-		throw new NotFound();
 	return info.publicKey;
 }
 

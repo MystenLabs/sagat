@@ -109,7 +109,6 @@ export const content = {
 			suiAddress: 'Sui address',
 			address: 'Address',
 			publicKey: 'Public key',
-			keyType: 'Key type',
 			network: 'Network',
 			status: 'Status',
 			owner: 'Owner',
@@ -283,6 +282,7 @@ export const content = {
 		title: 'Your public key',
 		description:
 			'Anyone adding you as a signer to a pod needs this key. Copy it and send it to them.',
+		keyType: 'Key type',
 		signIn:
 			'Sign in to Pods so anyone can find your key from your address.',
 		signedIn:
