@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 
 import { cardClass, CardHeading } from '../ui/card';
+import { chipVariants } from '../ui/chip';
 import { LearnMoreLink } from '../ui/learn-more-link';
 import {
 	Popover,
@@ -113,7 +114,7 @@ export function SignersTable({
 					<th className="w-12 px-3 sm:w-16">
 						{content.common.fields.weight}
 					</th>
-					<th className="w-25 px-3 sm:w-26">
+					<th className="w-24 px-3 sm:w-26">
 						{content.signers.columns.invitation}
 					</th>
 					{menu && <th className="w-11" />}
@@ -158,13 +159,12 @@ export function SignersTable({
 							{row.member.weight}
 						</td>
 						<td className="px-3 py-2.5">
-							<div className="flex items-center gap-1">
+							{explainInvited &&
+							row.status === 'pending' ? (
+								<InvitedChip />
+							) : (
 								<SignerStatusChip status={row.status} />
-								{explainInvited &&
-									row.status === 'pending' && (
-										<InvitedHelp />
-									)}
-							</div>
+							)}
 						</td>
 						{menu && (
 							<td className="pr-1 text-right">
@@ -178,8 +178,8 @@ export function SignersTable({
 	);
 }
 
-/** What the Invited status means, on hover, focus or tap. */
-function InvitedHelp() {
+/** The Invited chip, explaining the status on hover, focus or tap. */
+function InvitedChip() {
 	const [open, setOpen] = useState(false);
 	// A popover, not a tooltip, so a tap opens it too.
 	return (
@@ -194,9 +194,13 @@ function InvitedHelp() {
 					if (event.currentTarget.matches(':focus-visible'))
 						setOpen(true);
 				}}
-				className="flex shrink-0 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className={cn(
+					chipVariants({ variant: 'warning' }),
+					'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring',
+				)}
 			>
-				<Info className="size-4" />
+				{STATUS.pending}
+				<Info className="size-3" />
 			</PopoverTrigger>
 			<PopoverContent
 				side="top"
