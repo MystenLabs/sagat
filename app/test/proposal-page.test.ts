@@ -647,6 +647,37 @@ describe('activityRows', () => {
 			'Signed by Daniel',
 		]);
 	});
+
+	it('times the threshold by the signature that met it, after one with no time', () => {
+		const erin = signer('Erin', 1);
+		const bob = signer('Bob', 1);
+		const signers = [daniel, maya, erin, bob];
+		const signed = counted(signers, [['0x1', 3, signers]]);
+		const T1 = '2026-10-13T09:10:00.000Z';
+		const T2 = '2026-10-13T09:20:00.000Z';
+		const times = [CREATED_AT, null, T1, T2];
+		signed.signatures = signed.signatures.map((sig, i) => ({
+			...sig,
+			signedAt: times[i],
+		}));
+		const rows = activityRows({
+			proposal: signed,
+			status: 'ready',
+			labels: new Map([
+				...labels,
+				[erin.address, erin.label],
+				[bob.address, bob.label],
+			]),
+			currentAddress: null,
+		});
+		expect(rows.map((row) => [row.text, row.at])).toEqual([
+			['Proposed and signed by Daniel', CREATED_AT],
+			['Signed by Maya', null],
+			['Signed by Erin', T1],
+			['Threshold reached', T1],
+			['Signed by Bob', T2],
+		]);
+	});
 });
 
 describe('approvalsNote', () => {

@@ -818,7 +818,7 @@ type PageSignature = PageProposal['signatures'][number];
 /**
  * The signature after which a checked set first met its threshold,
  * walking them in time order with the proposer's at creation; null
- * when another one has no time or no set gets there.
+ * when no set gets there.
  */
 function thresholdSignature(
 	proposal: PageProposal,
@@ -829,8 +829,6 @@ function thresholdSignature(
 	for (const sig of proposerSignature
 		? [proposerSignature, ...others]
 		: others) {
-		if (sig !== proposerSignature && !sig.signedAt)
-			return null;
 		proposal.checkedSignerSets.forEach((set, i) => {
 			weights[i] += yourWeight(set, sig.publicKey);
 		});
@@ -849,10 +847,10 @@ const signedTime = (sig: PageSignature) =>
 
 /**
  * What happened to the proposal, oldest first: who proposed it (and
- * signed it, unless they are an outside proposer), every other
- * signature, the threshold when reached, and how it ended. A signature
- * recorded before times were kept, and the threshold it led to, show
- * no time; the proposer's signature counts as made at creation.
+ * signed it, when they signed with it), every other signature, the
+ * threshold when reached, and how it ended. A signature recorded
+ * before times were kept, and the threshold it led to, show no time;
+ * a proposer who signed later is shown like any other signer.
  */
 export function activityRows({
 	proposal,
@@ -883,9 +881,13 @@ export function activityRows({
 			? copy.external(name(proposal.proposerAddress))
 			: name(proposal.proposerAddress);
 
+	// Signed with the proposal: same transaction, so same time.
 	const proposerSignature = proposal.signatures.find(
 		(sig) =>
-			addressOf(sig.publicKey) === proposal.proposerAddress,
+			addressOf(sig.publicKey) ===
+				proposal.proposerAddress &&
+			(!sig.signedAt ||
+				sig.signedAt === proposal.createdAt),
 	);
 	// Untimed signatures predate every timed one.
 	const others = proposal.signatures
