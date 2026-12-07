@@ -56,6 +56,21 @@ describe('unsupportedAccountScheme', () => {
 		).toBe('Passkey');
 	});
 
+	test('refuses a passkey account that shares its key without the flag', () => {
+		const key = new PasskeyPublicKey(
+			Secp256r1Keypair.generate()
+				.getPublicKey()
+				.toRawBytes(),
+		);
+
+		expect(
+			unsupportedAccountScheme({
+				address: key.toSuiAddress(),
+				publicKey: key.toRawBytes(),
+			}),
+		).toBe('Passkey');
+	});
+
 	test('does not refuse a flagged Ed25519 key', () => {
 		const key = Ed25519Keypair.generate().getPublicKey();
 

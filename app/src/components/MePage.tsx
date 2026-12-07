@@ -13,8 +13,10 @@ import { Notice } from '@/components/wizard/parts';
 import { content } from '@/content';
 import { useApiAuth } from '@/contexts/ApiAuthContext';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
-import { validatePublicKey } from '@/lib/sui-utils';
-import { accountPublicKey } from '@/lib/wallet';
+import {
+	accountPublicKey,
+	unsupportedAccountScheme,
+} from '@/lib/wallet';
 
 const COPY = content.me;
 const FIELDS = content.common.fields;
@@ -43,7 +45,7 @@ export function MePage() {
 
 	const key = accountPublicKey(account);
 	const supported =
-		!!key && validatePublicKey(key.publicKey).isValid;
+		!!key && !unsupportedAccountScheme(account);
 
 	return (
 		<div

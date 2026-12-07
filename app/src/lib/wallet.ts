@@ -72,25 +72,21 @@ export const extractPublicKeyFromBase64 = (
 
 /**
  * The scheme of a wallet account's key when it's certainly one we can't
- * take: the key parses, matches its address and isn't a supported type.
- * Anything else, an unknown key included, signs in as usual and the API
- * has the last word.
+ * take: `accountPublicKey` reads it, so it matches its address, and it
+ * isn't a supported type. Anything else, an unreadable key included, signs
+ * in as usual and the API has the last word.
  */
-export function unsupportedAccountScheme({
-	address,
-	publicKey,
-}: {
+export function unsupportedAccountScheme(account: {
 	address: string;
 	publicKey: ArrayLike<number>;
 }): SignatureScheme | undefined {
-	const bytes = new Uint8Array(publicKey);
-	const scheme = publicKeyScheme(bytes, address);
-	if (!scheme) return undefined;
+	const key = accountPublicKey(account);
+	if (!key) return undefined;
 	try {
-		extractPublicKeyFromBase64(toBase64(bytes));
+		extractPublicKeyFromBase64(key.publicKey);
 		return undefined;
 	} catch {
-		return scheme;
+		return key.scheme;
 	}
 }
 
