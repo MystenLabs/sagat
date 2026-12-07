@@ -100,7 +100,7 @@ export function SignersTable({
 }: {
 	rows: SignerEntry[];
 	menu?: (row: SignerEntry) => ReactNode;
-	/** Off for a set that no longer acts, where the tooltip would be untrue. */
+	/** Off for a set that no longer acts, where the explanation would be untrue. */
 	explainInvited?: boolean;
 }) {
 	return (
