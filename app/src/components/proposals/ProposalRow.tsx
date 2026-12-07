@@ -391,7 +391,7 @@ function RowMenu({
 						data-testid="copy-proposal-link"
 					>
 						<Link2 />
-						{content.common.actions.copyLink}
+						{ACTIONS.copyLink}
 					</DropdownMenuItem>
 					{canExport && (
 						<DropdownMenuItem

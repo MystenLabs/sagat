@@ -94,6 +94,7 @@ import { OnChainCard } from './OnChainCard';
 
 const COPY = content.proposal.detail;
 const SHARED = content.proposal.shared;
+const ACTIONS = content.common.actions;
 
 /**
  * A proposal's page: the header, the transaction preview on the left
@@ -617,7 +618,7 @@ function HeaderActions({
 						<Button
 							variant="outline"
 							size="icon"
-							aria-label={content.common.actions.copyLink}
+							aria-label={ACTIONS.copyLink}
 							onClick={() =>
 								copy(proposalLinkUrl(proposal.digest))
 							}
@@ -627,9 +628,7 @@ function HeaderActions({
 				>
 					<Link2 />
 				</TooltipTrigger>
-				<TooltipContent>
-					{content.common.actions.copyLink}
-				</TooltipContent>
+				<TooltipContent>{ACTIONS.copyLink}</TooltipContent>
 			</Tooltip>
 		</TooltipProvider>
 	);

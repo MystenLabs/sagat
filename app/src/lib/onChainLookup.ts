@@ -159,6 +159,10 @@ async function lookupOnApi(
 	try {
 		publicKeyFromSuiBytes(info.publicKey, { address });
 	} catch {
+		reportUnexpected(
+			new Error('Stored key doesn’t match its address'),
+			{ source: 'api', operation: 'public-key-lookup' },
+		);
 		throw new NotFound();
 	}
 	return info.publicKey;
