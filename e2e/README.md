@@ -52,8 +52,8 @@ test wallet and the test helpers, so they all use the same network.
 
 `E2E_APP_SERVER=preview` builds the app and serves the production build;
 `prebuilt` serves the build already in `app/dist`, which CI uses. Make that one
-with `bun run build:app` under the same `E2E_*` variables: the API and RPC URLs
-are part of the build.
+with `bun run build:app` in `e2e/` (not the root script of the same name), under
+the same `E2E_*` variables: the API and RPC URLs are part of the build.
 
 The database is created and migrated on start. Tests never clean it up, and
 don't need to (see below). Drop it whenever you like to start fresh.

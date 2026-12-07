@@ -250,7 +250,7 @@ jobs:
         working-directory: docs
 
   api-e2e:
-    name: API E2E Tests (${{ matrix.shard }}/2)
+    name: API E2E Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -305,7 +305,7 @@ jobs:
           echo "Sui network is ready!"
 
       - name: Run API E2E tests
-        run: bun test:e2e --shard=${{ matrix.shard }}/2
+        run: bun test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: api
         env:
           TEST_DATABASE_URL: postgresql://sagat:sagat@localhost:5432/sagat_test
@@ -326,7 +326,7 @@ jobs:
           RESULT: ${{ needs.api-e2e.result }}
 
   ui-e2e:
-    name: UI E2E Tests (${{ matrix.shard }}/2)
+    name: UI E2E Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     # Larger runner: Playwright runs its CI workers alongside the local network, API and app.
     runs-on: ubuntu-ghcloud
     strategy:
@@ -392,16 +392,16 @@ jobs:
         run: sui client -y envs
 
       - name: Finish the app build
-        timeout-minutes: 3
+        timeout-minutes: 4
         run: |
-          until [ -s "$RUNNER_TEMP/app-build.status" ]; do sleep 1; done
+          timeout 180 sh -c 'until [ -s "$RUNNER_TEMP/app-build.status" ]; do sleep 1; done' || echo "The app build did not finish in time"
           cat "$RUNNER_TEMP/app-build.log"
-          exit "$(cat "$RUNNER_TEMP/app-build.status")"
+          exit "$(cat "$RUNNER_TEMP/app-build.status" 2>/dev/null || echo 1)"
 
       # Playwright starts the local Sui network, the API and a server for the
       # app built above (see e2e/playwright.config.ts).
       - name: Run UI E2E tests
-        run: bun run test --shard=${{ matrix.shard }}/2
+        run: bun run test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: e2e
         env:
           E2E_APP_SERVER: prebuilt

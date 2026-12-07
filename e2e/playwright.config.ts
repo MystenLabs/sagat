@@ -17,7 +17,7 @@ const suiCommand = [
 const preview = `bunx vite preview --port ${E2E.appPort} --strictPort`;
 const appCommand = {
 	dev: `bunx vite --port ${E2E.appPort} --strictPort`,
-	preview: `bunx vite build && ${preview}`,
+	preview: `bun ../e2e/build-app.ts && ${preview}`,
 	prebuilt: preview,
 }[E2E.appServer];
 
