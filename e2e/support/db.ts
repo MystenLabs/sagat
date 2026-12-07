@@ -21,6 +21,19 @@ export const ageAliasState = (account: string) =>
 		[account],
 	);
 
+// Drops when a key signed a proposal, as on rows from before times were kept.
+export const forgetSignedAt = (
+	{ digest }: Proposal,
+	publicKey: string,
+) =>
+	query(
+		`UPDATE proposal_signatures SET signed_at = NULL
+		 FROM proposals
+		 WHERE proposals.id = proposal_signatures.proposal_id
+		 AND proposals.digest = $1 AND public_key = $2`,
+		[digest, publicKey],
+	);
+
 // Stores other bytes for a proposal, with its proposer's signature over them.
 export const replaceProposalBytes = (
 	{ digest }: Proposal,

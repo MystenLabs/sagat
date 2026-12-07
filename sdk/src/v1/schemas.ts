@@ -41,6 +41,10 @@ export const ProposalSignatureSchema = z
 	.object({
 		publicKey: z.string(),
 		signature: z.string(),
+		signedAt: z.iso.datetime().nullable().meta({
+			description:
+				'When the signature was added; null for signatures recorded before times were kept.',
+		}),
 	})
 	.meta({ id: 'ProposalSignature' });
 export type ProposalSignature = z.infer<

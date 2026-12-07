@@ -216,6 +216,7 @@ export const toLegacyProposalWithSignatures = (
 	proposal: ProposalWithSignatures,
 ): LegacyProposalWithSignatures => ({
 	...toLegacyProposal(proposal),
+	// signedAt is additive since the freeze.
 	signatures: proposal.signatures,
 });
 

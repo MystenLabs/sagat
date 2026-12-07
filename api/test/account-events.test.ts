@@ -944,6 +944,7 @@ describe('proposal.created', () => {
 				proposalId: id,
 				publicKey: users[0].publicKey,
 				signature: signatureOf(created),
+				signedAt: expect.any(Date),
 			},
 		]);
 	});

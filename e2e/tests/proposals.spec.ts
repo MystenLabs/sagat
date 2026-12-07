@@ -8,6 +8,7 @@ import {
 	randomAddress,
 	reportEpoch,
 } from '../support/chain';
+import { forgetSignedAt } from '../support/db';
 import {
 	expect,
 	test,
@@ -237,6 +238,44 @@ test.describe('proposals', () => {
 			'true',
 			{ timeout: 20_000 },
 		);
+	});
+
+	test('the activity shows when the threshold was reached, and no time once that signature’s time is unknown', async ({
+		createActor,
+		createIdentity,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		const bob = createIdentity('bob');
+		const multisig = await setupMultisig({
+			creator: alice,
+			members: [bob],
+			threshold: 2,
+		});
+		await chain.fund(multisig.address);
+		const proposal = await proposeTransfer(chain, alice, {
+			multisigAddress: multisig.address,
+			recipient: randomAddress(),
+			amount: MIST_PER_SUI,
+		});
+		await signProposal(bob, proposal);
+
+		await alice.signIn();
+		await alice.page.goto(
+			`/multisig/${multisig.address}/proposals/${proposal.digest}`,
+		);
+		const threshold = alice.page
+			.getByTestId('activity-card')
+			.getByTestId('activity-row')
+			.filter({
+				hasText: content.proposal.activity.thresholdReached,
+			});
+		await expect(threshold.locator('time')).toBeVisible();
+
+		await forgetSignedAt(proposal, bob.publicKey);
+		await alice.page.reload();
+		await expect(threshold).toBeVisible();
+		await expect(threshold.locator('time')).toHaveCount(0);
 	});
 
 	test('a signature that reaches the threshold signs and executes in one click', async ({

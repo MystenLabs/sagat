@@ -813,11 +813,46 @@ export interface ActivityRow {
 	tone: 'past' | 'latest' | 'error';
 }
 
+type PageSignature = PageProposal['signatures'][number];
+
+/**
+ * The signature after which a checked set first met its threshold,
+ * walking them in time order with the proposer's at creation; null
+ * when another one has no time or no set gets there.
+ */
+function thresholdSignature(
+	proposal: PageProposal,
+	proposerSignature: PageSignature | undefined,
+	others: PageSignature[],
+): PageSignature | null {
+	const weights = proposal.checkedSignerSets.map(() => 0);
+	for (const sig of proposerSignature
+		? [proposerSignature, ...others]
+		: others) {
+		if (sig !== proposerSignature && !sig.signedAt)
+			return null;
+		proposal.checkedSignerSets.forEach((set, i) => {
+			weights[i] += yourWeight(set, sig.publicKey);
+		});
+		if (
+			proposal.checkedSignerSets.some(
+				(set, i) => weights[i] >= set.threshold,
+			)
+		)
+			return sig;
+	}
+	return null;
+}
+
+const signedTime = (sig: PageSignature) =>
+	sig.signedAt ? Date.parse(sig.signedAt) : 0;
+
 /**
  * What happened to the proposal, oldest first: who proposed it (and
  * signed it, unless they are an outside proposer), every other
- * signature, the threshold when reached, and how it ended. Only the
- * proposal and its end carry a time; signatures aren't timed.
+ * signature, the threshold when reached, and how it ended. A signature
+ * recorded before times were kept, and the threshold it led to, show
+ * no time; the proposer's signature counts as made at creation.
  */
 export function activityRows({
 	proposal,
@@ -852,6 +887,24 @@ export function activityRows({
 		(sig) =>
 			addressOf(sig.publicKey) === proposal.proposerAddress,
 	);
+	// Untimed signatures predate every timed one.
+	const others = proposal.signatures
+		.filter((sig) => sig !== proposerSignature)
+		.sort((a, b) => signedTime(a) - signedTime(b));
+	const reachedBy = thresholdSignature(
+		proposal,
+		proposerSignature,
+		others,
+	);
+	const threshold = {
+		key: 'threshold',
+		text: copy.thresholdReached,
+		at:
+			reachedBy === proposerSignature
+				? proposal.createdAt
+				: (reachedBy?.signedAt ?? null),
+	};
+
 	const rows: Omit<ActivityRow, 'tone'>[] = [
 		{
 			key: 'proposed',
@@ -861,24 +914,23 @@ export function activityRows({
 			at: proposal.createdAt,
 		},
 	];
-	for (const sig of proposal.signatures) {
-		if (sig === proposerSignature) continue;
+	if (reachedBy && reachedBy === proposerSignature)
+		rows.push(threshold);
+	for (const sig of others) {
 		rows.push({
 			key: `signed-${sig.publicKey}`,
 			text: copy.signedBy(name(addressOf(sig.publicKey))),
-			at: null,
+			at: sig.signedAt,
 		});
+		if (sig === reachedBy) rows.push(threshold);
 	}
 	// A closed proposal is counted against today's sets, so its status speaks first.
 	if (
-		thresholdReached(status) ||
-		proposal.checkedSignerSets.some(reachesThreshold)
+		!reachedBy &&
+		(thresholdReached(status) ||
+			proposal.checkedSignerSets.some(reachesThreshold))
 	)
-		rows.push({
-			key: 'threshold',
-			text: copy.thresholdReached,
-			at: null,
-		});
+		rows.push(threshold);
 
 	const end = {
 		executed: { text: copy.executed, at: confirmedAt },

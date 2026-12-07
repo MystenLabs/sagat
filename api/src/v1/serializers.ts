@@ -97,6 +97,7 @@ export const toV1Proposal = (
 	signatures: proposal.signatures.map((signature) => ({
 		publicKey: signature.publicKey,
 		signature: signature.signature,
+		signedAt: signature.signedAt?.toISOString() ?? null,
 	})),
 	signerSets: [
 		...sets.map((set) => ({

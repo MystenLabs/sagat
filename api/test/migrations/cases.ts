@@ -599,6 +599,41 @@ const indexerState: MigrationCase = {
 	},
 };
 
+const proposalSignatureTimes: MigrationCase = {
+	name: '0015 proposal signature times',
+	baseline: 14,
+	target: 15,
+	seed: `
+		INSERT INTO addresses (public_key, address) VALUES
+			('AKEY1', '0xa1'), ('AKEY2', '0xa2');
+		INSERT INTO accounts (address, name) VALUES ('0xacc', 'Treasury');
+		INSERT INTO proposals (account_address, digest, transaction_bytes, proposer_address, network) VALUES
+			('0xacc', 'DIGEST_1', 'BYTES_1', '0xa1', 'testnet');
+		INSERT INTO proposal_signatures (proposal_id, public_key, signature)
+			SELECT id, 'AKEY1', 'SIG_1' FROM proposals;
+	`,
+	preserved: [
+		{
+			label: 'proposal_signatures',
+			before: `SELECT proposal_id, public_key, signature FROM proposal_signatures ORDER BY 1, 2`,
+			after: `SELECT proposal_id, public_key, signature FROM proposal_signatures ORDER BY 1, 2`,
+		},
+	],
+	verify: async (db) => {
+		expect(
+			await db.rows(
+				`SELECT public_key, signed_at FROM proposal_signatures`,
+			),
+		).toEqual([['AKEY1', null]]);
+		expect(
+			await db.rows(`
+				INSERT INTO proposal_signatures (proposal_id, public_key, signature)
+				SELECT id, 'AKEY2', 'SIG_2' FROM proposals
+				RETURNING signed_at = NOW()`),
+		).toEqual([[true]]);
+	},
+};
+
 export const migrationCases: MigrationCase[] = [
 	accountRotation,
 	accountKeys,
@@ -606,4 +641,5 @@ export const migrationCases: MigrationCase[] = [
 	accountAcceptances,
 	timestampsWithTimeZone,
 	indexerState,
+	proposalSignatureTimes,
 ];
