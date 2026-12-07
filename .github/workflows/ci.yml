@@ -249,9 +249,13 @@ jobs:
         run: bun run build
         working-directory: docs
 
-  test:
-    name: API E2E Tests
+  api-e2e:
+    name: API E2E Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       postgres:
         image: postgres:15
@@ -301,7 +305,7 @@ jobs:
           echo "Sui network is ready!"
 
       - name: Run API E2E tests
-        run: bun test:e2e
+        run: bun test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: api
         env:
           TEST_DATABASE_URL: postgresql://sagat:sagat@localhost:5432/sagat_test
@@ -309,10 +313,26 @@ jobs:
           SUPPORTED_NETWORKS: localnet
           CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
 
+  # Required check: a skipped job counts as passing, so this one always runs.
+  test:
+    name: API E2E Tests
+    needs: api-e2e
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that every shard passed
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.api-e2e.result }}
+
   ui-e2e:
-    name: UI E2E Tests
+    name: UI E2E Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     # Larger runner: Playwright runs its CI workers alongside the local network, API and app.
     runs-on: ubuntu-ghcloud
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # The Playwright image ships Chromium, its system libraries and Node. Bump
     # the tag together with the @playwright/test pin in e2e/package.json.
     container:
@@ -345,26 +365,53 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Runs while Sui installs; "Finish the app build" waits for it.
+      - name: Start the app build
+        working-directory: e2e
+        run: |
+          nohup sh -c 'bun run build:app; echo $? > "$RUNNER_TEMP/app-build.status"' > "$RUNNER_TEMP/app-build.log" 2>&1 &
+
       - name: Set up Sui
         uses: ./.github/actions/setup-sui
+
+      - name: Read the Sui version
+        id: sui
+        run: |
+          version="$(sui --version)"
+          echo "version=${version#sui }" >> "$GITHUB_OUTPUT"
+
+      # The Sui framework that `sui move build` clones in global setup.
+      - name: Cache the Move framework
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin@v6.1.0
+        with:
+          path: ~/.move
+          key: ${{ runner.os }}-move-${{ steps.sui.outputs.version }}
 
       # Global setup builds a Move package, which needs a client config.
       - name: Create Sui client config
         run: sui client -y envs
 
-      # Playwright starts the local Sui network, the API and a production
-      # build of the app itself (see e2e/playwright.config.ts).
+      - name: Finish the app build
+        timeout-minutes: 4
+        run: |
+          timeout 180 sh -c 'until [ -s "$RUNNER_TEMP/app-build.status" ]; do sleep 1; done' || echo "The app build did not finish in time"
+          cat "$RUNNER_TEMP/app-build.log"
+          exit "$(cat "$RUNNER_TEMP/app-build.status" 2>/dev/null || echo 1)"
+
+      # Playwright starts the local Sui network, the API and a server for the
+      # app built above (see e2e/playwright.config.ts).
       - name: Run UI E2E tests
-        run: bun run test
+        run: bun run test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: e2e
         env:
+          E2E_APP_SERVER: prebuilt
           E2E_DATABASE_URL: postgresql://sagat:sagat@postgres:5432/sagat_e2e
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pin@v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             e2e/playwright-report
             e2e/test-results
