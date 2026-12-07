@@ -26,6 +26,7 @@ import { joinList } from './create-multisig';
 import { type EpochInfo } from './expiration';
 import { isMember } from './proposal-integrity';
 import {
+	calculateCurrentWeight,
 	isExternalProposer,
 	isProposalExpired,
 	missingWeight,
@@ -817,29 +818,25 @@ type PageSignature = PageProposal['signatures'][number];
 
 /**
  * The signature after which a checked set first met its threshold,
- * walking them in time order with the proposer's at creation; null
- * when no set gets there.
+ * given the signatures in time order; null when no set gets there.
  */
 function thresholdSignature(
 	proposal: PageProposal,
-	proposerSignature: PageSignature | undefined,
-	others: PageSignature[],
+	ordered: PageSignature[],
 ): PageSignature | null {
-	const weights = proposal.checkedSignerSets.map(() => 0);
-	for (const sig of proposerSignature
-		? [proposerSignature, ...others]
-		: others) {
-		proposal.checkedSignerSets.forEach((set, i) => {
-			weights[i] += yourWeight(set, sig.publicKey);
-		});
-		if (
-			proposal.checkedSignerSets.some(
-				(set, i) => weights[i] >= set.threshold,
-			)
-		)
-			return sig;
-	}
-	return null;
+	return (
+		ordered.find((_, i) =>
+			proposal.checkedSignerSets.some((set) =>
+				reachesThreshold({
+					threshold: set.threshold,
+					currentWeight: calculateCurrentWeight(
+						{ signatures: ordered.slice(0, i + 1) },
+						set,
+					),
+				}),
+			),
+		) ?? null
+	);
 }
 
 const signedTime = (sig: PageSignature) =>
@@ -848,9 +845,11 @@ const signedTime = (sig: PageSignature) =>
 /**
  * What happened to the proposal, oldest first: who proposed it (and
  * signed it, when they signed with it), every other signature, the
- * threshold when reached, and how it ended. A signature recorded
- * before times were kept, and the threshold it led to, show no time;
- * a proposer who signed later is shown like any other signer.
+ * threshold when reached, and how it ended. The proposer's signature
+ * counts as made at creation, even one recorded before times were
+ * kept; any other untimed signature, and the threshold it led to,
+ * show no time. A proposer who signed later is shown like any other
+ * signer.
  */
 export function activityRows({
 	proposal,
@@ -895,8 +894,9 @@ export function activityRows({
 		.sort((a, b) => signedTime(a) - signedTime(b));
 	const reachedBy = thresholdSignature(
 		proposal,
-		proposerSignature,
-		others,
+		proposerSignature
+			? [proposerSignature, ...others]
+			: others,
 	);
 	const threshold = {
 		key: 'threshold',
@@ -927,11 +927,7 @@ export function activityRows({
 		if (sig === reachedBy) rows.push(threshold);
 	}
 	// A closed proposal is counted against today's sets, so its status speaks first.
-	if (
-		!reachedBy &&
-		(thresholdReached(status) ||
-			proposal.checkedSignerSets.some(reachesThreshold))
-	)
+	if (!reachedBy && thresholdReached(status))
 		rows.push(threshold);
 
 	const end = {
