@@ -1,6 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { content } from '../../app/src/content';
 import { recordSignIns } from '../support/actor';
 import { expect, test } from '../support/fixtures';
 
@@ -13,9 +14,11 @@ test.describe('your public key page', () => {
 		const signIns = recordSignIns(page);
 
 		await page.goto('/me');
-		await expect(
-			page.getByTestId('connect-wallet-prompt'),
-		).toBeVisible();
+		const prompt = page.getByTestId(
+			'connect-wallet-prompt',
+		);
+		await expect(prompt).toBeVisible();
+		await expect(prompt).toContainText(content.me.connect);
 		await alice.connectWallet({ signIn: false });
 
 		await expect(page.getByTestId('me-address')).toHaveText(

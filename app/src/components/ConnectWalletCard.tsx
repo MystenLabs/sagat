@@ -24,7 +24,12 @@ const COPY = content.signedOut;
  * the message that proves the address. Connecting only connects, so Sign
  * in is always its own click, and the retry after a declined signature.
  */
-export function ConnectWalletCard() {
+export function ConnectWalletCard({
+	description = COPY.connect.description,
+}: {
+	/** The connect prompt's line, for a page that says why it needs a wallet. */
+	description?: string;
+}) {
 	const currentAccount = useCurrentAccount();
 	const unsupported =
 		currentAccount &&
@@ -89,7 +94,7 @@ export function ConnectWalletCard() {
 					testId="connect-wallet-prompt"
 					icon={Wallet}
 					title={COPY.connect.title}
-					description={COPY.connect.description}
+					description={description}
 					note={note}
 					action={
 						declinedWallet ? (

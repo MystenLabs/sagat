@@ -282,6 +282,9 @@ export const content = {
 		title: 'Your public key',
 		description:
 			'Anyone adding you as a signer to a pod needs this key. Copy it and send it to them.',
+		/** The connect prompt's line on this page, before a wallet is connected. */
+		connect:
+			'Connect the wallet you’ll sign with to see its public key.',
 		keyType: 'Key type',
 		signIn:
 			'Sign in to Pods so anyone can find your key from your address.',
@@ -501,8 +504,13 @@ export const content = {
 			thresholdTitle: 'Approval threshold',
 			thresholdDescription:
 				'How much signer weight a proposal needs before it can be executed.',
-			ofTotalWeight: (totalWeight: number) =>
-				`of ${totalWeight} total weight`,
+			ofTotalWeight: (
+				totalWeight: number,
+				pendingWeight: number,
+			) =>
+				pendingWeight > 0
+					? `of ${totalWeight + pendingWeight} total weight (${pendingWeight} pending)`
+					: `of ${totalWeight} total weight`,
 		},
 
 		signerRow: {

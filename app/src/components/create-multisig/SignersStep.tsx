@@ -153,6 +153,7 @@ export function SignersStep({
 			<ThresholdSection
 				threshold={threshold}
 				totalWeight={check.totalWeight}
+				pendingWeight={check.pendingWeight}
 				max={maxThreshold}
 				onChange={onThresholdChange}
 				testId="create"
@@ -253,6 +254,7 @@ export function AtMaxTooltip({
 export function ThresholdSection({
 	threshold,
 	totalWeight,
+	pendingWeight,
 	max,
 	onChange,
 	testId,
@@ -263,6 +265,8 @@ export function ThresholdSection({
 }: {
 	threshold: number;
 	totalWeight: number;
+	/** Weight of signers still waiting on a key; shown, not counted. */
+	pendingWeight: number;
 	max: number;
 	onChange: (threshold: number) => void;
 	/** Prefix of the stepper's, the total weight's and the notices' test ids. */
@@ -300,7 +304,10 @@ export function ThresholdSection({
 					className="text-16 text-foreground-secondary"
 					data-testid={`${testId}-total-weight`}
 				>
-					{COPY.signersStep.ofTotalWeight(totalWeight)}
+					{COPY.signersStep.ofTotalWeight(
+						totalWeight,
+						pendingWeight,
+					)}
 				</span>
 				{currently}
 			</div>

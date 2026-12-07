@@ -156,6 +156,7 @@ export function ChangesStep({
 			<ThresholdSection
 				threshold={threshold}
 				totalWeight={totalWeight}
+				pendingWeight={check.signers.pendingWeight}
 				// Not the total: a threshold above it is the error state.
 				max={CONFIG.MAX_WEIGHT * CONFIG.MAX_MEMBERS}
 				onChange={onThresholdChange}

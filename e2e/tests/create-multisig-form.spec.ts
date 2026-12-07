@@ -186,6 +186,14 @@ test.describe('create multisig wizard', () => {
 		await expect(
 			row.getByTestId('create-signer-me-link'),
 		).toHaveText(new URL('/me', page.url()).href);
+		await expect(
+			page.getByTestId('create-total-weight'),
+		).toHaveText(
+			content.createMultisig.signersStep.ofTotalWeight(
+				1,
+				1,
+			),
+		);
 
 		await signInViaApi(dave);
 		await row
@@ -201,6 +209,14 @@ test.describe('create multisig wizard', () => {
 		await expect(
 			row.getByTestId('create-signer-no-key'),
 		).toHaveCount(0);
+		await expect(
+			page.getByTestId('create-total-weight'),
+		).toHaveText(
+			content.createMultisig.signersStep.ofTotalWeight(
+				2,
+				0,
+			),
+		);
 	});
 
 	test('keeps the setup when create fails, and tries again', async ({

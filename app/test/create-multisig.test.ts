@@ -294,6 +294,22 @@ describe('signer checks', () => {
 		);
 	});
 
+	test('a signer waiting on a key counts as pending weight, outside the total', () => {
+		const missing = `0x${'ab'.repeat(32)}`;
+		const lookingUp = `0x${'cd'.repeat(32)}`;
+		const check = checkSigners({
+			signers: [
+				signer('1', { isCreator: true }),
+				signer('2', { key: missing, weight: 2 }),
+				signer('3', { key: lookingUp, weight: 3 }),
+			],
+			threshold: 1,
+			lookups: { [missing]: { kind: 'missing' } },
+		});
+		expect(check.totalWeight).toBe(1);
+		expect(check.pendingWeight).toBe(2);
+	});
+
 	test('a complete setup continues, with the address the SDK derives', () => {
 		const signers = [
 			signer('1', { isCreator: true, weight: 2 }),
