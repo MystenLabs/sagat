@@ -1,7 +1,12 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useRef, useState } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from 'react';
 
 import { type FailedLookup } from '@/lib/create-multisig';
 import {
@@ -14,14 +19,18 @@ const DEBOUNCE_MS = 400;
 /**
  * Looks up the public key of each address pasted into a key field, once
  * typing settles. A found key goes to `onFound` (which must be stable);
- * the addresses that came back empty are returned. A found key is kept
- * for the visit; an answer without one is kept only while the address is
- * in a field, so pasting it again retries the lookup.
+ * `failed` holds the addresses that came back empty, and `retry` looks one
+ * up again. A found key is kept for the visit; an answer without one is
+ * kept only while the address is in a field, so pasting it again retries
+ * the lookup too.
  */
 export function usePublicKeyLookups(
 	addresses: string[],
 	onFound: (address: string, publicKey: string) => void,
-): Record<string, FailedLookup> {
+): {
+	failed: Record<string, FailedLookup>;
+	retry: (address: string) => void;
+} {
 	const [failed, setFailed] = useState<
 		Record<string, FailedLookup>
 	>({});
@@ -86,5 +95,15 @@ export function usePublicKeyLookups(
 		return () => clearTimeout(timer);
 	}, [pending, onFound]);
 
-	return failed;
+	// Dropping the answer puts the address back in `pending`.
+	const retry = useCallback((address: string) => {
+		started.current.delete(address);
+		setFailed((prev) => {
+			const next = { ...prev };
+			delete next[address];
+			return next;
+		});
+	}, []);
+
+	return { failed, retry };
 }

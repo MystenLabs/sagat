@@ -60,6 +60,7 @@ export function SignersStep({
 	onSignersChange,
 	onAddSigner,
 	onThresholdChange,
+	onSearchAgain,
 	onBack,
 	onContinue,
 	onCancel,
@@ -74,6 +75,8 @@ export function SignersStep({
 	onSignersChange: (signers: SignerDraft[]) => void;
 	onAddSigner: () => void;
 	onThresholdChange: (threshold: number) => void;
+	/** Looks a no-key address up again. */
+	onSearchAgain: (address: string) => void;
 	onBack: () => void;
 	onContinue: () => void;
 	onCancel: () => void;
@@ -125,6 +128,7 @@ export function SignersStep({
 									signers.filter((s) => s.id !== signer.id),
 								)
 							}
+							onSearchAgain={onSearchAgain}
 						/>
 					))}
 				</SignerList>

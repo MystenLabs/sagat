@@ -287,7 +287,7 @@ describe('signer checks', () => {
 		expect(check.signers[1].status).toEqual({
 			kind: 'no-key',
 			message:
-				'No public key found for this address. It hasn’t signed a transaction yet. Ask Leon for their public key.',
+				'No public key found for this address. It hasn’t signed in to Pods or sent a transaction yet. Send Leon the link below. It shows their public key once they connect their wallet.',
 		});
 		expect(check.blockedMessage).toBe(
 			'Add a public key for signer 2, or remove the row, to continue.',

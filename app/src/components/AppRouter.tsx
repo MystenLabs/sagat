@@ -25,6 +25,7 @@ import { ConnectWalletCard } from './ConnectWalletCard';
 import { CreateMultisigPage } from './create-multisig/CreateMultisigPage';
 import { DevnetNotSupported } from './DevnetNotSupported';
 import { InvitationsPage } from './InvitationsPage';
+import { MePage } from './MePage';
 import { MultisigDetailPage } from './MultisigDetailPage';
 import { NewProposalPage } from './new-proposal/NewProposalPage';
 import { ProposalPage } from './proposal/ProposalPage';
@@ -69,6 +70,10 @@ const routes: RouteConfig[] = [
 	{
 		path: '/invitations',
 		element: <InvitationsPage />,
+	},
+	{
+		path: '/me',
+		element: <MePage />,
 	},
 	// Its own page, not one of the account's tabs. React Router ranks
 	// routes by how specific they are, so the order here doesn't matter.

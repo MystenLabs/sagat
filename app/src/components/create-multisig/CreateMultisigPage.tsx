@@ -124,13 +124,14 @@ export function CreateMultisigPage() {
 			),
 		[],
 	);
-	const failedLookups = usePublicKeyLookups(
-		signers.flatMap((s) => {
-			const address = addressInput(s.key);
-			return address ? [address] : [];
-		}),
-		onKeyFound,
-	);
+	const { failed: failedLookups, retry: retryLookup } =
+		usePublicKeyLookups(
+			signers.flatMap((s) => {
+				const address = addressInput(s.key);
+				return address ? [address] : [];
+			}),
+			onKeyFound,
+		);
 
 	// Parses every key and derives the address, so it reruns only when
 	// the signers, the threshold or the lookups change.
@@ -308,6 +309,7 @@ export function CreateMultisigPage() {
 						setFocusId(signer.id);
 					}}
 					onThresholdChange={setThreshold}
+					onSearchAgain={retryLookup}
 					onBack={() => goTo(1)}
 					onContinue={() => goTo(3)}
 					onCancel={cancel}

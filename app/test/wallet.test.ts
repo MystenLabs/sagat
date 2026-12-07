@@ -10,7 +10,10 @@ import { Secp256r1Keypair } from '@mysten/sui/keypairs/secp256r1';
 import { toZkLoginPublicIdentifier } from '@mysten/sui/zklogin';
 import { describe, expect, test } from 'vitest';
 
-import { unsupportedAccountScheme } from '../src/lib/wallet';
+import {
+	accountPublicKey,
+	unsupportedAccountScheme,
+} from '../src/lib/wallet';
 
 describe('unsupportedAccountScheme', () => {
 	test('refuses a zkLogin key that matches its address', () => {
@@ -56,6 +59,21 @@ describe('unsupportedAccountScheme', () => {
 		).toBe('Passkey');
 	});
 
+	test('refuses a passkey account that shares its key without the flag', () => {
+		const key = new PasskeyPublicKey(
+			Secp256r1Keypair.generate()
+				.getPublicKey()
+				.toRawBytes(),
+		);
+
+		expect(
+			unsupportedAccountScheme({
+				address: key.toSuiAddress(),
+				publicKey: key.toRawBytes(),
+			}),
+		).toBe('Passkey');
+	});
+
 	test('does not refuse a flagged Ed25519 key', () => {
 		const key = Ed25519Keypair.generate().getPublicKey();
 
@@ -65,5 +83,21 @@ describe('unsupportedAccountScheme', () => {
 				publicKey: key.toSuiBytes(),
 			}),
 		).toBeUndefined();
+	});
+});
+
+describe('accountPublicKey', () => {
+	test('reads a raw Ed25519 key in Sui format', () => {
+		const key = Ed25519Keypair.generate().getPublicKey();
+
+		expect(
+			accountPublicKey({
+				address: key.toSuiAddress(),
+				publicKey: key.toRawBytes(),
+			}),
+		).toEqual({
+			publicKey: key.toSuiPublicKey(),
+			scheme: 'ED25519',
+		});
 	});
 });

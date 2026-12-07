@@ -124,6 +124,10 @@ export function RetryNotice({
 	);
 }
 
+/** A small text button with a leading icon, like Copy. */
+export const textActionClass =
+	'inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-12 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
+
 /** "Copy" as text, which turns into "Copied" for a moment. */
 export function CopyText({
 	value,
@@ -139,7 +143,7 @@ export function CopyText({
 		<button
 			type="button"
 			onClick={() => copy(value)}
-			className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-12 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			className={textActionClass}
 			data-testid={testId}
 		>
 			{copied ? (

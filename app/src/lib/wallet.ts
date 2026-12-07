@@ -12,8 +12,11 @@ import {
 import { Ed25519PublicKey } from '@mysten/sui/keypairs/ed25519';
 import { Secp256k1PublicKey } from '@mysten/sui/keypairs/secp256k1';
 import { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
-import { fromBase64, toBase64 } from '@mysten/sui/utils';
-import { publicKeyFromSuiBytes } from '@mysten/sui/verify';
+import { fromBase64 } from '@mysten/sui/utils';
+import {
+	publicKeyFromRawBytes,
+	publicKeyFromSuiBytes,
+} from '@mysten/sui/verify';
 
 // Format the expiry time for the signature message
 export function getExpiryTime(): string {
@@ -69,45 +72,32 @@ export const extractPublicKeyFromBase64 = (
 
 /**
  * The scheme of a wallet account's key when it's certainly one we can't
- * take: the key parses, matches its address and isn't a supported type.
- * Anything else, an unknown key included, signs in as usual and the API
- * has the last word.
+ * take: `accountPublicKey` reads it, so it matches its address, and it
+ * isn't a supported type. Anything else, an unreadable key included, signs
+ * in as usual and the API has the last word.
  */
-export function unsupportedAccountScheme({
-	address,
-	publicKey,
-}: {
+export function unsupportedAccountScheme(account: {
 	address: string;
 	publicKey: ArrayLike<number>;
 }): SignatureScheme | undefined {
-	const bytes = new Uint8Array(publicKey);
-	const scheme = publicKeyScheme(bytes, address);
-	if (!scheme) return undefined;
+	const key = accountPublicKey(account);
+	if (!key) return undefined;
 	try {
-		extractPublicKeyFromBase64(toBase64(bytes));
+		extractPublicKeyFromBase64(key.publicKey);
 		return undefined;
 	} catch {
-		return scheme;
+		return key.scheme;
 	}
 }
 
-/** The scheme of a Sui public key (and `address`’s, when given), if it parses. */
+/** The scheme of a Sui public key, if it parses. */
 export function publicKeyScheme(
-	publicKey: string | Uint8Array,
-	address?: string,
+	publicKey: string,
 ): SignatureScheme | undefined {
 	try {
-		const parsed = publicKeyFromSuiBytes(publicKey, {
-			address,
-		});
-		// Without an address, some non-Sui bytes misparse; keep only exact round-trips.
-		if (
-			!address &&
-			parsed.toSuiPublicKey() !==
-				(typeof publicKey === 'string'
-					? publicKey
-					: toBase64(publicKey))
-		)
+		const parsed = publicKeyFromSuiBytes(publicKey);
+		// Some non-Sui bytes misparse; keep only exact round-trips.
+		if (parsed.toSuiPublicKey() !== publicKey)
 			return undefined;
 		return SIGNATURE_FLAG_TO_SCHEME[
 			parsed.flag() as SignatureFlag
@@ -115,4 +105,52 @@ export function publicKeyScheme(
 	} catch {
 		return undefined;
 	}
+}
+
+// The key types a wallet may share without the flag byte.
+const RAW_SCHEMES: SignatureScheme[] = [
+	'ED25519',
+	'Secp256k1',
+	'Secp256r1',
+	'Passkey',
+	'ZkLogin',
+];
+
+/**
+ * A wallet account's key in Sui format, and its scheme: the reading of the
+ * shared bytes, with or without the flag byte, that derives the account's
+ * address.
+ */
+export function accountPublicKey({
+	address,
+	publicKey,
+}: {
+	address: string;
+	publicKey: ArrayLike<number>;
+}):
+	| { publicKey: string; scheme: SignatureScheme }
+	| undefined {
+	const bytes = new Uint8Array(publicKey);
+	const readings = [
+		() => publicKeyFromSuiBytes(bytes, { address }),
+		...RAW_SCHEMES.map(
+			(scheme) => () =>
+				publicKeyFromRawBytes(scheme, bytes, { address }),
+		),
+	];
+	for (const read of readings) {
+		try {
+			const key = read();
+			return {
+				publicKey: key.toSuiPublicKey(),
+				scheme:
+					SIGNATURE_FLAG_TO_SCHEME[
+						key.flag() as SignatureFlag
+					],
+			};
+		} catch {
+			// Not this reading.
+		}
+	}
+	return undefined;
 }
