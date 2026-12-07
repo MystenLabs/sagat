@@ -48,6 +48,7 @@ export function ChangesStep({
 	onRowsChange,
 	onAddSigner,
 	onThresholdChange,
+	onSearchAgain,
 	onReview,
 	onCancel,
 }: {
@@ -60,6 +61,8 @@ export function ChangesStep({
 	onRowsChange: (rows: ChangeRow[]) => void;
 	onAddSigner: () => void;
 	onThresholdChange: (threshold: number) => void;
+	/** Looks a no-key address up again. */
+	onSearchAgain: (address: string) => void;
 	onReview: () => void;
 	onCancel: () => void;
 }) {
@@ -134,6 +137,7 @@ export function ChangesStep({
 											rows.filter((r) => r.id !== row.id),
 										)
 							}
+							onSearchAgain={onSearchAgain}
 						/>
 					))}
 				</SignerList>

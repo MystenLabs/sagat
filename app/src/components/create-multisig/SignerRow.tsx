@@ -7,6 +7,7 @@ import {
 	AlertTriangle,
 	Check,
 	GripVertical,
+	RotateCw,
 	Search,
 	Trash2,
 	X,
@@ -25,9 +26,14 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+	CopyText,
+	textActionClass,
+} from '@/components/wizard/parts';
 import { content } from '@/content';
 import { CONFIG } from '@/lib/constants';
 import {
+	addressInput,
 	type SignerCheck,
 	type SignerDraft,
 	type SignerStatus,
@@ -46,6 +52,7 @@ const LABEL_NEAR = LABEL_MAX - 8;
  * One signer: drag handle, name, key, weight and remove. The creator's
  * key is their wallet's and read-only; their name is theirs to edit.
  * The optional props are Change signers' (removed rows, chips, notes).
+ * `onSearchAgain` looks a no-key address up again.
  */
 export function SignerRow({
 	signer,
@@ -60,6 +67,7 @@ export function SignerRow({
 	note,
 	onChange,
 	onRemove,
+	onSearchAgain,
 }: {
 	signer: SignerDraft;
 	check: SignerCheck;
@@ -74,6 +82,7 @@ export function SignerRow({
 	note?: ReactNode;
 	onChange: (changes: Partial<SignerDraft>) => void;
 	onRemove: () => void;
+	onSearchAgain: (address: string) => void;
 }) {
 	const {
 		attributes,
@@ -241,6 +250,53 @@ export function SignerRow({
 				chip={chip}
 				note={note}
 			/>
+			{status.kind === 'no-key' && (
+				<NoKeyActions
+					onSearchAgain={() => {
+						const address = addressInput(signer.key);
+						if (address) onSearchAgain(address);
+					}}
+				/>
+			)}
+		</div>
+	);
+}
+
+/**
+ * Under a no-key line: the link that shows a wallet its public key, to
+ * send the signer, with Copy link and Search again.
+ */
+function NoKeyActions({
+	onSearchAgain,
+}: {
+	onSearchAgain: () => void;
+}) {
+	const link = `${window.location.origin}/me`;
+	return (
+		<div
+			className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-11"
+			data-testid="create-signer-no-key"
+		>
+			<span
+				className="min-w-0 font-mono text-11 break-all text-foreground-secondary"
+				data-testid="create-signer-me-link"
+			>
+				{link}
+			</span>
+			<CopyText
+				value={link}
+				label={content.common.actions.copyLink}
+				testId="create-signer-copy-link"
+			/>
+			<button
+				type="button"
+				onClick={onSearchAgain}
+				className={textActionClass}
+				data-testid="create-signer-search-again"
+			>
+				<RotateCw className="size-3 opacity-50" />
+				{COPY.signerRow.searchAgain}
+			</button>
 		</div>
 	);
 }

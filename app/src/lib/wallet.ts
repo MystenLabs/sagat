@@ -13,7 +13,10 @@ import { Ed25519PublicKey } from '@mysten/sui/keypairs/ed25519';
 import { Secp256k1PublicKey } from '@mysten/sui/keypairs/secp256k1';
 import { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
 import { fromBase64, toBase64 } from '@mysten/sui/utils';
-import { publicKeyFromSuiBytes } from '@mysten/sui/verify';
+import {
+	publicKeyFromRawBytes,
+	publicKeyFromSuiBytes,
+} from '@mysten/sui/verify';
 
 // Format the expiry time for the signature message
 export function getExpiryTime(): string {
@@ -115,4 +118,52 @@ export function publicKeyScheme(
 	} catch {
 		return undefined;
 	}
+}
+
+// The key types a wallet may share without the flag byte.
+const RAW_SCHEMES: SignatureScheme[] = [
+	'ED25519',
+	'Secp256k1',
+	'Secp256r1',
+	'Passkey',
+	'ZkLogin',
+];
+
+/**
+ * A wallet account's key in Sui format, and its scheme: the reading of the
+ * shared bytes, with or without the flag byte, that derives the account's
+ * address.
+ */
+export function accountPublicKey({
+	address,
+	publicKey,
+}: {
+	address: string;
+	publicKey: ArrayLike<number>;
+}):
+	| { publicKey: string; scheme: SignatureScheme }
+	| undefined {
+	const bytes = new Uint8Array(publicKey);
+	const readings = [
+		() => publicKeyFromSuiBytes(bytes, { address }),
+		...RAW_SCHEMES.map(
+			(scheme) => () =>
+				publicKeyFromRawBytes(scheme, bytes, { address }),
+		),
+	];
+	for (const read of readings) {
+		try {
+			const key = read();
+			return {
+				publicKey: key.toSuiPublicKey(),
+				scheme:
+					SIGNATURE_FLAG_TO_SCHEME[
+						key.flag() as SignatureFlag
+					],
+			};
+		} catch {
+			// Not this reading.
+		}
+	}
+	return undefined;
 }

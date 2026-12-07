@@ -81,6 +81,8 @@ export const content = {
 			tryAgain: 'Try again',
 			copy: 'Copy',
 			copyAddress: 'Copy address',
+			copyPublicKey: 'Copy public key',
+			copyLink: 'Copy link',
 			viewOnExplorer: 'View on explorer',
 			review: 'Review',
 			createPod: 'Create a pod',
@@ -107,6 +109,7 @@ export const content = {
 			suiAddress: 'Sui address',
 			address: 'Address',
 			publicKey: 'Public key',
+			keyType: 'Key type',
 			network: 'Network',
 			status: 'Status',
 			owner: 'Owner',
@@ -275,6 +278,29 @@ export const content = {
 						: 'Key type isn’t supported yet',
 		},
 	},
+	/** The page that shows the connected wallet's public key. */
+	me: {
+		title: 'Your public key',
+		description:
+			'Anyone adding you as a signer to a pod needs this key. Copy it and send it to them.',
+		signIn:
+			'Sign in to Pods so anyone can find your key from your address.',
+		signedIn:
+			'You’re signed in, so anyone adding you as a signer can find your key from your address.',
+		/** The wallet's key doesn't derive the account's address. */
+		keyUnreadable:
+			'Your wallet didn’t share a public key that matches this address.',
+		schemeName: (scheme: SignatureScheme) =>
+			({
+				ED25519: 'Ed25519',
+				Secp256k1: 'Secp256k1',
+				Secp256r1: 'Secp256r1',
+				MultiSig: 'Multisig',
+				ZkLogin: 'zkLogin',
+				Passkey: 'Passkey',
+				MLDSA65: 'ML-DSA-65',
+			})[scheme],
+	},
 	firstUse: {
 		loading: 'Loading pods',
 		title: 'Pods',
@@ -390,11 +416,7 @@ export const content = {
 		duplicateKeyYours: (position: number) =>
 			`You already use this key (signer ${position}). Each signer needs their own key.`,
 		noKey: (label: string) =>
-			`No public key found for this address. It hasn’t signed a transaction yet. ${
-				label
-					? `Ask ${label} for their public key.`
-					: 'Ask them for their public key.'
-			}`,
+			`No public key found for this address. It hasn’t signed in to Pods or sent a transaction yet. Send ${label || 'them'} the link below. It shows their public key once they connect their wallet.`,
 		tooFewSigners:
 			'Add at least one more signer. A pod needs 2 or more.',
 		everyoneMustSign:
@@ -506,6 +528,7 @@ export const content = {
 			yourWallet: 'Your connected wallet',
 			validKey: 'Valid public key',
 			lookingUp: 'Looking up the public key…',
+			searchAgain: 'Search again',
 		},
 
 		stepper: {
@@ -1067,7 +1090,6 @@ export const content = {
 			heading: 'Proposal',
 			backLabel: 'Proposals',
 			proposedBy: 'Proposed by',
-			copyLink: 'Copy link',
 			execute: 'Execute',
 			executing: 'Executing…',
 			cancelProposal: 'Cancel proposal',
@@ -1756,6 +1778,7 @@ export const content = {
 	},
 	toasts: {
 		addressCopied: 'Address copied',
+		publicKeyCopied: 'Public key copied',
 		copyFailed: 'Failed to copy to clipboard',
 		walletDisconnected: 'Wallet disconnected',
 		authenticationFailed: (message: string) =>

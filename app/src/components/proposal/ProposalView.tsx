@@ -617,7 +617,7 @@ function HeaderActions({
 						<Button
 							variant="outline"
 							size="icon"
-							aria-label={SHARED.copyLink}
+							aria-label={content.common.actions.copyLink}
 							onClick={() =>
 								copy(proposalLinkUrl(proposal.digest))
 							}
@@ -627,7 +627,9 @@ function HeaderActions({
 				>
 					<Link2 />
 				</TooltipTrigger>
-				<TooltipContent>{SHARED.copyLink}</TooltipContent>
+				<TooltipContent>
+					{content.common.actions.copyLink}
+				</TooltipContent>
 			</Tooltip>
 		</TooltipProvider>
 	);

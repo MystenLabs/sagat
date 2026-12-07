@@ -128,7 +128,7 @@ test.describe('create multisig wizard', () => {
 			await expect(
 				rows.nth(2).getByTestId('create-signer-status'),
 			).toHaveText(
-				'No public key found for this address. It hasn’t signed a transaction yet. Ask Dave for their public key.',
+				'No public key found for this address. It hasn’t signed in to Pods or sent a transaction yet. Send Dave the link below. It shows their public key once they connect their wallet.',
 			);
 			await expect(
 				page.getByTestId('create-blocked-reason'),
@@ -137,6 +137,45 @@ test.describe('create multisig wizard', () => {
 			);
 			await expect(continueButton).toBeDisabled();
 		});
+	});
+
+	test('searches again for an address once it signs in', async ({
+		createActor,
+		createIdentity,
+	}) => {
+		const alice = await createActor('alice');
+		const dave = createIdentity('dave');
+		const { page } = alice;
+		const row = signerRows(page).nth(1);
+
+		await alice.signIn();
+		await page.goto('/create');
+		await nameMultisig(page, 'Search again');
+		await addSigners(page, [
+			{ label: 'Dave', key: dave.address },
+		]);
+		await expect(row).toHaveAttribute(
+			'data-status',
+			'no-key',
+		);
+		await expect(
+			row.getByTestId('create-signer-me-link'),
+		).toHaveText(new URL('/me', page.url()).href);
+
+		await signInViaApi(dave);
+		await row
+			.getByTestId('create-signer-search-again')
+			.click();
+		await expect(
+			row.getByTestId('create-signer-key'),
+		).toHaveValue(dave.publicKey);
+		await expect(row).toHaveAttribute(
+			'data-status',
+			'valid',
+		);
+		await expect(
+			row.getByTestId('create-signer-no-key'),
+		).toHaveCount(0);
 	});
 
 	test('keeps the setup when create fails, and tries again', async ({

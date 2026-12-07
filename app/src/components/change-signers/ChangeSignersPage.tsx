@@ -242,13 +242,14 @@ function ChangeSignersWizard({
 			),
 		[],
 	);
-	const failedLookups = usePublicKeyLookups(
-		rows.flatMap((row) => {
-			const address = addressInput(row.key);
-			return address && !row.removed ? [address] : [];
-		}),
-		onKeyFound,
-	);
+	const { failed: failedLookups, retry: retryLookup } =
+		usePublicKeyLookups(
+			rows.flatMap((row) => {
+				const address = addressInput(row.key);
+				return address && !row.removed ? [address] : [];
+			}),
+			onKeyFound,
+		);
 	const check = useMemo(
 		() =>
 			checkChange({
@@ -466,6 +467,7 @@ function ChangeSignersWizard({
 						setFocusId(row.id);
 					}}
 					onThresholdChange={setThreshold}
+					onSearchAgain={retryLookup}
 					onReview={review}
 					onCancel={cancel}
 				/>

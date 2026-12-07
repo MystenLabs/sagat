@@ -16,6 +16,8 @@ const RELAXED_ROUTES: {
 	// Shared proposal links: anyone can read them, and a signer who
 	// connects gets the actions.
 	{ path: '/proposals', authLevel: 'public' },
+	// The connected wallet's public key, before any sign-in.
+	{ path: '/me', authLevel: 'wallet' },
 ];
 
 export function getAuthLevel(pathname: string): AuthLevel {

@@ -13,6 +13,7 @@ import {
 	ChevronDown,
 	ChevronRight,
 	Copy,
+	KeyRound,
 	LogOut,
 	Shield,
 	Wallet,
@@ -20,7 +21,10 @@ import {
 
 import { content } from '@/content';
 import { cn } from '@/lib/utils';
-import { unsupportedAccountScheme } from '@/lib/wallet';
+import {
+	accountPublicKey,
+	unsupportedAccountScheme,
+} from '@/lib/wallet';
 
 import { useApiAuth } from '../contexts/ApiAuthContext';
 import { useNetwork } from '../contexts/NetworkContext';
@@ -110,7 +114,7 @@ const RailAvatar = ({
 /**
  * The wallet control: the sidebar footer row (`rail`) or the phone header
  * button (`header`). Without a wallet it is the wallet picker; with one, a
- * menu to switch accounts, copy the address and disconnect.
+ * menu to switch accounts, copy the address or public key and disconnect.
  */
 export function CustomWalletButton({
 	variant = 'header',
@@ -159,6 +163,10 @@ function WalletMenu({
 	const { copy } = useCopyToClipboard(
 		content.toasts.addressCopied,
 	);
+	const { copy: copyKey } = useCopyToClipboard(
+		content.toasts.publicKeyCopied,
+	);
+	const publicKey = accountPublicKey(account)?.publicKey;
 
 	const label = getCompactWalletLabel(
 		account.address,
@@ -260,6 +268,16 @@ function WalletMenu({
 						<Copy />
 						{content.common.actions.copyAddress}
 					</DropdownMenuItem>
+					{publicKey && (
+						<DropdownMenuItem
+							onClick={() => void copyKey(publicKey)}
+							closeOnClick={false}
+							data-testid="copy-public-key"
+						>
+							<KeyRound />
+							{content.common.actions.copyPublicKey}
+						</DropdownMenuItem>
+					)}
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
