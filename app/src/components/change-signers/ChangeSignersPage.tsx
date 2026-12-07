@@ -435,6 +435,9 @@ function ChangeSignersWizard({
 						signers={check.signers.completeCount}
 						incomplete={check.signers.incompleteCount}
 						totalWeight={check.signers.totalWeight}
+						incompleteWeight={
+							check.signers.incompleteWeight
+						}
 						threshold={threshold}
 						address={multisig.address}
 						addressMessage={null}

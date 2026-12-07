@@ -25,10 +25,10 @@ const FIELDS = content.common.fields;
 const COPY = content.createMultisig;
 
 /** "3", or "3 (+1 incomplete)". */
-function signersLabel(signers: number, incomplete: number) {
+function withIncomplete(value: number, incomplete: number) {
 	return incomplete
-		? COPY.preview.signersIncomplete(signers, incomplete)
-		: signers;
+		? COPY.preview.withIncomplete(value, incomplete)
+		: value;
 }
 
 /**
@@ -39,6 +39,7 @@ export function PreviewStrip({
 	signers,
 	incomplete,
 	totalWeight,
+	incompleteWeight,
 	threshold,
 	address,
 	className,
@@ -46,6 +47,7 @@ export function PreviewStrip({
 	signers: number;
 	incomplete: number;
 	totalWeight: number;
+	incompleteWeight: number;
 	threshold: number;
 	address: string | null;
 	className?: string;
@@ -59,10 +61,10 @@ export function PreviewStrip({
 			data-testid="create-preview-strip"
 		>
 			<StripStat label={FIELDS.signers}>
-				{signersLabel(signers, incomplete)}
+				{withIncomplete(signers, incomplete)}
 			</StripStat>
 			<StripStat label={FIELDS.totalWeight}>
-				{totalWeight}
+				{withIncomplete(totalWeight, incompleteWeight)}
 			</StripStat>
 			<StripStat label={FIELDS.threshold}>
 				{thresholdLabel({ threshold, totalWeight })}
@@ -100,6 +102,7 @@ export function PreviewCard({
 	signers,
 	incomplete,
 	totalWeight,
+	incompleteWeight,
 	threshold,
 	address,
 	addressMessage,
@@ -113,6 +116,7 @@ export function PreviewCard({
 	signers: number;
 	incomplete: number;
 	totalWeight: number;
+	incompleteWeight: number;
 	threshold: number;
 	address: string | null;
 	addressMessage: string | null;
@@ -154,12 +158,22 @@ export function PreviewCard({
 						className={cn('text-12', !setUp && muted)}
 						data-testid="create-preview-signers"
 					>
-						{setUp ? signersLabel(signers, incomplete) : 0}
+						{setUp
+							? withIncomplete(signers, incomplete)
+							: 0}
 					</span>
 				</SummaryRow>
 				<SummaryRow label={FIELDS.totalWeight}>
-					<span className={cn('text-12', !setUp && muted)}>
-						{setUp ? totalWeight : 0}
+					<span
+						className={cn('text-12', !setUp && muted)}
+						data-testid="create-preview-total-weight"
+					>
+						{setUp
+							? withIncomplete(
+									totalWeight,
+									incompleteWeight,
+								)
+							: 0}
 					</span>
 				</SummaryRow>
 				<SummaryRow label={FIELDS.threshold}>

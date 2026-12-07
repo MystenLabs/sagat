@@ -141,8 +141,8 @@ export interface SignersCheck {
 	incompleteCount: number;
 	/** Sum of the complete signers' weights. */
 	totalWeight: number;
-	/** Sum of the weights of signers whose address has no key yet. */
-	pendingWeight: number;
+	/** Sum of the incomplete signers' weights: same rows as incompleteCount. */
+	incompleteWeight: number;
 	tooFewSigners: boolean;
 	/** Left of the disabled Continue; null when nothing is blocking. */
 	blockedMessage: string | null;
@@ -249,10 +249,8 @@ export function checkSigners<T extends SignerDraft>({
 	const totalWeight = sumWeight(
 		signers.filter((_, i) => checks[i].complete),
 	);
-	const pendingWeight = sumWeight(
-		signers.filter(
-			(_, i) => checks[i].status.kind === 'no-key',
-		),
+	const incompleteWeight = sumWeight(
+		signers.filter((_, i) => !checks[i].complete),
 	);
 	const tooFewSigners = signers.length < CONFIG.MIN_MEMBERS;
 
@@ -297,7 +295,7 @@ export function checkSigners<T extends SignerDraft>({
 		completeCount,
 		incompleteCount,
 		totalWeight,
-		pendingWeight,
+		incompleteWeight,
 		tooFewSigners,
 		blockedMessage: tooFewSigners ? null : blockedMessage,
 		addressMessage,

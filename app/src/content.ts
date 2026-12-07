@@ -506,10 +506,10 @@ export const content = {
 				'How much signer weight a proposal needs before it can be executed.',
 			ofTotalWeight: (
 				totalWeight: number,
-				pendingWeight: number,
+				incompleteWeight: number,
 			) =>
-				pendingWeight > 0
-					? `of ${totalWeight + pendingWeight} total weight (${pendingWeight} pending)`
+				incompleteWeight > 0
+					? `of ${totalWeight + incompleteWeight} total weight (${incompleteWeight} incomplete)`
 					: `of ${totalWeight} total weight`,
 		},
 
@@ -562,10 +562,8 @@ export const content = {
 			notSet: 'Not set',
 			live: 'Live preview of the current setup',
 			/** "3 (+1 incomplete)". */
-			signersIncomplete: (
-				signers: number,
-				incomplete: number,
-			) => `${signers} (+${incomplete} incomplete)`,
+			withIncomplete: (value: number, incomplete: number) =>
+				`${value} (+${incomplete} incomplete)`,
 		},
 
 		nextSteps: {

@@ -194,6 +194,11 @@ test.describe('create multisig wizard', () => {
 				1,
 			),
 		);
+		await expect(
+			page.getByTestId('create-preview-total-weight'),
+		).toHaveText(
+			content.createMultisig.preview.withIncomplete(1, 1),
+		);
 
 		await signInViaApi(dave);
 		await row
