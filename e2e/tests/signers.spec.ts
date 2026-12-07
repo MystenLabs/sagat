@@ -201,6 +201,17 @@ test.describe('overview and signers', () => {
 				'pending',
 			);
 			await expect(her).toContainText('Invited');
+			await her.getByTestId('member-status-help').click();
+			const help = page.getByRole('dialog');
+			await expect(help).toContainText(
+				content.signers.status.pendingHelp,
+			);
+			await expect(
+				help.getByTestId('learn-more-link'),
+			).toHaveAttribute(
+				'href',
+				/\/guide\/create-a-pod#accept-an-invitation$/,
+			);
 
 			// The setup card has the numbers, when the account was created
 			// and by whom: the signed-in key, named by its label.

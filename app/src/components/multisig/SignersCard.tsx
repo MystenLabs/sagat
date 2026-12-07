@@ -1,7 +1,8 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useId, type ReactNode } from 'react';
+import { Info } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { content } from '@/content';
 import {
@@ -12,13 +13,28 @@ import {
 import { cn } from '@/lib/utils';
 
 import { cardClass, CardHeading } from '../ui/card';
+import { LearnMoreLink } from '../ui/learn-more-link';
+import {
+	Popover,
+	PopoverArrow,
+	PopoverContent,
+	PopoverTrigger,
+} from '../ui/popover';
 import {
 	tableClass,
 	tableHeadRowClass,
 	tableRowClass,
 } from '../ui/table';
+import {
+	tooltipArrowClass,
+	tooltipPopupClass,
+} from '../ui/tooltip';
 import { SignerName } from './SignerName';
 import { SignerStatusChip } from './SignerStatusChip';
+
+const STATUS = content.signers.status;
+const INVITATION_DOCS =
+	'/guide/create-a-pod#accept-an-invitation';
 
 /**
  * The signer set as a card: a numbered row per key with its name over its
@@ -80,9 +96,12 @@ export function SignersCard({
 export function SignersTable({
 	rows,
 	menu,
+	explainInvited = true,
 }: {
 	rows: SignerEntry[];
 	menu?: (row: SignerEntry) => ReactNode;
+	/** Off for a set that no longer acts, where the tooltip would be untrue. */
+	explainInvited?: boolean;
 }) {
 	return (
 		<table className={tableClass}>
@@ -94,7 +113,7 @@ export function SignersTable({
 					<th className="w-12 px-3 sm:w-16">
 						{content.common.fields.weight}
 					</th>
-					<th className="w-24 px-3 sm:w-26">
+					<th className="w-25 px-3 sm:w-26">
 						{content.signers.columns.invitation}
 					</th>
 					{menu && <th className="w-11" />}
@@ -139,7 +158,13 @@ export function SignersTable({
 							{row.member.weight}
 						</td>
 						<td className="px-3 py-2.5">
-							<SignerStatusChip status={row.status} />
+							<div className="flex items-center gap-1">
+								<SignerStatusChip status={row.status} />
+								{explainInvited &&
+									row.status === 'pending' && (
+										<InvitedHelp />
+									)}
+							</div>
 						</td>
 						{menu && (
 							<td className="pr-1 text-right">
@@ -150,5 +175,44 @@ export function SignersTable({
 				))}
 			</tbody>
 		</table>
+	);
+}
+
+/** What the Invited status means, on hover, focus or tap. */
+function InvitedHelp() {
+	const [open, setOpen] = useState(false);
+	// A popover, not a tooltip, so a tap opens it too.
+	return (
+		<Popover open={open} onOpenChange={setOpen}>
+			<PopoverTrigger
+				openOnHover
+				delay={150}
+				aria-label={STATUS.pendingHelpLabel}
+				data-testid="member-status-help"
+				// Keyboard focus opens it; a mouse press focuses without :focus-visible.
+				onFocus={(event) => {
+					if (event.currentTarget.matches(':focus-visible'))
+						setOpen(true);
+				}}
+				className="flex shrink-0 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				<Info className="size-4" />
+			</PopoverTrigger>
+			<PopoverContent
+				side="top"
+				initialFocus={false}
+				finalFocus={false}
+				className={cn(
+					tooltipPopupClass,
+					'border bg-card text-card-foreground ring-0 duration-150',
+				)}
+			>
+				<p className="text-12 leading-relaxed">
+					{STATUS.pendingHelp}{' '}
+					<LearnMoreLink path={INVITATION_DOCS} />
+				</p>
+				<PopoverArrow className={tooltipArrowClass} />
+			</PopoverContent>
+		</Popover>
 	);
 }
