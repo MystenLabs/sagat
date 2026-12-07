@@ -1068,6 +1068,16 @@ test.describe('overview and signers', () => {
 			'enable-signer-changes-pending',
 		);
 		await page.goto(members);
+		await expect(
+			page
+				.getByTestId('signers-card')
+				.getByTestId('learn-more-link'),
+		).toHaveAttribute(
+			'href',
+			docsUrl(
+				'/guide/signer-changes#enable-signer-changes',
+			),
+		);
 
 		const created = page.waitForResponse((response) =>
 			isCreateRequest(response.request()),
