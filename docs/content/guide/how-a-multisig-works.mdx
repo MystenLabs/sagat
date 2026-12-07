@@ -51,7 +51,7 @@ Alice cannot act alone, and Bob and Carol cannot act without her.
 
 The address is a hash of the threshold and of every signer’s public key and weight, in the order you list them. Change any of these and you get a different address. That is why the address preview changes as you edit the form, and why the app refuses a second pod with exactly the same signers, weights and threshold.
 
-An existing pod’s signers, weights and threshold change only through a signer change that its signers approve, and the pod keeps its address and balances; a new pod created with a different setup has its own address and its own balances.
+An existing pod’s signers, weights and threshold change only through a [signer change](/guide/signer-changes) that its signers approve, and the pod keeps its address and balances; a new pod created with a different setup has its own address and its own balances.
 
 ## Pods and networks
 
@@ -59,7 +59,7 @@ A pod and its address are the same on every Sui network. Proposals and balances 
 
 ## Signer sets
 
-A Sui address can have [aliases](https://docs.sui.io/develop/transactions/transaction-auth/address-aliases): other addresses allowed to sign for it, set per network. Each alias of a pod’s address is another signer set, with its own signers and threshold, and Sui accepts it in place of the pod’s own signers. Nearly every pod has one signer set, the signers it was created with, and none of what follows shows.
+A Sui address can have [aliases](https://docs.sui.io/develop/transactions/transaction-auth/address-aliases): other addresses allowed to sign for it, set per network. Each alias of a pod’s address is another signer set, with its own signers and threshold, and Sui accepts it in place of the pod’s own signers. Nearly every pod has one signer set: the signers it was created with, or the ones a [signer change](/guide/signer-changes) put in their place on that network. For such a pod, none of what follows shows.
 
 The **Members** page shows the signer sets of the network you have selected, which the **Setup** card names in its **Network** row. When the pod’s address has aliases on that network:
 

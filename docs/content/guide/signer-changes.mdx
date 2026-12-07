@@ -1,0 +1,213 @@
+---
+title: Change signers
+description: Add, remove or replace a pod’s signers, or change their weights and the threshold, while the pod keeps its address and funds.
+---
+
+A signer change replaces a pod’s signers, weights or threshold with new ones. The pod keeps its address, so its funds, its objects and anything that points to the address stay where they are.
+
+## How it works
+
+A pod’s address is made from the signers it was created with, see [Why the address depends on the setup](/guide/how-a-multisig-works#why-the-address-depends-on-the-setup). A Sui address can also let other addresses sign for it, its [address aliases](https://docs.sui.io/develop/transactions/transaction-auth/address-aliases). A signer change is one transaction from the pod that adds the new signers, as a multisig of their own, to the aliases of the pod’s address and removes the signers they replace. From then on Sui accepts the new signers’ signatures for the pod’s address on that network, and no longer the old ones’.
+
+Pods adds nothing of its own on chain. A signer change is an ordinary proposal from the pod, signed by its signers, that uses Sui’s own multisig and address aliases. The transaction also lists the signers before and after the change, so anyone can check what it does without Pods.
+
+One change can:
+
+- add a signer
+- remove a signer
+- replace a signer’s key with another one
+- change a signer’s weight
+- change the threshold
+- reorder the signers
+
+It can combine any of these. A change applies to one [network](#networks).
+
+## Enable signer changes
+
+Before the first change on a network, signer changes have to be enabled for the pod there. This takes one proposal, once per network. It creates the record Sui keeps of the pod’s aliases on that network, and changes nothing about who signs: the same signers control the pod afterwards.
+
+Until it is done, the pod’s **Members** page says “Signer changes aren’t enabled for this pod on Mainnet yet.”, naming the network you have selected.
+
+![The Signers card on a pod’s Members page on Mainnet, with the note that signer changes aren’t enabled yet, a Learn more link and the Enable signer changes button](/screenshots/signer-changes-enable.png)
+
+1. Open the pod’s **Members** page on the network you want.
+2. On the **Signers** card, press **Enable signer changes**. This creates a proposal of that title, and your wallet asks you to sign it as for any proposal you make.
+3. The other signers sign it, and any signer executes it, like any [proposal](/guide/proposals).
+
+The pod pays the gas, so it needs some SUI on that network. Enabling on Testnet does not enable Mainnet: do it again on each network where you want to change signers.
+
+## Make a change
+
+Any signer who has accepted can propose a change, once signer changes are enabled on the selected network. Start from the pod’s **Members** page:
+
+- **Add signer**, on the **Signers** card
+- **Replace**, **Change weight** or **Remove**, in a signer’s row menu
+- **Change threshold**, on the **Setup** card
+
+Each opens **Change signers** with the current signers and your edit already started.
+
+1. At **Changes**, edit the signers and the **Approval threshold**. You can make several changes in one go. The same limits apply as when you [create a pod](/guide/create-a-pod#signers-and-threshold): 2 to 10 signers, weights from 1 to 255, and a threshold the remaining signers can reach. To add someone, paste their public key or their address, as in [Signers and public keys](/guide/how-a-multisig-works#signers-and-public-keys).
+2. Press **Review changes**. The **Review** step lists each change, for example “Replace Daniel (weight 1)”, the signers after the change, and the pod’s address, which stays the same. A key that leaves and a key that joins at the same place and weight show as one replace. It also shows when the change expires.
+3. Press **Propose and sign**, and sign in your wallet. Compare your wallet’s own preview with the app’s before you approve.
+
+![The Review step of Change signers replacing Daniel with Priya at weight 1: the change, the three signers after it with their addresses and public keys, a threshold of 2 of 3, and the pod’s Sui address, which stays the same](/screenshots/signer-change-review.png)
+
+You can’t remove yourself or replace your own key: another signer who stays proposes that change. The app refuses a change that gives a set of signers the pod already has.
+
+If the change adds or replaces a key, share the proposal’s link with the new signers. They confirm the change by signing it.
+
+## Sign and execute
+
+A change needs two sets of signatures on the same transaction:
+
+- **The current signers**, at the current threshold, as for any proposal.
+- **The signers after the change**, enough for the new threshold by their new weights. A signer who stays signs once, and that signature counts on both sides. A new signer signs from the proposal’s link.
+
+The proposal’s **Approvals** card shows both counts, **Current signers** and **New signers**. The app offers **Execute** only once both reach their thresholds, and until then names who still has to sign. For example, raising 2 of 3 to 3 of 3 is ready once all three have signed.
+
+![A pending signer change that replaces Daniel with Priya: the Changes card, and the Approvals card with Current signers and New signers each needing 1 more weight and a note that it waits for the new signers](/screenshots/signer-change-proposal.png)
+
+The proposal’s page lists what the change does, worked out by the app from the transaction itself. Before you sign, check it in two places, the app and your wallet’s own preview, and make sure they agree.
+
+Execute the change from the proposal’s page. Executing asks for no new signature: the signatures already collected cover the transaction. From then on, on that network, the new signers control the pod and the signers it replaced can no longer sign for it.
+
+### One change at a time
+
+A pod can have one pending signer change per network. While one is pending, or the proposal that enables changes, the **Members** page links to it, and a new change can start once it is executed, cancelled or expired.
+
+### Expiry
+
+A change expires at the end of the epoch after the one it was proposed in, about two days. An expired change changed nothing: propose it again.
+
+### Cancelling
+
+Any signer who stays can cancel a pending change. A signer the change removes can still sign it, but can’t cancel it. As with any proposal, cancelling doesn’t withdraw signatures already given, see [Cancelling](/guide/proposals#cancelling).
+
+## Open proposals
+
+Open proposals carry over and are counted against the signers after the change. Signatures from signers who stay keep counting, by their new weights and against the new threshold. Signatures from removed signers no longer count, unless their key is in another [signer set](/guide/how-a-multisig-works#signer-sets) of the pod on that network.
+
+A proposal that was ready can need more signatures after a change. If someone executes it with signatures that no longer meet the threshold, Sui refuses it before it runs and no gas is paid, see [Execution](/guide/proposals#execution).
+
+## Signers who leave or join
+
+A signer who is removed can no longer sign for the pod on that network once the change executes, and the pod leaves their list of pods there. On every other network they stay a signer until a change there removes them too.
+
+A new signer who signed the change has accepted the pod once it executes. Any other new signer gets an [invitation](/guide/create-a-pod#accept-an-invitation) after it executes, and shows as **Invited** on the **Members** page until they answer. The change’s page names who will get one.
+
+## Networks
+
+A pod and its address are the same on every network, but its signers are set per network. A change on Testnet changes the signers on Testnet only: Mainnet keeps the signers it had. To make the same change on both, enable signer changes and propose the change on each network.
+
+When a pod’s signers differ on another network, its **Members** page says so, for example “This pod’s signers are different on Mainnet.” On a network where a change has replaced them, the signers the pod was created with show under **Original signers**: the address was made from them, but they no longer control it there. See [Signer sets](/guide/how-a-multisig-works#signer-sets).
+
+## Verify a change outside Pods
+
+This section is for readers who want to check a signer change with their own tools, without the app or the API. Everything the app shows about a change comes from the transaction itself. The [Pods SDK](https://github.com/MystenLabs/sagat/tree/main/sdk) builds it with `buildSignerChange` and checks it with `checkSignerChange`.
+
+### What the transaction contains
+
+- **Sender and gas.** The pod is the sender and pays the gas.
+- **Two calls.** `0x2::address_alias::add` with the new signer set’s address, and `0x2::address_alias::remove` with the address of the set it replaces. `add` comes first, so the pod never has zero aliases. When the pod’s alias set is full, `remove` comes first. A change has no other commands and never calls `replace_all`.
+- **The pod’s alias object.** Both calls take the pod’s `AddressAliases` object on that network. Its ID is derived from `0xa` and the pod’s address, so it is the same on every network. The SDK’s `deriveAliasesObjectId` gives it.
+- **An expiration.** `ValidDuring`, from the epoch the change was built in to the next one, with the chain identifier of the network.
+
+The proposal that enables signer changes is a single call, `0x2::address_alias::enable`, on the shared object `0xa`, with the pod as sender. Until it executes, the pod’s alias set on that network is its own address.
+
+### The record of signers
+
+The transaction also lists the signers before and after the change, as pure inputs that no command uses. Each is a string of UTF-8 JSON with its fields in a fixed order and `"version": 1`:
+
+1. One `signer_change` input, first: the pod’s address as `account`, and its alias set `before` and `after` the change.
+2. One input per address in `before` and `after` together, in ascending order:
+   - `signer_set`, for a signer set Pods knows: its `address`, `threshold` and `members`, each a `publicKey` with its `weight`, in the set’s order.
+   - `other_signer_set`, with only its `address`, for an alias Pods can’t identify.
+
+Addresses are full length, lowercase and start with `0x`. Lists are sorted, with no repeats. Keys are in Sui’s public key format: base64 of the scheme flag and the key bytes. The JSON has no spaces, and holds no names or labels.
+
+For example, the first change on a network, replacing one of three signers, carries these three inputs (spaces added):
+
+```json
+{
+  "type": "signer_change",
+  "version": 1,
+  "account": "<pod address>",
+  "before": ["<pod address>"],
+  "after": ["<new set address>"]
+}
+{
+  "type": "signer_set",
+  "version": 1,
+  "address": "<new set address>",
+  "threshold": 2,
+  "members": [
+    { "publicKey": "<key A>", "weight": 1 },
+    { "publicKey": "<key B>", "weight": 1 },
+    { "publicKey": "<key D>", "weight": 1 }
+  ]
+}
+{
+  "type": "signer_set",
+  "version": 1,
+  "address": "<pod address>",
+  "threshold": 2,
+  "members": [
+    { "publicKey": "<key A>", "weight": 1 },
+    { "publicKey": "<key B>", "weight": 1 },
+    { "publicKey": "<key C>", "weight": 1 }
+  ]
+}
+```
+
+Here the new set’s address happens to sort before the pod’s.
+
+### Check a change yourself
+
+Get the transaction bytes, in base64, from **Show raw transaction** on the proposal’s page or from **Download** in its menu on the **Proposals** page, or read the transaction in an explorer once it has executed. `Transaction.from` in the Sui TypeScript SDK decodes them. Each record input is a BCS string: a length, then the UTF-8 text.
+
+1. Find exactly one `signer_change` input, then one input per address in `before` and `after`, each exactly as described above.
+2. Require `account` to be the transaction’s sender.
+3. Rebuild each `signer_set`’s address from its keys, weights and threshold, in order, and require it to equal `address`. `MultiSigPublicKey.fromPublicKeys` in the [Sui TypeScript SDK](https://sdk.mystenlabs.com/sui/cryptography/signers/multisig) does this. The addresses the calls add and remove must both be `signer_set` entries.
+4. Read the pod’s alias set from a Sui full node you choose, on the network the expiration names, and require it to equal `before`.
+5. Apply the transaction’s `add` and `remove` calls to that set, in order, and require the result to equal `after`.
+
+The added `signer_set` is then who controls the pod on that network once the change executes, in place of the removed one. After it has executed, the node’s alias set equals `after`, until another change.
+
+### With the SDK
+
+`checkSignerChange` runs these checks. It also refuses any command other than the two alias calls on the pod’s alias object, and any other unused input. You pass the alias set you read yourself:
+
+```ts
+import {
+	ALIAS_OBJECT_INCLUDE,
+	checkSignerChange,
+	decodeAliasSet,
+	deriveAliasesObjectId,
+} from '@mysten/sagat';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Transaction } from '@mysten/sui/transactions';
+
+// `bytes`: the transaction in base64.
+const data = Transaction.from(bytes).getData();
+const pod = data.sender!;
+
+const client = new SuiGrpcClient({
+	network: 'mainnet',
+	baseUrl: 'https://fullnode.mainnet.sui.io:443',
+});
+const { objects } = await client.getObjects({
+	objectIds: [deriveAliasesObjectId(pod)],
+	include: ALIAS_OBJECT_INCLUDE,
+});
+const { aliases } = decodeAliasSet(pod, objects[0]);
+
+// Throws a SignerChangeError whose `reason` names the failed check.
+const { before, after, oldSet, newSet } = checkSignerChange(
+	data,
+	aliases,
+);
+```
+
+`oldSet` and `newSet` are the removed and added `signer_set` entries.
+
+A transaction that calls the alias module without a valid record of signers is not a signer change made in Pods, see [Signing](/guide/proposals#signing).
