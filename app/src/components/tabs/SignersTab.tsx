@@ -477,7 +477,10 @@ export function SignersTab() {
 												networkLabel(network),
 											)}
 										</p>
-										<SignersTable rows={originalRows} />
+										<SignersTable
+											rows={originalRows}
+											explainInvited={false}
+										/>
 									</FoldedRow>
 								)}
 							</>

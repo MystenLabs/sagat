@@ -1308,6 +1308,9 @@ export const content = {
 			accepted: 'Accepted',
 			rejected: 'Rejected',
 			pending: 'Invited',
+			pendingHelpLabel: 'About the Invited status',
+			pendingHelp:
+				'This key already counts toward approvals. Accepting confirms it’s theirs, adds the pod to their sidebar and lets them create and cancel proposals.',
 		},
 		loadError:
 			'The latest pod details couldn’t be loaded, so this may be out of date.',

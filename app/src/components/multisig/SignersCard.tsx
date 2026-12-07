@@ -80,9 +80,12 @@ export function SignersCard({
 export function SignersTable({
 	rows,
 	menu,
+	explainInvited = true,
 }: {
 	rows: SignerEntry[];
 	menu?: (row: SignerEntry) => ReactNode;
+	/** Off for a set that no longer acts, where the explanation would be untrue. */
+	explainInvited?: boolean;
 }) {
 	return (
 		<table className={tableClass}>
@@ -139,7 +142,10 @@ export function SignersTable({
 							{row.member.weight}
 						</td>
 						<td className="px-3 py-2.5">
-							<SignerStatusChip status={row.status} />
+							<SignerStatusChip
+								status={row.status}
+								explain={explainInvited}
+							/>
 						</td>
 						{menu && (
 							<td className="pr-1 text-right">

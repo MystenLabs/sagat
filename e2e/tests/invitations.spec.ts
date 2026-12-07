@@ -586,11 +586,13 @@ test.describe('invitations', () => {
 		const alice = createIdentity('alice');
 		const bob = createIdentity('bob');
 		const carol = await createActor('carol');
+		// Bob stays invited, so the folded original signers show an Invited chip.
 		const multisig = await setupMultisig({
 			creator: alice,
 			members: [bob],
 			threshold: 2,
 			name: 'Treasury',
+			accept: false,
 		});
 		// Carol's own pod, whose signer set the pod then adds.
 		const recovery = await setupMultisig({
@@ -689,5 +691,14 @@ test.describe('invitations', () => {
 			'This pod’s address was made from these signers. They don’t control it on Localnet.',
 		);
 		await expectAliceAndBob(folded);
+		// The original set no longer acts, so its Invited chip doesn't explain itself.
+		await expect(
+			folded.locator(
+				`[data-testid="member-item"][data-address="${bob.address}"]`,
+			),
+		).toHaveAttribute('data-status', 'pending');
+		await expect(
+			folded.getByTestId('member-status-help'),
+		).toHaveCount(0);
 	});
 });
