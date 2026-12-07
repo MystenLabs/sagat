@@ -487,20 +487,15 @@ export function SignersTab() {
 						}
 					>
 						{offerEnable && (
-							<div className="flex flex-col gap-1">
-								<p
-									className="text-13 text-muted-foreground"
-									data-testid="signer-changes-not-enabled"
-								>
-									{COPY.signerChangesNotEnabled(
-										networkLabel(network),
-									)}
-								</p>
-								<p className="text-13 text-muted-foreground">
-									{COPY.enableSignerChangesWhy}{' '}
-									<LearnMoreLink path={ENABLE_DOCS} />
-								</p>
-							</div>
+							<p
+								className="text-13 text-muted-foreground"
+								data-testid="signer-changes-not-enabled"
+							>
+								{COPY.signerChangesNotEnabled(
+									networkLabel(network),
+								)}{' '}
+								<LearnMoreLink path={ENABLE_DOCS} />
+							</p>
 						)}
 						{several && main && (
 							<SetThreshold set={main.set} />

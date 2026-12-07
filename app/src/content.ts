@@ -1279,10 +1279,7 @@ export const content = {
 		},
 		/** Atop the Signers card until signer changes are enabled; the button beside it. */
 		signerChangesNotEnabled: (network: string) =>
-			`Signer changes aren’t enabled for this pod on ${network} yet. Enabling them takes one proposal that the signers approve.`,
-		/** After `signerChangesNotEnabled`, before its Learn more link. */
-		enableSignerChangesWhy:
-			'It’s a one-time step Sui needs before signers can change, and it doesn’t change who signs.',
+			`Signer changes aren’t enabled for this pod on ${network} yet. Enabling them takes one proposal, once, and doesn’t change who signs.`,
 		/** The Signers card's button, and the title of the proposal it creates. */
 		enableSignerChanges: 'Enable signer changes',
 		enableSignerChangesPending: (network: string) =>
