@@ -327,12 +327,12 @@ jobs:
 
   ui-e2e:
     name: UI E2E Tests (${{ matrix.shard }}/${{ strategy.job-total }})
-    # Larger runner: Playwright runs its CI workers alongside the local network, API and app.
-    runs-on: ubuntu-ghcloud
+    # Sharded across free standard runners on this public repo.
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     # The Playwright image ships Chromium, its system libraries and Node. Bump
     # the tag together with the @playwright/test pin in e2e/package.json.
     container:
@@ -401,7 +401,7 @@ jobs:
       # Playwright starts the local Sui network, the API and a server for the
       # app built above (see e2e/playwright.config.ts).
       - name: Run UI E2E tests
-        run: bun run test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: bun run test --workers=2 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: e2e
         env:
           E2E_APP_SERVER: prebuilt
