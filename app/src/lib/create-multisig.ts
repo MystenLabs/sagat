@@ -143,6 +143,8 @@ export interface SignersCheck {
 	totalWeight: number;
 	/** Sum of the incomplete signers' weights: same rows as incompleteCount. */
 	incompleteWeight: number;
+	/** totalWeight plus incompleteWeight: the total the threshold row shows. */
+	shownWeight: number;
 	tooFewSigners: boolean;
 	/** Left of the disabled Continue; null when nothing is blocking. */
 	blockedMessage: string | null;
@@ -296,6 +298,7 @@ export function checkSigners<T extends SignerDraft>({
 		incompleteCount,
 		totalWeight,
 		incompleteWeight,
+		shownWeight: totalWeight + incompleteWeight,
 		tooFewSigners,
 		blockedMessage: tooFewSigners ? null : blockedMessage,
 		addressMessage,

@@ -309,6 +309,7 @@ describe('signer checks', () => {
 		});
 		expect(check.totalWeight).toBe(1);
 		expect(check.incompleteWeight).toBe(9);
+		expect(check.shownWeight).toBe(10);
 	});
 
 	test('a complete setup continues, with the address the SDK derives', () => {

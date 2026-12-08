@@ -68,7 +68,8 @@ export function ChangesStep({
 }) {
 	const kept = rows.filter((row) => !row.removed);
 	const atMax = kept.length >= CONFIG.MAX_MEMBERS;
-	const { totalWeight, incompleteWeight } = check.signers;
+	const { totalWeight, shownWeight, incompleteWeight } =
+		check.signers;
 	const currentTotal = sumWeight(current.members);
 	const update = (
 		id: string,
@@ -156,6 +157,7 @@ export function ChangesStep({
 			<ThresholdSection
 				threshold={threshold}
 				totalWeight={totalWeight}
+				shownWeight={shownWeight}
 				incompleteWeight={incompleteWeight}
 				// Not the total: a threshold above it is the error state.
 				max={CONFIG.MAX_WEIGHT * CONFIG.MAX_MEMBERS}
@@ -163,8 +165,7 @@ export function ChangesStep({
 				testId="change"
 				currently={
 					(threshold !== current.threshold ||
-						totalWeight + incompleteWeight !==
-							currentTotal) && (
+						shownWeight !== currentTotal) && (
 						<span className="text-12 text-muted-foreground">
 							{COPY.currently(
 								content.common.thresholdLabel(

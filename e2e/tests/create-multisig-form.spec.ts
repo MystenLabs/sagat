@@ -190,7 +190,7 @@ test.describe('create multisig wizard', () => {
 			page.getByTestId('create-total-weight'),
 		).toHaveText(
 			content.createMultisig.signersStep.ofTotalWeight(
-				1,
+				2,
 				1,
 			),
 		);

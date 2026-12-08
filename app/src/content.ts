@@ -504,13 +504,10 @@ export const content = {
 			thresholdTitle: 'Approval threshold',
 			thresholdDescription:
 				'How much signer weight a proposal needs before it can be executed.',
-			ofTotalWeight: (
-				totalWeight: number,
-				incompleteWeight: number,
-			) =>
-				incompleteWeight > 0
-					? `of ${totalWeight + incompleteWeight} total weight (${incompleteWeight} incomplete)`
-					: `of ${totalWeight} total weight`,
+			ofTotalWeight: (total: number, incomplete: number) =>
+				incomplete > 0
+					? `of ${total} total weight (${incomplete} incomplete)`
+					: `of ${total} total weight`,
 		},
 
 		signerRow: {
