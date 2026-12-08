@@ -7,6 +7,7 @@ import {
 } from '@mysten/dapp-kit-react';
 import { useMemo, type ReactElement } from 'react';
 import {
+	matchPath,
 	Navigate,
 	Route,
 	Routes,
@@ -207,7 +208,16 @@ export function AppRouter() {
 
 	// Full auth routes - require wallet + API auth. Wallet-only routes
 	// connect without asking for the sign-in signature.
-	if (!currentAccount) return <ConnectWalletCard />;
+	if (!currentAccount)
+		return (
+			<ConnectWalletCard
+				description={
+					matchPath('/me', location.pathname)
+						? content.me.connect
+						: undefined
+				}
+			/>
+		);
 
 	// Wallet-only routes - require wallet but not API auth
 	if (authLevel === 'wallet') return renderRoutes;

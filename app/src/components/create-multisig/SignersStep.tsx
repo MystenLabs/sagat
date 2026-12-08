@@ -153,6 +153,8 @@ export function SignersStep({
 			<ThresholdSection
 				threshold={threshold}
 				totalWeight={check.totalWeight}
+				shownWeight={check.shownWeight}
+				incompleteWeight={check.incompleteWeight}
 				max={maxThreshold}
 				onChange={onThresholdChange}
 				testId="create"
@@ -253,6 +255,8 @@ export function AtMaxTooltip({
 export function ThresholdSection({
 	threshold,
 	totalWeight,
+	shownWeight,
+	incompleteWeight,
 	max,
 	onChange,
 	testId,
@@ -263,6 +267,10 @@ export function ThresholdSection({
 }: {
 	threshold: number;
 	totalWeight: number;
+	/** The total the row shows, incomplete signers included. */
+	shownWeight: number;
+	/** Weight of incomplete signers: in the shown total, not in the bar. */
+	incompleteWeight: number;
 	max: number;
 	onChange: (threshold: number) => void;
 	/** Prefix of the stepper's, the total weight's and the notices' test ids. */
@@ -300,7 +308,10 @@ export function ThresholdSection({
 					className="text-16 text-foreground-secondary"
 					data-testid={`${testId}-total-weight`}
 				>
-					{COPY.signersStep.ofTotalWeight(totalWeight)}
+					{COPY.signersStep.ofTotalWeight(
+						shownWeight,
+						incompleteWeight,
+					)}
 				</span>
 				{currently}
 			</div>

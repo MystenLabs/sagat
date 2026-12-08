@@ -141,6 +141,10 @@ export interface SignersCheck {
 	incompleteCount: number;
 	/** Sum of the complete signers' weights. */
 	totalWeight: number;
+	/** Sum of the incomplete signers' weights: same rows as incompleteCount. */
+	incompleteWeight: number;
+	/** totalWeight plus incompleteWeight: the total the threshold row shows. */
+	shownWeight: number;
 	tooFewSigners: boolean;
 	/** Left of the disabled Continue; null when nothing is blocking. */
 	blockedMessage: string | null;
@@ -247,6 +251,9 @@ export function checkSigners<T extends SignerDraft>({
 	const totalWeight = sumWeight(
 		signers.filter((_, i) => checks[i].complete),
 	);
+	const incompleteWeight = sumWeight(
+		signers.filter((_, i) => !checks[i].complete),
+	);
 	const tooFewSigners = signers.length < CONFIG.MIN_MEMBERS;
 
 	// Rows that hold Continue back, by index.
@@ -290,6 +297,8 @@ export function checkSigners<T extends SignerDraft>({
 		completeCount,
 		incompleteCount,
 		totalWeight,
+		incompleteWeight,
+		shownWeight: totalWeight + incompleteWeight,
 		tooFewSigners,
 		blockedMessage: tooFewSigners ? null : blockedMessage,
 		addressMessage,
