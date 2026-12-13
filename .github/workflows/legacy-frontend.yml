@@ -5,8 +5,20 @@ name: Legacy Frontend
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'api/**'
+      - 'sdk/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/legacy-frontend.yml'
   push:
     branches: [main]
+    paths:
+      - 'api/**'
+      - 'sdk/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/legacy-frontend.yml'
 
 permissions:
   contents: read
@@ -18,7 +30,7 @@ concurrency:
 jobs:
   legacy-ui-e2e:
     name: Legacy Frontend E2E Tests
-    runs-on: ubuntu-ghcloud
+    runs-on: ubuntu-latest
     container:
       # Tag follows @playwright/test in sagat-legacy's e2e/package.json, not main's.
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
@@ -116,7 +128,7 @@ jobs:
           # Leaves Playwright no legacy API to fall back on.
           rm -rf "$GITHUB_WORKSPACE/legacy/api"
           unset CI
-          bun run test --workers=6 --retries=1 --forbid-only --reporter=github,list,html
+          bun run test --workers=2 --retries=1 --forbid-only --reporter=github,list,html
 
       - name: Print API log
         if: ${{ failure() }}
