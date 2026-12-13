@@ -20,6 +20,7 @@ export function v1Proposal(
 		description: null,
 		createdAt: '2026-11-23T10:00:00.000Z',
 		signatures: [],
+		signedBy: fields.signatures ?? [],
 		signerSets: [],
 		notActingSets: [],
 		signerChange: null,
@@ -30,6 +31,7 @@ export function v1Proposal(
 		},
 		executedVia: null,
 		signerSetsStale: false,
+		publicKeys: {},
 		...fields,
 	};
 }

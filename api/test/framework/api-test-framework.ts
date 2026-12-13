@@ -85,6 +85,10 @@ export const signedBy = async (
 		)
 	).signature;
 
+// How many times `value` appears in `text`.
+export const occurrences = (text: string, value: string) =>
+	text.split(value).length - 1;
+
 // The status and JSON body of an error response, to assert both at once.
 export const errorOf = async (response: Response) => ({
 	status: response.status,

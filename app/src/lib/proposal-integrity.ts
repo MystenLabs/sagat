@@ -7,6 +7,7 @@ import type {
 	Account,
 	Proposal,
 	ProposalList,
+	ProposalListItem,
 	SignerSet,
 } from '@mysten/sagat/v1';
 
@@ -42,14 +43,18 @@ export type AppProposal = Proposal & {
 	notActingSets: SignerSet[];
 };
 
+/** An `AppProposal` as the list gives it, without its signatures. */
+export type AppProposalListItem = ProposalListItem &
+	Pick<AppProposal, 'notActingSets'>;
+
 export type AppProposalList = Omit<
 	ProposalList,
 	'proposals'
-> & { proposals: AppProposal[] };
+> & { proposals: AppProposalListItem[] };
 
-export function actingOnly(
-	proposal: Proposal,
-): AppProposal {
+export function actingOnly<P extends ProposalListItem>(
+	proposal: P,
+): P & Pick<AppProposal, 'notActingSets'> {
 	return {
 		...proposal,
 		signerSets: proposal.signerSets.filter(
@@ -62,7 +67,7 @@ export function actingOnly(
 }
 
 export type IntegrityProposal = Pick<
-	AppProposal,
+	AppProposalListItem,
 	| 'transactionBytes'
 	| 'digest'
 	| 'accountAddress'

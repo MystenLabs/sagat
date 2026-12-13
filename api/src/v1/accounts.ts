@@ -38,7 +38,9 @@ import {
 import {
 	toV1Account,
 	toV1AccountProposer,
+	toV1PublicKeys,
 	toV1RemovedAccount,
+	type KeyAddresses,
 } from './serializers';
 
 const addressParams = z.object({
@@ -176,10 +178,16 @@ export const accountRoutes = (app: V1App) => {
 			callerKeys: c.get('publicKeys'),
 			network,
 		});
+		const keys: KeyAddresses = new Map();
 		return {
 			network,
-			accounts: accounts.map(toV1Account),
-			removed: removed.map(toV1RemovedAccount),
+			accounts: accounts.map((account) =>
+				toV1Account(account, keys),
+			),
+			removed: removed.map((account) =>
+				toV1RemovedAccount(account, keys),
+			),
+			publicKeys: toV1PublicKeys(keys),
 		};
 	});
 
@@ -191,14 +199,16 @@ export const accountRoutes = (app: V1App) => {
 			networks: SUPPORTED_NETWORKS,
 			callerKeys: c.get('publicKeys'),
 		});
+		const keys: KeyAddresses = new Map();
 		return {
-			...toV1Account(account),
+			...toV1Account(account, keys),
 			network,
 			signerChangesEnabled: account.signerChangesEnabled,
 			networksWithDifferentSigners:
 				account.networksWithDifferentSigners,
 			proposers: account.proposers.map(toV1AccountProposer),
 			openSignerChange: account.openSignerChange,
+			publicKeys: toV1PublicKeys(keys),
 		};
 	});
 
@@ -209,9 +219,13 @@ export const accountRoutes = (app: V1App) => {
 			network,
 			showRejected: showRejected === 'true',
 		});
+		const keys: KeyAddresses = new Map();
 		return {
 			network,
-			invitations: invitations.map(toV1Account),
+			invitations: invitations.map((account) =>
+				toV1Account(account, keys),
+			),
+			publicKeys: toV1PublicKeys(keys),
 		};
 	});
 

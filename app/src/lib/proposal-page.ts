@@ -63,6 +63,7 @@ type PageProposal = Pick<
 	| 'transactionBytes'
 	| 'checkedSignerSets'
 	| 'signatures'
+	| 'signedBy'
 	| 'proposerAddress'
 	| 'createdAt'
 	| 'accountAddress'
@@ -518,7 +519,7 @@ export interface ChangeHold {
  */
 export function changeHold(
 	proposal: Pick<PageProposal, 'transactionBytes'> & {
-		signatures: readonly { publicKey: string }[];
+		signedBy: readonly { publicKey: string }[];
 	},
 	status: ProposalStatusKey,
 	aliases: AliasRead | undefined,
@@ -539,7 +540,7 @@ export function changeHold(
 	if (!change) return null;
 	const proof = signerChangeProof(
 		change,
-		proposal.signatures.map((sig) => sig.publicKey),
+		proposal.signedBy.map((signer) => signer.publicKey),
 	);
 	if (proof.met) return null;
 	// The pod's alias set moved since the bytes were built.
@@ -567,7 +568,7 @@ export function changeHold(
 export function heldAfterSigning(
 	proposal: Pick<
 		PageProposal,
-		'signatures' | 'transactionBytes'
+		'signedBy' | 'transactionBytes'
 	>,
 	status: ProposalStatusKey,
 	aliases: AliasRead | undefined,
@@ -578,7 +579,7 @@ export function heldAfterSigning(
 		changeHold(
 			{
 				transactionBytes: proposal.transactionBytes,
-				signatures: [...proposal.signatures, { publicKey }],
+				signedBy: [...proposal.signedBy, { publicKey }],
 			},
 			status,
 			aliases,
@@ -830,7 +831,7 @@ function thresholdSignature(
 				reachesThreshold({
 					threshold: set.threshold,
 					currentWeight: calculateCurrentWeight(
-						{ signatures: ordered.slice(0, i + 1) },
+						{ signedBy: ordered.slice(0, i + 1) },
 						set,
 					),
 				}),

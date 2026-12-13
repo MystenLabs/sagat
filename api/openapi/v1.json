@@ -56,13 +56,6 @@
 						"type": "string",
 						"format": "date-time"
 					},
-					"signatures": {
-						"type": "array",
-						"items": {
-							"$ref": "#/components/schemas/ProposalSignature"
-						},
-						"description": "One entry per key that signed."
-					},
 					"signerSets": {
 						"type": "array",
 						"items": {
@@ -79,9 +72,6 @@
 						],
 						"description": "Non-null exactly when kind is `signer_change`."
 					},
-					"events": {
-						"$ref": "#/components/schemas/ProposalEvents"
-					},
 					"executedVia": {
 						"type": ["string", "null"],
 						"description": "The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read."
@@ -89,6 +79,19 @@
 					"signerSetsStale": {
 						"type": "boolean",
 						"description": "True when the alias set could not be read from the chain, so the signer sets are as last read."
+					},
+					"signatures": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ProposalSignature"
+						},
+						"description": "One entry per key that signed."
+					},
+					"events": {
+						"$ref": "#/components/schemas/ProposalEvents"
+					},
+					"publicKeys": {
+						"$ref": "#/components/schemas/PublicKeys"
 					}
 				},
 				"required": [
@@ -103,12 +106,13 @@
 					"proposerAddress",
 					"description",
 					"createdAt",
-					"signatures",
 					"signerSets",
 					"signerChange",
-					"events",
 					"executedVia",
-					"signerSetsStale"
+					"signerSetsStale",
+					"signatures",
+					"events",
+					"publicKeys"
 				]
 			},
 			"ProposalStatusName": {
@@ -119,19 +123,6 @@
 					"SUCCESS",
 					"FAILURE"
 				]
-			},
-			"ProposalSignature": {
-				"type": "object",
-				"properties": {
-					"publicKey": { "type": "string" },
-					"signature": { "type": "string" },
-					"signedAt": {
-						"type": ["string", "null"],
-						"format": "date-time",
-						"description": "When the signature was added; null for signatures recorded before times were kept."
-					}
-				},
-				"required": ["publicKey", "signature", "signedAt"]
 			},
 			"SignerSet": {
 				"type": "object",
@@ -172,11 +163,14 @@
 			"SignerSetMember": {
 				"type": "object",
 				"properties": {
-					"publicKey": { "type": "string" },
+					"address": {
+						"type": "string",
+						"description": "A Sui address."
+					},
 					"weight": { "type": "integer" },
 					"order": { "type": "integer" }
 				},
-				"required": ["publicKey", "weight", "order"]
+				"required": ["address", "weight", "order"]
 			},
 			"ProposalSignerChange": {
 				"type": "object",
@@ -194,16 +188,32 @@
 						"items": {
 							"type": "object",
 							"properties": {
-								"publicKey": { "type": "string" },
+								"address": {
+									"type": "string",
+									"description": "A Sui address."
+								},
 								"label": { "type": "string" }
 							},
-							"required": ["publicKey", "label"]
+							"required": ["address", "label"]
 						},
 						"description": "The account’s labels for the keys the added set brings in, in its order: only the API’s word, for display."
 					}
 				},
 				"required": ["removes", "adds", "labels"],
 				"description": "The API’s reading of the signer change in the transaction bytes, which is only its word: a client reads and checks the bytes itself with the SDK (`checkSignerChange`)."
+			},
+			"ProposalSignature": {
+				"type": "object",
+				"properties": {
+					"signature": { "type": "string" },
+					"signedAt": {
+						"type": ["string", "null"],
+						"format": "date-time",
+						"description": "When the signature was added; null for signatures recorded before times were kept."
+					}
+				},
+				"required": ["signature", "signedAt"],
+				"description": "A Sui serialized signature, which carries its key for every scheme: `parseSerializedSignature` gives the key’s raw bytes and scheme."
 			},
 			"ProposalEvents": {
 				"type": "object",
@@ -266,6 +276,11 @@
 				],
 				"description": "An account audit log event, as stored."
 			},
+			"PublicKeys": {
+				"type": "object",
+				"additionalProperties": { "type": "string" },
+				"description": "Each key the response names by address."
+			},
 			"Error": {
 				"type": "object",
 				"properties": { "error": { "type": "string" } },
@@ -323,7 +338,7 @@
 					"proposals": {
 						"type": "array",
 						"items": {
-							"$ref": "#/components/schemas/Proposal"
+							"$ref": "#/components/schemas/ProposalListItem"
 						}
 					},
 					"hasNextPage": { "type": "boolean" },
@@ -331,7 +346,10 @@
 						"type": ["string", "null"],
 						"description": "Pass as `nextCursor` for the next page. Null when the page is empty."
 					},
-					"perPage": { "type": "integer" }
+					"perPage": { "type": "integer" },
+					"publicKeys": {
+						"$ref": "#/components/schemas/PublicKeys"
+					}
 				},
 				"required": [
 					"network",
@@ -339,7 +357,99 @@
 					"proposals",
 					"hasNextPage",
 					"nextCursor",
-					"perPage"
+					"perPage",
+					"publicKeys"
+				]
+			},
+			"ProposalListItem": {
+				"type": "object",
+				"properties": {
+					"digest": {
+						"type": "string",
+						"description": "A Sui transaction digest."
+					},
+					"accountAddress": {
+						"type": "string",
+						"description": "A Sui address."
+					},
+					"accountName": { "type": ["string", "null"] },
+					"network": { "type": "string" },
+					"kind": {
+						"type": "string",
+						"enum": [
+							"transaction",
+							"alias_call",
+							"signer_change"
+						],
+						"description": "`alias_call` for a transaction that calls `0x2::address_alias`, `signer_change` when it also carries a composition note."
+					},
+					"status": {
+						"$ref": "#/components/schemas/ProposalStatusName"
+					},
+					"ready": {
+						"type": "boolean",
+						"description": "True when one of the acting signer sets in signerSets has reached its threshold. Counted against the sets that act now, also for a proposal that is no longer pending, except a signer change; executedVia names what executed it. A pending signer change also needs the signatures of the new signer set for its own threshold."
+					},
+					"transactionBytes": { "type": "string" },
+					"proposerAddress": {
+						"type": "string",
+						"description": "A Sui address."
+					},
+					"description": { "type": ["string", "null"] },
+					"createdAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"signerSets": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SignerSet"
+						},
+						"description": "The signer sets that act for the account on the proposal's network, now, also for a proposal that is no longer pending; executedVia names what executed it. For a signer change, only the set it replaces: while pending, only while that set acts; once no longer pending, as the change describes it, still flagged acting, since it is the set the proposal was counted against. Then the original set, with acting false, when it is not among them."
+					},
+					"signerChange": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/ProposalSignerChange"
+							},
+							{ "type": "null" }
+						],
+						"description": "Non-null exactly when kind is `signer_change`."
+					},
+					"executedVia": {
+						"type": ["string", "null"],
+						"description": "The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read."
+					},
+					"signerSetsStale": {
+						"type": "boolean",
+						"description": "True when the alias set could not be read from the chain, so the signer sets are as last read."
+					},
+					"signedBy": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"description": "A Sui address."
+						},
+						"description": "The addresses of the keys that signed."
+					}
+				},
+				"required": [
+					"digest",
+					"accountAddress",
+					"accountName",
+					"network",
+					"kind",
+					"status",
+					"ready",
+					"transactionBytes",
+					"proposerAddress",
+					"description",
+					"createdAt",
+					"signerSets",
+					"signerChange",
+					"executedVia",
+					"signerSetsStale",
+					"signedBy"
 				]
 			},
 			"SignatureRequest": {
@@ -364,9 +474,17 @@
 						"items": {
 							"$ref": "#/components/schemas/RemovedAccount"
 						}
+					},
+					"publicKeys": {
+						"$ref": "#/components/schemas/PublicKeys"
 					}
 				},
-				"required": ["network", "accounts", "removed"]
+				"required": [
+					"network",
+					"accounts",
+					"removed",
+					"publicKeys"
+				]
 			},
 			"Account": {
 				"type": "object",
@@ -464,7 +582,10 @@
 			"AccountMember": {
 				"type": "object",
 				"properties": {
-					"publicKey": { "type": "string" },
+					"address": {
+						"type": "string",
+						"description": "A Sui address."
+					},
 					"weight": { "type": "integer" },
 					"order": { "type": "integer" },
 					"answer": {
@@ -476,7 +597,7 @@
 					}
 				},
 				"required": [
-					"publicKey",
+					"address",
 					"weight",
 					"order",
 					"answer",
@@ -496,7 +617,10 @@
 						"description": "A Sui address."
 					},
 					"name": { "type": ["string", "null"] },
-					"publicKey": { "type": "string" },
+					"memberAddress": {
+						"type": "string",
+						"description": "The address of the caller's key that was removed."
+					},
 					"signerSetAddress": {
 						"type": "string",
 						"description": "A Sui address."
@@ -517,7 +641,7 @@
 				"required": [
 					"address",
 					"name",
-					"publicKey",
+					"memberAddress",
 					"signerSetAddress",
 					"eventId",
 					"removedAt",
@@ -582,6 +706,9 @@
 						},
 						"required": ["digest"],
 						"description": "The newest pending signer change on the network that has not expired, or null, as the API reports it; a client reads the transaction from its own node."
+					},
+					"publicKeys": {
+						"$ref": "#/components/schemas/PublicKeys"
 					}
 				},
 				"required": [
@@ -595,7 +722,8 @@
 					"signerChangesEnabled",
 					"networksWithDifferentSigners",
 					"proposers",
-					"openSignerChange"
+					"openSignerChange",
+					"publicKeys"
 				]
 			},
 			"AccountProposer": {
@@ -641,9 +769,12 @@
 						"items": {
 							"$ref": "#/components/schemas/Account"
 						}
+					},
+					"publicKeys": {
+						"$ref": "#/components/schemas/PublicKeys"
 					}
 				},
-				"required": ["network", "invitations"]
+				"required": ["network", "invitations", "publicKeys"]
 			},
 			"InvitationAnswer": {
 				"type": "object",

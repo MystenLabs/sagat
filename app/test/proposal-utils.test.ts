@@ -254,7 +254,7 @@ describe('pendingFilter', () => {
 		threshold: 1,
 		members: [{ publicKey: 'signer', weight: 1, order: 0 }],
 	};
-	const signatures = [
+	const signedBy = [
 		{
 			publicKey: 'signer',
 			signature: 'sig',
@@ -267,9 +267,9 @@ describe('pendingFilter', () => {
 				(transactionBytes) => ({
 					status: 'PENDING' as const,
 					transactionBytes,
-					signatures,
+					signedBy,
 					checkedSignerSets: countSignerSets(
-						{ signatures, accountAddress: '0x1' },
+						{ signedBy, accountAddress: '0x1' },
 						[{ set: multisig, address: '0x1' }],
 						null,
 					),
@@ -300,9 +300,9 @@ describe('pendingFilter', () => {
 		const atThreshold = {
 			status: 'PENDING' as const,
 			transactionBytes: await transfer({ Epoch: 10 }),
-			signatures,
+			signedBy,
 			checkedSignerSets: countSignerSets(
-				{ signatures, accountAddress: '0x1' },
+				{ signedBy, accountAddress: '0x1' },
 				[{ set: multisig, address: '0x1' }],
 				null,
 			),
@@ -349,7 +349,7 @@ describe('countSignerSets', () => {
 
 		const counted = countSignerSets(
 			{
-				signatures: [signature, signature],
+				signedBy: [signature, signature],
 				accountAddress: '0x1',
 			},
 			[
@@ -387,7 +387,7 @@ describe('countSignerSets', () => {
 		});
 		const order = (signerAddress: string | null) =>
 			countSignerSets(
-				{ signatures: [], accountAddress: '0x1' },
+				{ signedBy: [], accountAddress: '0x1' },
 				[
 					set('0x2', false),
 					set('0x3', true),
@@ -527,7 +527,7 @@ describe('rowExecuteSet', () => {
 		};
 		const checkedSignerSets = countSignerSets(
 			{
-				signatures: [
+				signedBy: [
 					{ publicKey: member.publicKey, signature: 'sig' },
 				],
 				accountAddress: '0x1',

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useDAppKit } from '@mysten/dapp-kit-react';
-import { type Proposal } from '@mysten/sagat/v1';
+import { type ProposalListItem } from '@mysten/sagat/v1';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
 import { fromBase64 } from '@mysten/sui/utils';
 import {
@@ -34,7 +34,7 @@ import { useVerifyProposal } from './useVerifyProposal';
 const TOASTS = content.toasts;
 
 interface ExecuteProposalParams {
-	proposal: Proposal;
+	proposal: ProposalListItem;
 	/** The checked signer set that reached its threshold. */
 	signerSet: CountedSignerSet;
 }
@@ -59,7 +59,12 @@ export function useExecuteProposal() {
 			proposal,
 			signerSet,
 		}: ExecuteProposalParams) => {
-			if (proposal.status !== 'PENDING')
+			// The shown proposal may be stale, and a list row has no signatures.
+			const { status, signatures } =
+				await apiV1Client.getProposalByDigest(
+					proposal.digest,
+				);
+			if (status !== 'PENDING')
 				throw new Error(
 					content.proposal.execute.notPending,
 				);
@@ -107,7 +112,7 @@ export function useExecuteProposal() {
 				// Step 2: Only the set's members' signatures, in its key order
 				const orderedSignatures: string[] = [];
 				for (const member of multisigMembers) {
-					const signature = proposal.signatures.find(
+					const signature = signatures.find(
 						(sig) => sig.publicKey === member.publicKey,
 					);
 					if (signature) {
@@ -266,7 +271,7 @@ export function useExecuteOrVerify() {
 	const verify = useVerifyProposal();
 	return {
 		execute: (
-			proposal: Proposal,
+			proposal: ProposalListItem,
 			signerSet: CountedSignerSet,
 			options?: { onError?: () => void },
 		) =>

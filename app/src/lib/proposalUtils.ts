@@ -18,13 +18,14 @@ import {
 	isMember,
 	type AccountSigners,
 	type AppProposal,
+	type AppProposalListItem,
 } from './proposal-integrity';
 import { sameAddress } from './sui-utils';
 import { getExplorerUrl } from './utils';
 
 /** The weight of the set's members whose key signed, each counted once. */
 export const calculateCurrentWeight = (
-	proposal: Pick<Proposal, 'signatures'>,
+	proposal: Pick<Proposal, 'signedBy'>,
 	signerSet: {
 		members: readonly {
 			publicKey: string;
@@ -34,9 +35,8 @@ export const calculateCurrentWeight = (
 ) =>
 	signerSet.members
 		.filter((member) =>
-			proposal.signatures.some(
-				(signature) =>
-					signature.publicKey === member.publicKey,
+			proposal.signedBy.some(
+				(signer) => signer.publicKey === member.publicKey,
 			),
 		)
 		.reduce((total, member) => total + member.weight, 0);
@@ -45,7 +45,7 @@ export interface CountedSignerSet {
 	/** Rebuilt from the members and threshold, never the API's. */
 	address: string;
 	threshold: number;
-	members: SignerSetMember[];
+	members: Omit<SignerSetMember, 'address'>[];
 	currentWeight: number;
 }
 
@@ -53,6 +53,10 @@ export interface CountedSignerSet {
 export type CountedProposal = AppProposal & {
 	checkedSignerSets: CountedSignerSet[];
 };
+
+/** A `CountedProposal` as the list gives it. */
+export type CountedListItem = AppProposalListItem &
+	Pick<CountedProposal, 'checkedSignerSets'>;
 
 /** The weight a signer set still misses to reach its threshold. */
 export function missingWeight(
@@ -75,7 +79,7 @@ export function reachesThreshold(
 
 /** Counts the proposal's signatures in each of `checked`, the sets holding `signerAddress` first, the pod's own leading them. */
 export function countSignerSets(
-	proposal: Pick<Proposal, 'signatures' | 'accountAddress'>,
+	proposal: Pick<Proposal, 'signedBy' | 'accountAddress'>,
 	checked: readonly {
 		set: AccountSigners;
 		address: string;
@@ -189,11 +193,13 @@ export function isPodProposal(
 }
 
 /** A proposal counted against its signer sets that are aliases in `aliases`, or the one making up its address while unread. */
-export function toProposalCardInput(
-	proposal: AppProposal,
+export function toProposalCardInput<
+	P extends AppProposalListItem,
+>(
+	proposal: P,
 	aliases: AliasRead | undefined,
 	signerAddress: string | null | undefined,
-): CountedProposal {
+): P & Pick<CountedProposal, 'checkedSignerSets'> {
 	// A change counts only against the set it replaces: an executed one from its note, an open one once it checks.
 	const change =
 		proposal.status === 'SUCCESS'
@@ -337,7 +343,7 @@ export function pendingFilter(
 		CountedProposal,
 		| 'status'
 		| 'transactionBytes'
-		| 'signatures'
+		| 'signedBy'
 		| 'checkedSignerSets'
 	>,
 	{
@@ -357,8 +363,8 @@ export function pendingFilter(
 		proposal.checkedSignerSets.some(reachesThreshold)
 	)
 		return 'ready';
-	return proposal.signatures.some(
-		(sig) => sig.publicKey === publicKey,
+	return proposal.signedBy.some(
+		(signer) => signer.publicKey === publicKey,
 	) ||
 		(held && !held.some((key) => key === publicKey))
 		? 'waiting'

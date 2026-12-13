@@ -96,7 +96,7 @@ function proposal({
 			signerSets: [listedSet({ ...set, address: '0x1' })],
 		}),
 		checkedSignerSets: countSignerSets(
-			{ signatures, accountAddress: '0x1' },
+			{ signedBy: signatures, accountAddress: '0x1' },
 			[{ set, address: '0x1' }],
 			null,
 		),

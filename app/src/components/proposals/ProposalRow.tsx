@@ -20,7 +20,9 @@ import { useApiAuth } from '@/contexts/ApiAuthContext';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { useExecuteOrVerify } from '@/hooks/useExecuteProposal';
 import { type AliasRead } from '@/lib/alias-set';
+import { apiV1Client } from '@/lib/api';
 import { formatShortDate } from '@/lib/dates';
+import { reportUnexpected } from '@/lib/error-reporting';
 import {
 	buildProposalExport,
 	downloadJson,
@@ -43,8 +45,10 @@ import {
 	rowExecuteSet,
 	shortDigest,
 	shownSignerSet,
-	type CountedProposal,
+	toProposalCardInput,
+	type CountedListItem,
 } from '@/lib/proposalUtils';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 import { SignerName } from '../multisig/SignerName';
@@ -90,7 +94,7 @@ export function ProposalRow({
 	aliases,
 	labels,
 }: {
-	proposal: CountedProposal;
+	proposal: CountedListItem;
 	variant: ProposalsTableVariant;
 	/** Still pending, but past its last epoch. */
 	expired: boolean;
@@ -117,9 +121,33 @@ export function ProposalRow({
 	const signed =
 		pending &&
 		!!currentAddress &&
-		proposal.signatures.some(
-			(sig) => sig.publicKey === currentAddress.publicKey,
+		proposal.signedBy.some(
+			(signer) =>
+				signer.publicKey === currentAddress.publicKey,
 		);
+	// A row has no signatures, so the export reads the proposal.
+	const download = async () => {
+		try {
+			const read = await apiV1Client.getProposalByDigest(
+				proposal.digest,
+			);
+			downloadJson(
+				getProposalExportFilename(read.digest),
+				buildProposalExport(
+					toProposalCardInput(
+						read,
+						aliases,
+						currentAddress?.address,
+					),
+				),
+			);
+		} catch (error) {
+			reportUnexpected(error, {
+				operation: 'proposal-export',
+			});
+			toast.error(content.proposal.load.failed);
+		}
+	};
 	const explorerUrl = proposalExplorerUrl(status, proposal);
 	const shownSet = shownSignerSet(
 		proposal.checkedSignerSets,
@@ -346,14 +374,7 @@ export function ProposalRow({
 						<RowMenu
 							explorerUrl={explorerUrl}
 							canExport={canExportProposal(status)}
-							onDownload={() =>
-								downloadJson(
-									getProposalExportFilename(
-										proposal.digest,
-									),
-									buildProposalExport(proposal),
-								)
-							}
+							onDownload={() => void download()}
 							digest={proposal.digest}
 						/>
 					)}

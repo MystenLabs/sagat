@@ -39,7 +39,12 @@ import {
 	unavailable,
 	type V1App,
 } from './openapi';
-import { toV1Proposal } from './serializers';
+import {
+	toV1Proposal,
+	toV1ProposalListItem,
+	toV1PublicKeys,
+	type KeyAddresses,
+} from './serializers';
 
 const digestParams = z.object({
 	digest: TransactionDigestSchema,
@@ -248,15 +253,17 @@ export const proposalRoutes = (app: V1App) => {
 			query.network,
 			c.get('publicKeys'),
 		);
+		const keys: KeyAddresses = new Map();
 		return {
 			network: query.network,
 			accountAddress: query.accountAddress,
 			proposals: page.data.map((proposal) =>
-				toV1Proposal(proposal, labels),
+				toV1ProposalListItem(proposal, labels, keys),
 			),
 			hasNextPage: page.hasNextPage,
 			nextCursor: page.nextCursor ?? null,
 			perPage: page.perPage,
+			publicKeys: toV1PublicKeys(keys),
 		};
 	});
 

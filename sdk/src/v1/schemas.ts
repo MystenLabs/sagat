@@ -37,30 +37,35 @@ export const SuiAddressSchema = z
 	.meta({ description: 'A Sui address.' });
 export type SuiAddress = z.infer<typeof SuiAddressSchema>;
 
+export const PublicKeysSchema = z
+	.record(SuiAddressSchema, z.string())
+	.meta({
+		id: 'PublicKeys',
+		description: 'Each key the response names by address.',
+	});
+export type PublicKeys = z.infer<typeof PublicKeysSchema>;
+
 export const ProposalSignatureSchema = z
 	.object({
-		publicKey: z.string(),
 		signature: z.string(),
 		signedAt: z.iso.datetime().nullable().meta({
 			description:
 				'When the signature was added; null for signatures recorded before times were kept.',
 		}),
 	})
-	.meta({ id: 'ProposalSignature' });
-export type ProposalSignature = z.infer<
-	typeof ProposalSignatureSchema
->;
+	.meta({
+		id: 'ProposalSignature',
+		description:
+			'A Sui serialized signature, which carries its key for every scheme: `parseSerializedSignature` gives the key’s raw bytes and scheme.',
+	});
 
 export const SignerSetMemberSchema = z
 	.object({
-		publicKey: z.string(),
+		address: SuiAddressSchema,
 		weight: z.number().int(),
 		order: z.number().int(),
 	})
 	.meta({ id: 'SignerSetMember' });
-export type SignerSetMember = z.infer<
-	typeof SignerSetMemberSchema
->;
 
 export const SignerSetSchema = z
 	.object({
@@ -81,7 +86,6 @@ export const SignerSetSchema = z
 		}),
 	})
 	.meta({ id: 'SignerSet' });
-export type SignerSet = z.infer<typeof SignerSetSchema>;
 
 export const AccountEventSchema = z
 	.object({
@@ -149,7 +153,7 @@ export const ProposalSignerChangeSchema = z
 		labels: z
 			.array(
 				z.object({
-					publicKey: z.string(),
+					address: SuiAddressSchema,
 					label: z.string(),
 				}),
 			)
@@ -163,9 +167,6 @@ export const ProposalSignerChangeSchema = z
 		description:
 			'The API’s reading of the signer change in the transaction bytes, which is only its word: a client reads and checks the bytes itself with the SDK (`checkSignerChange`).',
 	});
-export type ProposalSignerChange = z.infer<
-	typeof ProposalSignerChangeSchema
->;
 
 export const ProposalStatusNameSchema = z
 	.enum(['PENDING', 'CANCELLED', 'SUCCESS', 'FAILURE'])
@@ -174,49 +175,62 @@ export type ProposalStatusName = z.infer<
 	typeof ProposalStatusNameSchema
 >;
 
+const proposalFields = {
+	digest: TransactionDigestSchema,
+	accountAddress: SuiAddressSchema,
+	accountName: z.string().nullable(),
+	network: z.string(),
+	kind: z
+		.enum(['transaction', 'alias_call', 'signer_change'])
+		.meta({
+			description:
+				'`alias_call` for a transaction that calls `0x2::address_alias`, `signer_change` when it also carries a composition note.',
+		}),
+	status: ProposalStatusNameSchema,
+	ready: z.boolean().meta({
+		description:
+			'True when one of the acting signer sets in signerSets has reached its threshold. Counted against the sets that act now, also for a proposal that is no longer pending, except a signer change; executedVia names what executed it. A pending signer change also needs the signatures of the new signer set for its own threshold.',
+	}),
+	transactionBytes: z.string(),
+	proposerAddress: SuiAddressSchema,
+	description: z.string().nullable(),
+	createdAt: z.iso.datetime(),
+	signerSets: z.array(SignerSetSchema).meta({
+		description:
+			"The signer sets that act for the account on the proposal's network, now, also for a proposal that is no longer pending; executedVia names what executed it. For a signer change, only the set it replaces: while pending, only while that set acts; once no longer pending, as the change describes it, still flagged acting, since it is the set the proposal was counted against. Then the original set, with acting false, when it is not among them.",
+	}),
+	signerChange: ProposalSignerChangeSchema.or(
+		z.null(),
+	).meta({
+		description:
+			'Non-null exactly when kind is `signer_change`.',
+	}),
+	executedVia: SuiAddressSchema.nullable().meta({
+		description:
+			'The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read.',
+	}),
+	signerSetsStale,
+};
+
 export const ProposalSchema = z
 	.object({
-		digest: TransactionDigestSchema,
-		accountAddress: SuiAddressSchema,
-		accountName: z.string().nullable(),
-		network: z.string(),
-		kind: z
-			.enum(['transaction', 'alias_call', 'signer_change'])
-			.meta({
-				description:
-					'`alias_call` for a transaction that calls `0x2::address_alias`, `signer_change` when it also carries a composition note.',
-			}),
-		status: ProposalStatusNameSchema,
-		ready: z.boolean().meta({
-			description:
-				'True when one of the acting signer sets in signerSets has reached its threshold. Counted against the sets that act now, also for a proposal that is no longer pending, except a signer change; executedVia names what executed it. A pending signer change also needs the signatures of the new signer set for its own threshold.',
-		}),
-		transactionBytes: z.string(),
-		proposerAddress: SuiAddressSchema,
-		description: z.string().nullable(),
-		createdAt: z.iso.datetime(),
+		...proposalFields,
 		signatures: z.array(ProposalSignatureSchema).meta({
 			description: 'One entry per key that signed.',
 		}),
-		signerSets: z.array(SignerSetSchema).meta({
-			description:
-				"The signer sets that act for the account on the proposal's network, now, also for a proposal that is no longer pending; executedVia names what executed it. For a signer change, only the set it replaces: while pending, only while that set acts; once no longer pending, as the change describes it, still flagged acting, since it is the set the proposal was counted against. Then the original set, with acting false, when it is not among them.",
-		}),
-		signerChange: ProposalSignerChangeSchema.or(
-			z.null(),
-		).meta({
-			description:
-				'Non-null exactly when kind is `signer_change`.',
-		}),
 		events: ProposalEventsSchema,
-		executedVia: SuiAddressSchema.nullable().meta({
-			description:
-				'The address that signed for the account when the proposal was executed, recorded when it is verified. Null until then, or when it could not be read.',
-		}),
-		signerSetsStale,
+		publicKeys: PublicKeysSchema,
 	})
 	.meta({ id: 'Proposal' });
-export type Proposal = z.infer<typeof ProposalSchema>;
+
+export const ProposalListItemSchema = z
+	.object({
+		...proposalFields,
+		signedBy: z.array(SuiAddressSchema).meta({
+			description: 'The addresses of the keys that signed.',
+		}),
+	})
+	.meta({ id: 'ProposalListItem' });
 
 export const NetworkSchema = z
 	.enum(['mainnet', 'testnet', 'devnet', 'localnet'])
@@ -234,7 +248,7 @@ export type KeyAnswer = z.infer<typeof KeyAnswerSchema>;
 
 export const AccountMemberSchema = z
 	.object({
-		publicKey: z.string(),
+		address: SuiAddressSchema,
 		weight: z.number().int(),
 		order: z.number().int(),
 		answer: KeyAnswerSchema,
@@ -243,9 +257,6 @@ export const AccountMemberSchema = z
 		}),
 	})
 	.meta({ id: 'AccountMember' });
-export type AccountMember = z.infer<
-	typeof AccountMemberSchema
->;
 
 export const AccountSignerSetSchema = z
 	.discriminatedUnion('kind', [
@@ -274,9 +285,6 @@ export const AccountSignerSetSchema = z
 		}),
 	])
 	.meta({ id: 'AccountSignerSet' });
-export type AccountSignerSet = z.infer<
-	typeof AccountSignerSetSchema
->;
 
 const accountFields = {
 	address: SuiAddressSchema,
@@ -293,7 +301,6 @@ const accountFields = {
 export const AccountSchema = z
 	.object(accountFields)
 	.meta({ id: 'Account' });
-export type Account = z.infer<typeof AccountSchema>;
 
 export const AccountProposerSchema = z
 	.object({
@@ -335,17 +342,18 @@ export const AccountDetailsSchema = z
 					'The newest pending signer change on the network that has not expired, or null, as the API reports it; a client reads the transaction from its own node.',
 			},
 		),
+		publicKeys: PublicKeysSchema,
 	})
 	.meta({ id: 'AccountDetails' });
-export type AccountDetails = z.infer<
-	typeof AccountDetailsSchema
->;
 
 export const RemovedAccountSchema = z
 	.object({
 		address: SuiAddressSchema,
 		name: z.string().nullable(),
-		publicKey: z.string(),
+		memberAddress: SuiAddressSchema.meta({
+			description:
+				"The address of the caller's key that was removed.",
+		}),
 		signerSetAddress: SuiAddressSchema,
 		eventId: z.number().int().meta({
 			description: 'The `alias.removed` event.',
@@ -362,28 +370,23 @@ export const RemovedAccountSchema = z
 		description:
 			"An account one of the caller's keys was removed from on the network.",
 	});
-export type RemovedAccount = z.infer<
-	typeof RemovedAccountSchema
->;
 
 export const AccountListSchema = z
 	.object({
 		network: NetworkSchema,
 		accounts: z.array(AccountSchema),
 		removed: z.array(RemovedAccountSchema),
+		publicKeys: PublicKeysSchema,
 	})
 	.meta({ id: 'AccountList' });
-export type AccountList = z.infer<typeof AccountListSchema>;
 
 export const InvitationListSchema = z
 	.object({
 		network: NetworkSchema,
 		invitations: z.array(AccountSchema),
+		publicKeys: PublicKeysSchema,
 	})
 	.meta({ id: 'InvitationList' });
-export type InvitationList = z.infer<
-	typeof InvitationListSchema
->;
 
 export const InvitationAnswerRequestSchema = z
 	.object({
@@ -477,15 +480,13 @@ export const ProposalListSchema = z
 	.object({
 		network: NetworkSchema,
 		accountAddress: SuiAddressSchema,
-		proposals: z.array(ProposalSchema),
+		proposals: z.array(ProposalListItemSchema),
 		hasNextPage: z.boolean(),
 		nextCursor: z.string().nullable().meta({
 			description:
 				'Pass as `nextCursor` for the next page. Null when the page is empty.',
 		}),
 		perPage: z.number().int(),
+		publicKeys: PublicKeysSchema,
 	})
 	.meta({ id: 'ProposalList' });
-export type ProposalList = z.infer<
-	typeof ProposalListSchema
->;
