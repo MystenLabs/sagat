@@ -28,6 +28,7 @@ import {
 	clickNewProposal,
 	executeProposal,
 	expectSimulation,
+	fillTransfer,
 	openNewProposal,
 	proposeAndSign,
 	reviewTransfer,
@@ -480,16 +481,15 @@ async function fillForm(
 			type: 'transfer',
 			coinType,
 		});
-	const amountInput = page.getByTestId(
-		'transfer-amount-input',
-	);
-	if (amount === 'max')
+	if (amount === 'max') {
 		await page.getByTestId('transfer-max-button').click();
-	else await amountInput.fill(amount);
-	await page
-		.getByTestId('transfer-recipient-input')
-		.fill(recipient);
-	return amountInput.inputValue();
+		await page
+			.getByTestId('transfer-recipient-input')
+			.fill(recipient);
+	} else await fillTransfer(page, { amount, recipient });
+	return page
+		.getByTestId('transfer-amount-input')
+		.inputValue();
 }
 
 /** Sends to a new recipient, from the form to execution. */
