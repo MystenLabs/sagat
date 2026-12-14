@@ -83,6 +83,8 @@ class E2EWallet extends DevWallet {
 	// flip them on `window.__e2eWallet`.
 	declineConnect = false;
 	declineSign = false;
+	// Fails a personal-message signature with this message.
+	failSign?: string;
 	rejectSigning = false;
 	// Every signature the app asked for, granted or not.
 	signRequests = 0;
@@ -130,6 +132,8 @@ class E2EWallet extends DevWallet {
 			features['sui:signPersonalMessage'];
 		const signOrDecline: SignPersonalMessage = (input) => {
 			this.signRequests++;
+			if (this.failSign)
+				return Promise.reject(new Error(this.failSign));
 			return this.declineSign
 				? Promise.reject(
 						new Error('Request rejected by user.'),

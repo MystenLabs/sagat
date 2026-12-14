@@ -13,7 +13,7 @@ import {
 	isWalletDecline,
 	SignatureDeclinedError,
 	SignInCancelledError,
-	WalletDeclinedError,
+	WalletSignInError,
 	wrongNetworkLine,
 } from './wallet-session';
 
@@ -44,7 +44,7 @@ function errorSource(error: unknown): ErrorSource {
 		return 'api';
 	if (error instanceof RpcError) return 'rpc';
 	if (
-		error instanceof WalletDeclinedError ||
+		error instanceof WalletSignInError ||
 		error instanceof SignatureDeclinedError
 	)
 		return 'wallet';

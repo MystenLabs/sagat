@@ -237,6 +237,9 @@ export const content = {
 		/** The line shown when the user turns the wallet's request down. */
 		declined: (wallet: string) =>
 			`You declined the request in ${wallet}. You’re not signed in.`,
+		/** The line shown when the wallet fails without saying why. */
+		walletFailed: (wallet: string) =>
+			`${wallet} couldn’t complete the request. You’re not signed in.`,
 		signIn: {
 			title: 'Sign in to continue',
 			description:
