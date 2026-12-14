@@ -47,7 +47,6 @@ describe('threshold warnings', () => {
 					{ name: 'Alice', weight: 1 },
 				],
 				threshold: 4,
-				totalWeight: 256,
 			}),
 		).toBe(
 			'Maya can approve proposals alone. Maya’s weight (255) is at or above the threshold (4). Lower Maya’s weight below 4, or raise the threshold above 255.',
@@ -77,7 +76,6 @@ describe('threshold warnings', () => {
 					{ name: 'Alice', weight: 1 },
 				],
 				threshold: 2,
-				totalWeight: 5,
 			}),
 		).toBe(
 			'Maya or Daniel can approve proposals alone. Raise the threshold to 3 or more so every proposal needs at least two signers.',
@@ -93,7 +91,6 @@ describe('threshold warnings', () => {
 					{ name: 'Marcus', weight: 2 },
 				],
 				threshold: 3,
-				totalWeight: 4,
 			}),
 		).toMatch(/^Every signer must sign/);
 		// 2, 2 and 1 at 3: the 1 can be spared, so no warning.
@@ -105,9 +102,21 @@ describe('threshold warnings', () => {
 					{ name: 'Alice', weight: 1 },
 				],
 				threshold: 3,
-				totalWeight: 5,
 			}),
 		).toBeNull();
+	});
+
+	test('an unfinished signer who can be spared means not everyone must sign', () => {
+		const check = checkSigners({
+			signers: [
+				signer('1', { isCreator: true }),
+				signer('2'),
+				signer('3', { key: '' }),
+			],
+			threshold: 2,
+			lookups: {},
+		});
+		expect(check.warning).toBeNull();
 	});
 
 	test('the creator alone is addressed as "you", named or not', () => {
@@ -118,7 +127,6 @@ describe('threshold warnings', () => {
 					{ name: 'Daniel', weight: 1 },
 				],
 				threshold: 2,
-				totalWeight: 3,
 			}),
 		).toBe(
 			'You can approve proposals alone. Your weight (2) is at or above the threshold (2). Lower your weight below 2, or raise the threshold above 2.',
@@ -133,7 +141,6 @@ describe('threshold warnings', () => {
 					{ name: 'Maya', weight: 2, you: true },
 				],
 				threshold: 2,
-				totalWeight: 4,
 			}),
 		).toBe(
 			'Daniel or you can approve proposals alone. Raise the threshold to 3 or more so every proposal needs at least two signers.',
@@ -167,14 +174,12 @@ describe('threshold warnings', () => {
 			thresholdWarning({
 				signers,
 				threshold: 3,
-				totalWeight: 3,
 			}),
 		).toMatch(/^Every signer must sign/);
 		expect(
 			thresholdWarning({
 				signers,
 				threshold: 2,
-				totalWeight: 3,
 			}),
 		).toBeNull();
 	});
@@ -243,7 +248,7 @@ describe('threshold bar', () => {
 });
 
 describe('signer checks', () => {
-	test('blank, invalid and duplicate rows hold Continue and drop out of the totals', () => {
+	test('blank, invalid and duplicate rows hold Continue and drop out of the count', () => {
 		const daniel = signer('2', {
 			label: 'Daniel',
 			weight: 2,
@@ -261,7 +266,7 @@ describe('signer checks', () => {
 		});
 		expect(check.completeCount).toBe(2);
 		expect(check.incompleteCount).toBe(3);
-		expect(check.totalWeight).toBe(3);
+		expect(check.totalWeight).toBe(6);
 		expect(check.canContinue).toBe(false);
 		expect(check.address).toBeNull();
 		expect(check.blockedMessage).toBe(
@@ -292,6 +297,22 @@ describe('signer checks', () => {
 		expect(check.blockedMessage).toBe(
 			'Add a public key for signer 2, or remove the row, to continue.',
 		);
+	});
+
+	test('the total weight counts every signer, finished or not', () => {
+		const missing = `0x${'ab'.repeat(32)}`;
+		const lookingUp = `0x${'cd'.repeat(32)}`;
+		const check = checkSigners({
+			signers: [
+				signer('1', { isCreator: true }),
+				signer('2', { key: missing, weight: 2 }),
+				signer('3', { key: lookingUp, weight: 3 }),
+				signer('4', { key: '', weight: 4 }),
+			],
+			threshold: 1,
+			lookups: { [missing]: { kind: 'missing' } },
+		});
+		expect(check.totalWeight).toBe(10);
 	});
 
 	test('a complete setup continues, with the address the SDK derives', () => {

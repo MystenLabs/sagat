@@ -282,6 +282,9 @@ export const content = {
 		title: 'Your public key',
 		description:
 			'Anyone adding you as a signer to a pod needs this key. Copy it and send it to them.',
+		/** The connect prompt's line on this page, before a wallet is connected. */
+		connect:
+			'Connect the wallet you’ll sign with to see its public key.',
 		keyType: 'Key type',
 		signIn:
 			'Sign in to Pods so anyone can find your key from your address.',

@@ -60,7 +60,7 @@ export interface SignerCheck {
 	labelTooLong: boolean;
 	/** Holds a control or format character the API refuses. */
 	labelInvalid: boolean;
-	/** Counts towards the signers and the total weight. */
+	/** Counts towards the finished signers. */
 	complete: boolean;
 }
 
@@ -139,7 +139,7 @@ export interface SignersCheck {
 	signers: SignerCheck[];
 	completeCount: number;
 	incompleteCount: number;
-	/** Sum of the complete signers' weights. */
+	/** Every signer's weight, finished or not. */
 	totalWeight: number;
 	tooFewSigners: boolean;
 	/** Left of the disabled Continue; null when nothing is blocking. */
@@ -244,9 +244,6 @@ export function checkSigners<T extends SignerDraft>({
 		(c) => c.complete,
 	).length;
 	const incompleteCount = checks.length - completeCount;
-	const totalWeight = sumWeight(
-		signers.filter((_, i) => checks[i].complete),
-	);
 	const tooFewSigners = signers.length < CONFIG.MIN_MEMBERS;
 
 	// Rows that hold Continue back, by index.
@@ -289,7 +286,7 @@ export function checkSigners<T extends SignerDraft>({
 		signers: checks,
 		completeCount,
 		incompleteCount,
-		totalWeight,
+		totalWeight: sumWeight(signers),
 		tooFewSigners,
 		blockedMessage: tooFewSigners ? null : blockedMessage,
 		addressMessage,
@@ -298,20 +295,14 @@ export function checkSigners<T extends SignerDraft>({
 		warning: tooFewSigners
 			? null
 			: thresholdWarning({
-					signers: signers.flatMap((s, i) =>
-						checks[i].complete
-							? [
-									{
-										name: names[i],
-										weight: s.weight,
-										you: !!s.isCreator,
-										...warningName?.(s),
-									},
-								]
-							: [],
-					),
+					signers: signers.map((s, i) => ({
+						name: names[i],
+						weight: s.weight,
+						you: !!s.isCreator,
+						unfinished: !checks[i].complete,
+						...warningName?.(s),
+					})),
 					threshold,
-					totalWeight,
 				}),
 		address,
 	};
@@ -354,32 +345,31 @@ function keyStatus(
 }
 
 /**
- * Warns when one signer can approve alone, or when every signer has to
- * sign. `signers` are the complete rows. `you` marks the creator, who the
- * copy addresses as "you". A sole complete signer gets its own line, which
- * only shows beside an unfinished row (one row in all is `tooFewSigners`).
- * Some warning stays until a second row is complete, because the steppers
- * only move between warnings.
+ * Warns when one signer can approve alone, which looks at finished rows
+ * only, or when every signer has to sign, which looks at every row. `you`
+ * marks the creator, who the copy addresses as "you". A sole finished
+ * signer gets its own line, which only shows beside an unfinished row (one
+ * row in all is `tooFewSigners`).
  */
 export function thresholdWarning({
 	signers,
 	threshold,
-	totalWeight,
 }: {
 	signers: {
 		name: string;
 		weight: number;
 		you?: boolean;
+		unfinished?: boolean;
 	}[];
 	threshold: number;
-	totalWeight: number;
 }): string | null {
-	const alone = signers.filter(
+	const finished = signers.filter((s) => !s.unfinished);
+	const alone = finished.filter(
 		(s) => s.weight >= threshold,
 	);
 	if (alone.length === 1) {
 		const [{ name, weight, you }] = alone;
-		if (signers.length === 1)
+		if (finished.length === 1)
 			return you
 				? COPY.aloneOnlyYou
 				: COPY.aloneOnlyNamed(name);
@@ -401,6 +391,7 @@ export function thresholdWarning({
 	// Everyone is needed when leaving any one signer out drops the rest
 	// below the threshold: weights 2 and 2 with a threshold of 3, not only
 	// a threshold at the total.
+	const totalWeight = sumWeight(signers);
 	if (
 		signers.length > 0 &&
 		signers.every((s) => totalWeight - s.weight < threshold)

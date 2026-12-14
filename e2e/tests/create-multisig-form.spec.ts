@@ -186,6 +186,9 @@ test.describe('create multisig wizard', () => {
 		await expect(
 			row.getByTestId('create-signer-me-link'),
 		).toHaveText(new URL('/me', page.url()).href);
+		await expect(
+			page.getByTestId('create-total-weight'),
+		).toHaveText('of 2 total weight');
 
 		await signInViaApi(dave);
 		await row
