@@ -236,7 +236,7 @@ test.describe('token transfer', () => {
 						amount === 'max' ? TOKEN_TOTAL : amount,
 					);
 					const sent = toTest(filled);
-					await expectBalance(
+					await expectReceived(
 						chain,
 						recipient,
 						sent,
@@ -249,9 +249,6 @@ test.describe('token transfer', () => {
 						coinType,
 					);
 					await expectBalance(chain, pod, heldSui - gas);
-					expect(
-						await chain.addressBalance(recipient, coinType),
-					).toBe(0n);
 				});
 });
 
@@ -349,6 +346,21 @@ async function expectBalance(
 		.toBe(amount);
 }
 
+/** Waits until `recipient` holds `amount` as an address balance, and no coins. */
+async function expectReceived(
+	chain: Chain,
+	recipient: string,
+	amount: bigint,
+	coinType = SUI_TYPE,
+) {
+	await expect
+		.poll(() => chain.addressBalance(recipient, coinType))
+		.toBe(amount);
+	expect(await chain.coins(recipient, coinType)).toEqual(
+		[],
+	);
+}
+
 /** Sends Max and checks what each side ends up with. */
 async function sendMaxSui(
 	page: Page,
@@ -370,12 +382,8 @@ async function sendMaxSui(
 	expect(sent).toBe(
 		partialMax ? parseToMist(partialMax) : held,
 	);
-	await expectBalance(chain, recipient, sent - gas);
+	await expectReceived(chain, recipient, sent - gas);
 	await expectBalance(chain, pod, held - sent);
-	expect(await chain.addressBalance(recipient)).toBe(
-		sent - gas,
-	);
-	expect(await chain.coins(recipient)).toEqual([]);
 }
 
 /** Sends Max where it is the address balance, `amount`. */
@@ -429,9 +437,8 @@ async function sendSui(
 
 	expect(filled).toBe(amount);
 	const sent = parseToMist(amount);
-	await expectBalance(chain, recipient, sent);
+	await expectReceived(chain, recipient, sent);
 	await expectBalance(chain, pod, held - sent - gas);
-	expect(await chain.addressBalance(recipient)).toBe(0n);
 }
 
 type Form = {

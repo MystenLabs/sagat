@@ -194,7 +194,7 @@ test.describe('new proposal: transfer', () => {
 			'data-count',
 			String(await rows.count()),
 		);
-		// SplitCoins and TransferObjects.
+		// SplitCoins and the send_funds call.
 		await expect(
 			page.getByTestId('transaction-preview-tab-commands'),
 		).toHaveAttribute('data-count', '2');
@@ -211,10 +211,14 @@ test.describe('new proposal: transfer', () => {
 			.getByTestId('transaction-preview-tab-object-changes')
 			.click();
 		await expect(
+			page.getByTestId('object-change'),
+		).toHaveCount(objectChanges);
+		// The SUI goes to an address balance, so the recipient gets no object.
+		await expect(
 			page.getByTestId('object-change').filter({
 				hasText: formatLongAddress(recipient),
 			}),
-		).toHaveCount(1);
+		).toHaveCount(0);
 	});
 
 	test('the Static analyzer tab shows the analyzer and comes back to the simulation', async ({

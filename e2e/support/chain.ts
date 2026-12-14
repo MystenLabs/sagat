@@ -126,10 +126,11 @@ export class Chain {
 		return Number(systemState.epoch);
 	}
 
-	// The SUI coins `owner` holds, as gas payment references.
-	async coins(owner: string) {
+	// The coins of `coinType` `owner` holds, as gas payment references.
+	async coins(owner: string, coinType = SUI_TYPE) {
 		const { objects } = await this.client.listCoins({
 			owner,
+			coinType,
 		});
 		return objects.map(({ objectId, version, digest }) => ({
 			objectId,
