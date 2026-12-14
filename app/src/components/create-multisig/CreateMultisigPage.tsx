@@ -31,7 +31,6 @@ import {
 	stripHiddenCharacters,
 	type SignerDraft,
 } from '@/lib/create-multisig';
-import { sumWeight } from '@/lib/threshold';
 
 import { NameStep } from './NameStep';
 import { ReviewStep } from './ReviewStep';
@@ -144,9 +143,9 @@ export function CreateMultisigPage() {
 			}),
 		[signers, threshold, failedLookups],
 	);
-	// The threshold never exceeds the weight of every row, complete or
-	// not, so clearing a key for a moment doesn't lower it for good.
-	const maxThreshold = Math.max(sumWeight(signers), 1);
+	// The threshold never exceeds the weight of every row, so clearing
+	// a key for a moment doesn't lower it for good.
+	const maxThreshold = Math.max(check.totalWeight, 1);
 	if (threshold > maxThreshold) setThreshold(maxThreshold);
 
 	// The furthest step whose earlier steps are all valid: the stepper
