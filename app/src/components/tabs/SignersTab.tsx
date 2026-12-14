@@ -76,7 +76,10 @@ import {
 	SignersCard,
 	SignersTable,
 } from '../multisig/SignersCard';
-import { OpenPodLink } from '../multisig/SignerSetAddress';
+import {
+	OpenPodLink,
+	SignerSetAddress,
+} from '../multisig/SignerSetAddress';
 import { SignersRefused } from '../multisig/SignersRefused';
 import { ProposersSection } from '../proposers/ProposersSection';
 import { Alert } from '../ui/Alert';
@@ -604,15 +607,7 @@ function SignerSetLabel({ card }: { card: SignerSetCard }) {
 						{card.pod.name}
 					</span>
 				)}
-				<span className="text-12 text-muted-foreground">
-					{COPY.signerSetAddress}
-				</span>
-				<span
-					className="font-mono text-12 break-all"
-					data-testid="signer-set-address"
-				>
-					{card.address}
-				</span>
+				<SignerSetAddress address={card.address} />
 			</div>
 			{card.pod && (
 				<OpenPodLink address={card.pod.address} />

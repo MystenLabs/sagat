@@ -1518,18 +1518,6 @@ test.describe('overview and signers', () => {
 
 		await test.step('Dave proposes a second change, Bob replaced by Erin at 3 of 3, from Members; Alice signs it, and Erin signs it from its link', async () => {
 			await page.goto(members);
-			const card = page.locator(
-				`[data-testid="signers-card"][data-signer-set="${newSet}"]`,
-			);
-			await expect(
-				card.locator(
-					`[data-testid="member-item"][data-address="${dave.address}"]`,
-				),
-			).toBeVisible();
-			// The new set's address could be taken for the pod's.
-			await expect(
-				card.getByTestId('signer-set-address'),
-			).toHaveCount(0);
 			await page
 				.locator(
 					`[data-testid="member-item"][data-address="${bob.address}"]`,

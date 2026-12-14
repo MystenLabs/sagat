@@ -1285,8 +1285,6 @@ export const content = {
 			invitation: 'Invitation',
 		},
 		openPod: 'Open pod',
-		/** Over a folded signer set's address, so it isn't taken for the pod's. */
-		signerSetAddress: 'Signer set address',
 		/** The pod's original signers when they don't act on the selected network. */
 		original: {
 			body: (network: string) =>
