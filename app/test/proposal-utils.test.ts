@@ -254,12 +254,7 @@ describe('pendingFilter', () => {
 		threshold: 1,
 		members: [{ publicKey: 'signer', weight: 1, order: 0 }],
 	};
-	const signedBy = [
-		{
-			publicKey: 'signer',
-			signature: 'sig',
-		},
-	];
+	const signedBy = [{ publicKey: 'signer' }];
 
 	it('files a proposal past its last epoch as expired, even at the threshold', async () => {
 		const proposal = (lastEpoch: number) =>
@@ -342,14 +337,11 @@ describe('countSignerSets', () => {
 			threshold: 2,
 			members: [shared, key(1, 1)],
 		};
-		const signature = {
-			publicKey: shared.publicKey,
-			signature: 'sig',
-		};
+		const signer = { publicKey: shared.publicKey };
 
 		const counted = countSignerSets(
 			{
-				signedBy: [signature, signature],
+				signedBy: [signer, signer],
 				accountAddress: '0x1',
 			},
 			[
@@ -527,9 +519,7 @@ describe('rowExecuteSet', () => {
 		};
 		const checkedSignerSets = countSignerSets(
 			{
-				signedBy: [
-					{ publicKey: member.publicKey, signature: 'sig' },
-				],
+				signedBy: [{ publicKey: member.publicKey }],
 				accountAddress: '0x1',
 			},
 			[
