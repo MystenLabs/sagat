@@ -39,11 +39,12 @@ import {
 	validatePublicKey,
 } from '@/lib/sui-utils';
 import { toast } from '@/lib/toast';
+import { errorMessage } from '@/lib/utils';
 import { unsupportedAccountScheme } from '@/lib/wallet';
 import {
+	isWalletDecline,
 	SignInCancelledError,
-	WalletDeclinedError,
-	wrongNetworkLine,
+	WalletSignInError,
 } from '@/lib/wallet-session';
 import {
 	isWalletConnect,
@@ -55,6 +56,12 @@ import { MutationKeys, QueryKeys } from '../lib/queryKeys';
 
 const TOASTS = content.toasts;
 const COPY = content.signedOut;
+
+function walletFailureLine(wallet: string, error: unknown) {
+	return isWalletDecline(error)
+		? COPY.declined(wallet)
+		: errorMessage(error, COPY.walletFailed(wallet));
+}
 
 interface ApiAuthContextType {
 	// Auth state from API
@@ -82,7 +89,7 @@ interface ApiAuthContextType {
 	// until it settles.
 	isConnecting: boolean;
 
-	// The wallet turned the last connect or signature request down.
+	// The last connect or signature request, declined or failed.
 	declined: Declined | null;
 	clearDeclined: () => void;
 	// Connects the wallet only; signing in is a separate click.
@@ -289,7 +296,7 @@ export function ApiAuthProvider({
 				// whatever is connected now.
 				if (sessionGeneration.current !== generation)
 					throw new SignInCancelledError();
-				throw new WalletDeclinedError(
+				throw new WalletSignInError(
 					wallet?.name ?? COPY.unnamedWallet,
 					account.address,
 					error,
@@ -329,7 +336,7 @@ export function ApiAuthProvider({
 			// The session ended (a logout, or a disconnect in the wallet) and
 			// the app already shows signed out; a failure toast would contradict it.
 			if (error instanceof SignInCancelledError) return;
-			if (!(error instanceof WalletDeclinedError)) {
+			if (!(error instanceof WalletSignInError)) {
 				toast.error(
 					TOASTS.authenticationFailed(error.message),
 				);
@@ -342,9 +349,10 @@ export function ApiAuthProvider({
 					?.address !== error.address
 			)
 				return;
-			const line =
-				wrongNetworkLine(error) ??
-				COPY.declined(error.wallet);
+			const line = walletFailureLine(
+				error.wallet,
+				error.cause,
+			);
 			// The wallet stays connected, so Sign in is the retry.
 			if (options?.notice === 'toast') toast.error(line);
 			else setDeclined({ wallet: error.wallet, line });
@@ -401,7 +409,7 @@ export function ApiAuthProvider({
 			source: 'wallet',
 			operation: 'wallet-connect',
 		});
-		const line = COPY.declined(wallet.name);
+		const line = walletFailureLine(wallet.name, error);
 		if (notice === 'toast') toast.error(line);
 		else setDeclined({ wallet: wallet.name, line });
 	};

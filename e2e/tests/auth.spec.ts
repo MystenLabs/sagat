@@ -340,6 +340,31 @@ test.describe('wallet sign-in', () => {
 		});
 	});
 
+	test('a wallet that fails to sign shows its reason, and signing in again works', async ({
+		createActor,
+	}) => {
+		const alice = await createActor('alice');
+		const { page } = alice;
+		const reason = 'This account is locked.';
+		await page.goto('/');
+		await alice.connectWallet({ signIn: false });
+
+		await page.evaluate((reason) => {
+			window.__e2eWallet!.failSign = reason;
+		}, reason);
+		await page.getByTestId('sign-in-button').click();
+		await expect(alice.declinedLine()).toHaveText(reason);
+
+		await page.evaluate(() => {
+			window.__e2eWallet!.failSign = undefined;
+		});
+		await page.getByTestId('sign-in-button').click();
+		await expect(alice.walletMenuButton()).toHaveAttribute(
+			'data-auth-state',
+			'authenticated',
+		);
+	});
+
 	test('closing the WalletConnect modal leaves the picker free for another wallet', async ({
 		createActor,
 	}) => {

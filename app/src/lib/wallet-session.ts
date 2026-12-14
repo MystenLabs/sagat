@@ -9,23 +9,27 @@ import {
 import { content } from '../content';
 import { networkLabel, type SuiNetwork } from './network';
 
-/** Thrown when the wallet's sign-in signature fails: the user declined or the wallet refused. */
-export class WalletDeclinedError extends Error {
+/** Thrown when the wallet's sign-in signature fails: the user declined or the wallet failed. */
+export class WalletSignInError extends Error {
 	readonly wallet: string;
 	// The account the request was for, so a late rejection can be told apart.
 	readonly address: string;
-	readonly cause: unknown;
+	readonly cause: Error;
 
 	constructor(
 		wallet: string,
 		address: string,
 		cause?: unknown,
 	) {
-		super(content.signedOut.declined(wallet));
-		this.name = 'WalletDeclinedError';
+		super(`${wallet} didn’t sign the sign-in message.`);
+		this.name = 'WalletSignInError';
 		this.wallet = wallet;
 		this.address = address;
-		this.cause = cause;
+		// Sentry only follows causes that are Errors.
+		this.cause =
+			cause instanceof Error
+				? cause
+				: new Error(messageOf(cause));
 	}
 }
 
