@@ -228,6 +228,27 @@ export async function mintTestCoin(
 	return mintCoin(chain, testCoin(), address, amounts);
 }
 
+/** Mints `amount` TEST (in base units) into `address`'s address balance. */
+export async function mintTestCoinToAddressBalance(
+	chain: Chain,
+	address: string,
+	amount: bigint,
+) {
+	const { type, faucetId } = testCoin();
+	const tx = new Transaction();
+	const coin = tx.moveCall({
+		target: `${type.split('::')[0]}::test_coin::mint`,
+		arguments: [tx.object(faucetId), tx.pure.u64(amount)],
+	});
+	tx.moveCall({
+		target: '0x2::coin::send_funds',
+		typeArguments: [type],
+		arguments: [coin, tx.pure.address(address)],
+	});
+	await chain.executeAsFunder(tx);
+	return type;
+}
+
 /** The type of the TEST coin global setup published. */
 export function testCoinType() {
 	return testCoin().type;

@@ -290,7 +290,7 @@ describe('input helpers', () => {
 			maxTransfer({
 				balance: '200000000',
 				addressBalance: '0',
-				gasCoins: { value: 150_000_000n, hasMore: true },
+				gasCoins: { value: 150_000_000n, count: 257 },
 				decimals: 9,
 			})?.amount,
 		).toBe('0.15');
@@ -309,7 +309,7 @@ describe('input helpers', () => {
 			maxTransfer({
 				balance: '50000000',
 				addressBalance: '0',
-				gasCoins: { value: 0n, hasMore: true },
+				gasCoins: { value: 0n, count: 257 },
 				decimals: 9,
 			}),
 		).toBeNull();

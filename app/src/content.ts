@@ -685,7 +685,7 @@ export const content = {
 		noGas:
 			'This pod has no SUI to pay gas. Send it some SUI before proposing a transfer.',
 		maxPartial: (amount: string, symbol: string) =>
-			`One transfer sends up to ${amount} ${symbol} from this pod: it holds its ${symbol} in more coins than one transfer can spend. Max fills that amount; the rest goes with the next transfer.`,
+			`One transfer sends up to ${amount} ${symbol} from this pod: it holds its ${symbol} in more coins than one transfer can spend. Max fills that amount; the rest needs more transfers.`,
 		overMax: (amount: string, symbol: string) =>
 			`One transfer can send up to ${amount} ${symbol} from this pod. Use Max for the most it can send.`,
 		simulationFailed: (reason: string) =>
@@ -713,7 +713,7 @@ export const content = {
 		/** The default title of a transfer of the whole SUI balance. */
 		transferTitleAll: (symbol: string, recipient: string) =>
 			`Send all ${symbol} to ${recipient}`,
-		/** The default title of Max on SUI when it can't take the whole balance. */
+		/** The default title of Max on SUI when it sends only the first coins. */
 		transferTitleUpTo: (
 			amount: string,
 			symbol: string,

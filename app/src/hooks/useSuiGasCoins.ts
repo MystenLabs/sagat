@@ -13,9 +13,9 @@ import {
 import { QueryKeys } from '../lib/queryKeys';
 
 /**
- * The SUI coins of `owner` that a transfer of the gas coin spends. The
- * node pays gas with the first MAX_GAS_PAYMENT_OBJECTS coins in the order
- * they are listed here, plus the address balance.
+ * The SUI coins one transfer of the gas coin can spend: the node pays
+ * with the first MAX_GAS_PAYMENT_OBJECTS coins in the order they are
+ * listed here.
  */
 export function useSuiGasCoins(
 	owner: string,
@@ -39,7 +39,7 @@ export function useSuiGasCoins(
 						(sum, coin) => sum + BigInt(coin.balance),
 						0n,
 					),
-				hasMore: coins.length > MAX_GAS_PAYMENT_OBJECTS,
+				count: coins.length,
 			};
 		},
 		enabled,

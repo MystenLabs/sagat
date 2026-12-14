@@ -48,8 +48,8 @@ export async function listSuiCoins(
 export interface SuiGasCoins {
 	/** The balance of the first MAX_GAS_PAYMENT_OBJECTS coins. */
 	value: bigint;
-	/** True when `owner` holds more coins than that. */
-	hasMore: boolean;
+	/** How many coins `owner` holds, counted to one past that. */
+	count: number;
 }
 
 export function isSuiCoinType(

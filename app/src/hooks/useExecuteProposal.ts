@@ -185,6 +185,14 @@ export function useExecuteProposal() {
 				queryClient.invalidateQueries({
 					queryKey: [key, network, accountAddress],
 				});
+			// Max waits for the new coins instead of filling from the old ones.
+			void queryClient.resetQueries({
+				queryKey: [
+					QueryKeys.SuiGasCoins,
+					network,
+					accountAddress,
+				],
+			});
 			// An alias call can change whether the pod has signer changes enabled.
 			void queryClient.invalidateQueries({
 				queryKey: [QueryKeys.Multisig],

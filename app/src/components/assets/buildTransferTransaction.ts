@@ -6,7 +6,7 @@ import {
 	coinWithBalance,
 	Transaction,
 } from '@mysten/sui/transactions';
-import { toBase64 } from '@mysten/sui/utils';
+import { SUI_TYPE_ARG, toBase64 } from '@mysten/sui/utils';
 
 import { content } from '../../content';
 import { isSuiCoinType } from '../../lib/coins';
@@ -48,7 +48,11 @@ export async function buildTransferTransaction({
 			);
 		}
 
-		tx.transferObjects([tx.gas], recipient);
+		tx.moveCall({
+			target: '0x2::coin::send_funds',
+			typeArguments: [SUI_TYPE_ARG],
+			arguments: [tx.gas, tx.pure.address(recipient)],
+		});
 		return toBase64(await tx.build({ client }));
 	}
 

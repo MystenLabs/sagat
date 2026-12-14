@@ -172,6 +172,7 @@ export function TransferDetailsStep({
 		decimals,
 		symbol,
 		maxAmount: maxUnknown ? null : max?.rawAmount,
+		addressBalanceOnly: max?.addressBalanceOnly,
 	});
 	const shownTitle =
 		title ??
