@@ -68,7 +68,7 @@ export function SignersStep({
 	signers: SignerDraft[];
 	check: SignersCheck;
 	threshold: number;
-	/** Every row's weight, complete or not. */
+	/** Every row's weight, at least 1. */
 	maxThreshold: number;
 	/** A row just added, whose name field takes focus. */
 	focusId: string | null;
