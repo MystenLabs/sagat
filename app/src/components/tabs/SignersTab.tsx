@@ -503,9 +503,6 @@ export function SignersTab() {
 						{several && main && (
 							<SetThreshold set={main.set} />
 						)}
-						{main && !main.isOriginal && (
-							<SignerSetLabel card={main} />
-						)}
 					</SignersCard>
 					{details && (
 						<ProposersSection
