@@ -178,18 +178,16 @@ export function checkChange({
 			you: !!row.isCreator && !row.label.trim(),
 		}),
 	});
-	const { address } = signers;
+	const { address, totalWeight } = signers;
 	const removed = rows.flatMap((row) =>
 		row.removed ? [rowName(row)] : [],
 	);
 
-	// Kept rows count with a key still being typed.
-	const keptWeight = sumWeight(kept);
 	const error =
-		threshold > keptWeight
+		threshold > totalWeight
 			? COPY.unreachable(
 					threshold,
-					keptWeight,
+					totalWeight,
 					removed.length > 0
 						? joinList(removed, 'or')
 						: null,

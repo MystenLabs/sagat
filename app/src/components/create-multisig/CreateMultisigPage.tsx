@@ -241,7 +241,6 @@ export function CreateMultisigPage() {
 						signers={check.completeCount}
 						incomplete={check.incompleteCount}
 						totalWeight={check.totalWeight}
-						incompleteWeight={check.incompleteWeight}
 						threshold={threshold}
 						address={check.address}
 						className="mt-5 @4xl:hidden"
@@ -267,7 +266,6 @@ export function CreateMultisigPage() {
 							signers={check.completeCount}
 							incomplete={check.incompleteCount}
 							totalWeight={check.totalWeight}
-							incompleteWeight={check.incompleteWeight}
 							threshold={threshold}
 							address={check.address}
 							addressMessage={check.addressMessage}

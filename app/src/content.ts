@@ -504,10 +504,8 @@ export const content = {
 			thresholdTitle: 'Approval threshold',
 			thresholdDescription:
 				'How much signer weight a proposal needs before it can be executed.',
-			ofTotalWeight: (total: number, incomplete: number) =>
-				incomplete > 0
-					? `of ${total} total weight (${incomplete} incomplete)`
-					: `of ${total} total weight`,
+			ofTotalWeight: (totalWeight: number) =>
+				`of ${totalWeight} total weight`,
 		},
 
 		signerRow: {
@@ -559,8 +557,10 @@ export const content = {
 			notSet: 'Not set',
 			live: 'Live preview of the current setup',
 			/** "3 (+1 incomplete)". */
-			withIncomplete: (value: number, incomplete: number) =>
-				`${value} (+${incomplete} incomplete)`,
+			signersIncomplete: (
+				signers: number,
+				incomplete: number,
+			) => `${signers} (+${incomplete} incomplete)`,
 		},
 
 		nextSteps: {
