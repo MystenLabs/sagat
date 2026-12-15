@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type SuiClientTypes } from '@mysten/sui/client';
+import { type Keypair } from '@mysten/sui/cryptography';
 import { type Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
 import { Transaction } from '@mysten/sui/transactions';
@@ -22,9 +23,9 @@ export interface Signer {
 
 export function multisigSigner(
 	label: string,
-	keys: Ed25519Keypair[],
+	keys: Keypair[],
 	threshold: number,
-	signingKeys: Ed25519Keypair[] = keys.slice(0, threshold),
+	signingKeys: Keypair[] = keys.slice(0, threshold),
 ): Signer & { publicKey: MultiSigPublicKey } {
 	const publicKey = MultiSigPublicKey.fromPublicKeys({
 		threshold,
@@ -121,13 +122,14 @@ export type Executed = SuiClientTypes.TransactionResult<
 	typeof executeInclude
 >;
 
+// The sender's signature, then the gas owner's when they differ.
 export async function execute(
 	bytes: Uint8Array,
-	signature: string,
+	...signatures: string[]
 ): Promise<Executed> {
 	const result = await client.executeTransaction({
 		transaction: bytes,
-		signatures: [signature],
+		signatures,
 		include: executeInclude,
 	});
 	await client.waitForTransaction({

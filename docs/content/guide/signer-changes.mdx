@@ -116,67 +116,76 @@ The proposal that enables signer changes is a single call, `0x2::address_alias::
 
 ### The record of signers
 
-The transaction also lists the signers before and after the change, as pure inputs that no command uses. Each is a string of UTF-8 JSON with its fields in a fixed order and `"version": 1`:
+The transaction also lists the signers before and after the change, as pure inputs that no command uses. Each is a string of UTF-8 JSON with its fields in a fixed order and `"version": 2`:
 
 1. One `signer_change` input, first: the pod’s address as `account`, and its alias set `before` and `after` the change.
-2. One input per address in `before` and `after` together, in ascending order:
-   - `signer_set`, for a signer set Pods knows: its `address`, `threshold` and `members`, each a `publicKey` with its `weight`, in the set’s order.
-   - `other_signer_set`, with only its `address`, for an alias Pods can’t identify.
+2. One `signer_key` input per signer of the removed and the added set, once each, in ascending order of address: the key’s own `address` and its `publicKey`.
+3. One input per address in `before` and `after` together, in ascending order:
+   - `signer_set`, for the removed and the added set: its `address`, `threshold` and `members`, each a key’s `address` with its `weight`, in the set’s order.
+   - `other_signer_set`, with only its `address`, for any other alias.
 
 Addresses are full length, lowercase and start with `0x`. Lists are sorted, with no repeats. Keys are in Sui’s public key format: base64 of the scheme flag and the key bytes. The JSON has no spaces, and holds no names or labels.
 
-For example, the first change on a network, replacing one of three signers, carries these three inputs (spaces added):
+Changes proposed before this format carry `"version": 1`, with no `signer_key` inputs and each member’s `publicKey` inside its set. They may also state other sets in full. `checkSignerChange` still reads them.
+
+For example, the first change on a network, replacing one of three signers, carries these seven inputs (spaces added):
 
 ```json
 {
   "type": "signer_change",
-  "version": 1,
+  "version": 2,
   "account": "<pod address>",
   "before": ["<pod address>"],
   "after": ["<new set address>"]
 }
+{ "type": "signer_key", "version": 2, "address": "<address A>", "publicKey": "<key A>" }
+{ "type": "signer_key", "version": 2, "address": "<address B>", "publicKey": "<key B>" }
+{ "type": "signer_key", "version": 2, "address": "<address C>", "publicKey": "<key C>" }
+{ "type": "signer_key", "version": 2, "address": "<address D>", "publicKey": "<key D>" }
 {
   "type": "signer_set",
-  "version": 1,
+  "version": 2,
   "address": "<new set address>",
   "threshold": 2,
   "members": [
-    { "publicKey": "<key A>", "weight": 1 },
-    { "publicKey": "<key B>", "weight": 1 },
-    { "publicKey": "<key D>", "weight": 1 }
+    { "address": "<address A>", "weight": 1 },
+    { "address": "<address B>", "weight": 1 },
+    { "address": "<address D>", "weight": 1 }
   ]
 }
 {
   "type": "signer_set",
-  "version": 1,
+  "version": 2,
   "address": "<pod address>",
   "threshold": 2,
   "members": [
-    { "publicKey": "<key A>", "weight": 1 },
-    { "publicKey": "<key B>", "weight": 1 },
-    { "publicKey": "<key C>", "weight": 1 }
+    { "address": "<address A>", "weight": 1 },
+    { "address": "<address B>", "weight": 1 },
+    { "address": "<address C>", "weight": 1 }
   ]
 }
 ```
 
-Here the new set’s address happens to sort before the pod’s.
+Here the keys’ addresses happen to sort from A to D, and the new set’s address before the pod’s.
 
 ### Check a change yourself
 
 Get the transaction bytes, in base64, from **Show raw transaction** on the proposal’s page, from the `transactionBytes` field of the JSON file that **Download** in its menu on the **Proposals** page saves, or read the transaction in an explorer once it has executed. `Transaction.from` in the Sui TypeScript SDK decodes them. Each record input is a BCS string: its byte length as a ULEB128, then the UTF-8 text.
 
-1. Find exactly one `signer_change` input, then one input per address in `before` and `after`, each exactly as described above.
+1. Find exactly one `signer_change` input, then the `signer_key` inputs, then one input per address in `before` and `after`, each exactly as described above.
 2. Require `account` to be the transaction’s sender.
-3. Rebuild each `signer_set`’s address from its keys, weights and threshold, in order, and require it to equal `address`. `MultiSigPublicKey.fromPublicKeys` in the [Sui TypeScript SDK](https://sdk.mystenlabs.com/sui/cryptography/signers/multisig) does this. The addresses the calls add and remove must both be `signer_set` entries.
-4. Read the pod’s alias set from a Sui full node you choose, on the network the expiration names, and require it to equal `before`. Once the change has executed, the node holds `after` instead: require that, and use the record’s `before` in step 5. With the SDK, pass `before` as the alias set.
-5. Apply the transaction’s `add` and `remove` calls to that set, in order, and require the result to equal `after`.
-6. Require the transaction to have exactly two commands, one `0x2::address_alias::add` and one `0x2::address_alias::remove`, each taking the pod’s `AddressAliases` object (from `deriveAliasesObjectId`) and one address. Require every input that no command uses to be one of the record inputs above. Refuse anything else, such as a transfer, another Move call or `replace_all`.
+3. Require the addresses the calls add and remove to both be `signer_set` entries. In a version 2 record, also require every other address to be an `other_signer_set`.
+4. Require the `signer_key` inputs to be exactly the distinct members of those two sets, once each, in ascending order of address. Rebuild each key’s address from its `publicKey` and require it to equal `address`. `publicKeyFromSuiBytes(publicKey).toSuiAddress()` in the Sui TypeScript SDK does this.
+5. Match each member of the two sets to its key by `address`. Rebuild each set’s address from those keys, weights and threshold, in order, and require it to equal `address`. `MultiSigPublicKey.fromPublicKeys` in the [Sui TypeScript SDK](https://sdk.mystenlabs.com/sui/cryptography/signers/multisig) does this.
+6. Read the pod’s alias set from a Sui full node you choose, on the network the expiration names, and require it to equal `before`. Once the change has executed, the node holds `after` instead: require that, and use the record’s `before` in step 7. With the SDK, pass `before` as the alias set.
+7. Apply the transaction’s `add` and `remove` calls to that set, in order, and require the result to equal `after`.
+8. Require the transaction to have exactly two commands, one `0x2::address_alias::add` and one `0x2::address_alias::remove`, each taking the pod’s `AddressAliases` object (from `deriveAliasesObjectId`) and one address. Require every input that no command uses to be one of the record inputs above. Refuse anything else, such as a transfer, another Move call or `replace_all`.
 
 The added `signer_set` is then who controls the pod on that network once the change executes, in place of the removed one. After it has executed, the node’s alias set equals `after`, until another change.
 
 ### With the SDK
 
-`checkSignerChange` runs these checks, including the commands and inputs in step 6. You pass the alias set you read yourself:
+`checkSignerChange` runs these checks, including the commands and inputs in step 8. You pass the alias set you read yourself:
 
 ```ts
 import {
@@ -209,6 +218,6 @@ const { before, after, oldSet, newSet } = checkSignerChange(
 );
 ```
 
-`oldSet` and `newSet` are the removed and added `signer_set` entries.
+`oldSet` and `newSet` are the removed and added sets, with each member given as its `publicKey` and `weight`, matched to its key by address.
 
 A transaction that calls the alias module without a valid record of signers is not a signer change made in Pods, see [Signing](/guide/proposals#signing).

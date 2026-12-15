@@ -711,6 +711,11 @@ export const createProposal = async ({
 	const note = signerChangeNote(data);
 	if (note && scopeKind === 'original')
 		throw new ServedByV1OnlyError('A signer change');
+	// Version 1 notes stay readable for changes already stored.
+	if (note?.version === 1)
+		throw new ValidationError(
+			'This signer change uses an old note format. Build it again.',
+		);
 	const labels = signerChangeLabels(note, rawLabels);
 
 	// Verify the supplied user signature before doing any RPC work for the

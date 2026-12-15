@@ -266,14 +266,15 @@ Anyone with the signatures combines them with the old set and executes. From tha
 An alias call names an address and nothing else, so the transaction by itself does not say who the new signers are. Every signer change therefore carries the compositions in its own bytes, as pure inputs that no command uses:
 
 - one input with the account, and the alias set before and after as lists of addresses;
-- one input per signer set in either list that Sagat can resolve: its address, threshold, and public keys with weights, in order. Any other alias, a registered key's own address included, is its address only.
+- one input per key of the removed set and the added set, in address order: the key's own address and its public key;
+- one input per alias in either list, in address order. The removed set and the added set have their address, threshold, and members by address with weights, in order. Any other alias, a registered key's own address included, is its address only, even when Sagat knows its composition.
 
-Each is a UTF-8 string of JSON with a fixed field order and a version, built by one SDK function.
+Each is a UTF-8 string of JSON with a fixed field order and version 2, built by one SDK function. Keys have inputs of their own because an input is capped at 16 KiB, and a set of large keys, such as ten ML-DSA keys, does not fit in one. Version 1, written by earlier changes, has no key inputs: each set lists its public keys, and every set Sagat could resolve is written in full. It is still read, and the API refuses it for a new proposal.
 
 The note is never trusted as text. To check a transaction, anyone:
 
 1. requires the note's account to be the transaction's sender;
-2. rebuilds each signer set's address from its keys, weights and threshold, and requires it to equal the stated address;
+2. rebuilds each key's address from the key, and each signer set's address from its keys, weights and threshold, and requires each to equal the stated address;
 3. requires `before` to equal the alias set on a node they pick, and takes `after` from that set with the transaction's alias calls applied, not from the note;
 4. requires the note's `after` to equal it.
 

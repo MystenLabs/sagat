@@ -13,7 +13,9 @@ import { normalizeSuiAddress } from '@mysten/sui/utils';
 export function getLocalClient(): SuiGrpcClient {
 	return new SuiGrpcClient({
 		network: 'localnet',
-		baseUrl: 'http://127.0.0.1:9000',
+		baseUrl:
+			process.env.E2E_SUI_RPC_URL ??
+			'http://127.0.0.1:9000',
 		restrictedMoveCalls: [],
 	});
 }
@@ -38,7 +40,9 @@ export async function isNetworkRunning(): Promise<boolean> {
 // Funds an address from the local faucet.
 export async function fundAddress(address: string) {
 	await requestSuiFromFaucetV2({
-		host: getFaucetHost('localnet'),
+		host:
+			process.env.E2E_SUI_FAUCET_URL ??
+			getFaucetHost('localnet'),
 		recipient: normalizeSuiAddress(address),
 	});
 }

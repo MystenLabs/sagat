@@ -514,6 +514,7 @@ describe('Unused pure inputs', () => {
 		);
 
 		expect(read).toEqual(built);
+		expect(read?.version).toBe(2);
 		expect(
 			(await fetchAliasSet(client, N.address)).aliases,
 		).toEqual(built!.after);

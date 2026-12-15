@@ -3,10 +3,12 @@
 
 import { bcs } from '@mysten/sui/bcs';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
 import {
 	Inputs,
 	Transaction,
+	type Argument,
 } from '@mysten/sui/transactions';
 import {
 	fromBase64,
@@ -16,6 +18,7 @@ import {
 import { publicKeyFromSuiBytes } from '@mysten/sui/verify';
 import { describe, expect, test } from 'bun:test';
 
+import { decodePure } from '../src/aliases.js';
 import {
 	buildAdd,
 	buildRemove,
@@ -38,9 +41,14 @@ import type {
 	SignerChangeErrorReason,
 	SignerChangeInput,
 } from '../src/signer-change.js';
+import { v1Note } from './v1-note.js';
 
-const [k1, k2, k3, k4, k5] = Array.from({ length: 5 }, () =>
-	new Ed25519Keypair().getPublicKey().toSuiPublicKey(),
+// Fixed seeds, so the shape snapshots are stable.
+const seed = (n: number) => new Uint8Array(32).fill(n);
+const [k1, k2, k3, k4, k5] = [1, 2, 3, 4, 5].map((n) =>
+	Ed25519Keypair.fromSecretKey(seed(n))
+		.getPublicKey()
+		.toSuiPublicKey(),
 );
 
 const composition = (
@@ -65,7 +73,6 @@ const addressOf = (c: Composition) =>
 
 const entryOf = (c: Composition): SignerSetEntry => ({
 	type: 'signer_set',
-	version: 1,
 	address: addressOf(c),
 	threshold: c.threshold,
 	members: c.members.map((m) => ({ ...m })),
@@ -88,8 +95,10 @@ const S3 = composition(3, [
 	[k3, 1],
 ]);
 const A = addressOf(S1);
-const K = new Ed25519Keypair();
-const U = new Ed25519Keypair().toSuiAddress();
+const K = Ed25519Keypair.fromSecretKey(seed(6));
+const U = Ed25519Keypair.fromSecretKey(
+	seed(7),
+).toSuiAddress();
 const chain = toBase58(new Uint8Array(32).fill(7));
 
 // A transaction of A's, ready to build offline.
@@ -233,7 +242,8 @@ describe('composition note', () => {
 			account: A,
 			before: aliases,
 			after,
-			known: [S2, S1],
+			removed: S1,
+			added: S2,
 		});
 		expect(
 			data.inputs
@@ -245,6 +255,7 @@ describe('composition note', () => {
 
 		const note = readCompositionNote(data);
 		expect(note).toEqual({
+			version: 2,
 			account: A,
 			before: [...aliases].sort(),
 			after,
@@ -261,7 +272,6 @@ describe('composition note', () => {
 							? entryOf(S2)
 							: {
 									type: 'other_signer_set',
-									version: 1,
 									address,
 								},
 				),
@@ -301,7 +311,8 @@ describe('composition note', () => {
 			account: A,
 			before: [A],
 			after: [addressOf(S2)],
-			known: [S1, S2],
+			removed: S1,
+			added: S2,
 		}).map((text) =>
 			text.includes(addressOf(S2)) &&
 			text.includes('signer_set')
@@ -333,7 +344,8 @@ describe('composition note', () => {
 				account: A,
 				before: [A],
 				after: [A, addressOf(S2)],
-				known: [S1, S2],
+				removed: S1,
+				added: S2,
 			}),
 		);
 		expectReason(
@@ -358,15 +370,16 @@ describe('composition note', () => {
 			account: A,
 			before: [A],
 			after: [addressOf(S2)],
-			known: [S1, S2],
+			removed: S1,
+			added: S2,
 		});
 		const calls: ['add' | 'remove', string][] = [
 			['add', addressOf(S2)],
 			['remove', A],
 		];
 		const reordered = first.replace(
-			'"type":"signer_change","version":1',
-			'"version":1,"type":"signer_change"',
+			'"type":"signer_change","version":2',
+			'"version":2,"type":"signer_change"',
 		);
 		const extra = first.replace('}', ',"label":"Ops"}');
 
@@ -388,7 +401,8 @@ describe('composition note', () => {
 				account: A,
 				before: aliases,
 				after: [addressOf(S2)],
-				known: [S1, S2],
+				removed: S1,
+				added: S2,
 			}),
 		);
 		expectReason(
@@ -402,7 +416,11 @@ describe('composition note', () => {
 			['add', addressOf(S2)],
 			['remove', A],
 		];
-		for (const known of [[S2], [S1]])
+		// S3 is neither set, so the removed or the added set is written as other.
+		for (const [removed, added] of [
+			[S3, S2],
+			[S1, S3],
+		])
 			expectReason(
 				() =>
 					readCompositionNote(
@@ -412,7 +430,8 @@ describe('composition note', () => {
 								account: A,
 								before: [A],
 								after: [addressOf(S2)],
-								known,
+								removed,
+								added,
 							}),
 						).getData(),
 					),
@@ -429,6 +448,246 @@ describe('composition note', () => {
 			() => readCompositionNote(tx.getData()),
 			'commands',
 		);
+	});
+});
+
+describe('note versions', () => {
+	const calls: ['add' | 'remove', string][] = [
+		['add', addressOf(S2)],
+		['remove', A],
+	];
+	const read = (texts: string[]) =>
+		readCompositionNote(
+			handWritten(calls, texts).getData(),
+		);
+	const note = {
+		account: A,
+		before: [A],
+		after: [addressOf(S2)],
+	};
+	// The change, the keys of k1 to k4, then the set inputs.
+	const [change, ...rest] = compositionNote({
+		...note,
+		removed: S1,
+		added: S2,
+	});
+	const keys = rest.slice(0, 4);
+	const sets = rest.slice(4);
+	const keyText = (
+		publicKey: string,
+		address = publicKeyFromSuiBytes(
+			publicKey,
+		).toSuiAddress(),
+	) =>
+		JSON.stringify({
+			type: 'signer_key',
+			version: 2,
+			address,
+			publicKey,
+		});
+
+	test('a version 1 note reads as the same change as version 2, but for its version', () => {
+		const v1 = read(v1Note({ ...note, known: [S1, S2] }));
+		const v2 = read([change, ...rest]);
+
+		expect(v1?.version).toBe(1);
+		expect(v2?.version).toBe(2);
+		expect({ ...v1, version: 2 }).toEqual(v2!);
+	});
+
+	test('refuses a note that mixes versions', () => {
+		const [v1Change] = v1Note({ ...note, known: [S1, S2] });
+		expectReason(
+			() => read([v1Change, ...rest]),
+			'entries',
+		);
+	});
+
+	test('refuses key inputs that are not the removed and added sets’ members, once each, in order, before the set inputs', () => {
+		for (const texts of [
+			// A member with no key input.
+			[change, ...keys.slice(1), ...sets],
+			[change, ...[...keys, keyText(k5)].sort(), ...sets],
+			[change, keys[0], ...keys, ...sets],
+			[change, keys[1], keys[0], ...keys.slice(2), ...sets],
+			[change, ...keys.slice(1), ...sets, keys[0]],
+		])
+			expectReason(() => read(texts), 'entries');
+	});
+
+	test('refuses a key input whose address is not its key’s, and a multisig key', () => {
+		const misaddressed = keys.map((text) =>
+			text.includes(k1) ? keyText(k1, U) : text,
+		);
+		expectReason(
+			() => read([change, ...misaddressed, ...sets]),
+			'address',
+		);
+
+		const multisig = MultiSigPublicKey.fromPublicKeys({
+			threshold: 1,
+			publicKeys: [
+				{ publicKey: publicKeyFromSuiBytes(k1), weight: 1 },
+			],
+		});
+		expectReason(
+			() =>
+				read([
+					change,
+					...keys,
+					keyText(
+						multisig.toSuiPublicKey(),
+						multisig.toSuiAddress(),
+					),
+					...sets,
+				]),
+			'not_canonical',
+		);
+	});
+
+	test('refuses a version 2 note that states in full a set the change neither removes nor adds', () => {
+		const X = addressOf(S3);
+		const full = JSON.stringify({
+			type: 'signer_set',
+			version: 2,
+			address: X,
+			threshold: S3.threshold,
+			members: S3.members.map((m) => ({
+				address: publicKeyFromSuiBytes(
+					m.publicKey,
+				).toSuiAddress(),
+				weight: m.weight,
+			})),
+		});
+		const texts = compositionNote({
+			account: A,
+			before: [A, X],
+			after: [X, addressOf(S2)],
+			removed: S1,
+			added: S2,
+		}).map((text) =>
+			text.includes('other_signer_set') ? full : text,
+		);
+		expectReason(() => read(texts), 'composition');
+	});
+});
+
+describe('transaction shapes', () => {
+	// S4 is S1 with k4 for k3; S5 is S4 with k5 for k2.
+	const S4 = composition(2, [
+		[k1, 1],
+		[k2, 1],
+		[k4, 1],
+	]);
+	const S5 = composition(2, [
+		[k1, 1],
+		[k4, 1],
+		[k5, 1],
+	]);
+	const short = (address: string) =>
+		normalizeSuiAddress(address).replace(
+			/^0x0+(?=.)/,
+			'0x',
+		);
+	const argument = (a: Argument) =>
+		a.$kind === 'Input' ? `Input ${a.Input}` : a.$kind;
+
+	// The built transaction as text; the expiration's nonce is random, so it is left out.
+	async function shape(tx: Transaction) {
+		const data = await fromBytes(tx);
+		const { nonce: _, ...expiration } =
+			data.expiration?.ValidDuring ?? {};
+		return [
+			`sender: ${data.sender}`,
+			`expiration: ${JSON.stringify(expiration)}`,
+			'commands:',
+			...data.commands.map((command, i) => {
+				const call = command.MoveCall!;
+				return `  ${i}: MoveCall ${short(call.package)}::${call.module}::${call.function}(${call.arguments.map(argument).join(', ')})`;
+			}),
+			'inputs:',
+			...data.inputs.map((input, i) => {
+				if (input.Object)
+					return `  ${i}: object ${input.Object.SharedObject!.objectId}`;
+				const at = { $kind: 'Input', Input: i } as const;
+				const address = decodePure(
+					data.inputs,
+					at,
+					bcs.Address,
+				);
+				return `  ${i}: ${address ? `address ${address}` : decodePure(data.inputs, at, bcs.string())}`;
+			}),
+		].join('\n');
+	}
+
+	test('the first change of a 2-of-3 pod, replacing one signer', async () => {
+		expect(
+			await shape(change({ newSet: S4 })),
+		).toMatchSnapshot();
+	});
+
+	test('a later change, next to an unknown alias and a known set it neither removes nor adds', async () => {
+		expect(
+			await shape(
+				change({
+					aliases: [A, U, addressOf(S4)],
+					oldSet: addressOf(S4),
+					newSet: S5,
+					known: [S1, S4],
+				}),
+			),
+		).toMatchSnapshot();
+	});
+
+	test('a change on a full alias set removes first', async () => {
+		const fillers = Array.from(
+			{ length: MAX_ALIASES - 1 },
+			(_, i) =>
+				Ed25519Keypair.fromSecretKey(
+					seed(20 + i),
+				).toSuiAddress(),
+		);
+		expect(
+			await shape(
+				change({ aliases: [A, ...fillers], newSet: S4 }),
+			),
+		).toMatchSnapshot();
+	});
+
+	test('what earlier changes carry: the first change with a version 1 note', async () => {
+		const tx = handWritten(
+			[
+				['add', addressOf(S4)],
+				['remove', A],
+			],
+			v1Note({
+				account: A,
+				before: [A],
+				after: [addressOf(S4)],
+				known: [S1, S4],
+			}),
+		);
+		tx.setExpiration(
+			change({ newSet: S4 }).getData().expiration,
+		);
+		expect(await shape(tx)).toMatchSnapshot();
+	});
+
+	test('an ML-DSA-65 key replacing one Ed25519 signer', async () => {
+		const m1 = MLDSA65Keypair.fromSecretKey(seed(30))
+			.getPublicKey()
+			.toSuiPublicKey();
+		expect(
+			await shape(
+				change({
+					newSet: composition(2, [
+						[k1, 1],
+						[k2, 1],
+						[m1, 1],
+					]),
+				}),
+			),
+		).toMatchSnapshot();
 	});
 });
 
