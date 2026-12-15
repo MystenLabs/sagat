@@ -11,6 +11,7 @@ import {
 } from 'hono/cookie';
 import { jwtVerify, SignJWT } from 'jose';
 
+import { LIMITS } from '../constants/limits';
 import { JWT_SECRET } from '../db/api-env';
 import { CommonError, ValidationError } from '../errors';
 import { activeJwtTokens, authAttempts } from '../metrics';
@@ -30,9 +31,6 @@ const COOKIE_OPTIONS = {
 	httpOnly: true,
 	path: '/',
 } as const;
-
-// Only allow up to 10 keys per session, to control querying depth.
-const MAX_SESSION_KEYS = 10;
 
 const getJwtSecret = () =>
 	new TextEncoder().encode(JWT_SECRET);
@@ -105,9 +103,9 @@ export const connectToPublicKey: Handler = async (c) => {
 			await getRegisteredPublicKeys(addresses);
 		const isNewToken = pubKeys.length === 0;
 
-		if (pubKeys.length >= MAX_SESSION_KEYS) {
+		if (pubKeys.length >= LIMITS.maxSessionAddresses) {
 			throw new ValidationError(
-				`You cannot connect to more than ${MAX_SESSION_KEYS} addresses at the same time`,
+				`You cannot connect to more than ${LIMITS.maxSessionAddresses} addresses at the same time`,
 			);
 		}
 
@@ -249,7 +247,7 @@ const readCookieAddresses = async (cookie: string) => {
 		(payload.publicKeys as string[]).map((pubKey) =>
 			parsePublicKey(pubKey).toSuiAddress(),
 		);
-	if (addresses.length > MAX_SESSION_KEYS)
+	if (addresses.length > LIMITS.maxSessionAddresses)
 		throw new ValidationError(
 			'The session cookie names too many addresses.',
 		);

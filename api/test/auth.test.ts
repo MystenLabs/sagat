@@ -15,7 +15,9 @@ import {
 } from 'bun:test';
 import { decodeJwt, SignJWT, type JWTPayload } from 'jose';
 
+import { db } from '../src/db';
 import { JWT_SECRET } from '../src/db/api-env';
+import { SchemaAddresses } from '../src/db/schema';
 import { CommonErrors } from '../src/errors';
 import {
 	ApiTestFramework,
@@ -301,6 +303,20 @@ describe('Auth API', () => {
 	test('a session cookie naming an unregistered address is signed out', async () => {
 		const response = await checkAs(
 			await cookieWith({ addresses: [newUser().address] }),
+		);
+
+		expect(response.status).toBe(401);
+	});
+
+	test('a session cookie naming an address whose stored key does not derive it is signed out', async () => {
+		const [alice, bob] = [newUser(), newUser()];
+		await db.insert(SchemaAddresses).values({
+			publicKey: bob.publicKey,
+			address: alice.address,
+		});
+
+		const response = await checkAs(
+			await cookieWith({ addresses: [alice.address] }),
 		);
 
 		expect(response.status).toBe(401);
