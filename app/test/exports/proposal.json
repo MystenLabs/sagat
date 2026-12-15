@@ -1,0 +1,56 @@
+{
+  "type": "sagat.proposal",
+  "version": 2,
+  "exportedAt": "2026-04-28T06:30:00.000Z",
+  "proposal": {
+    "digest": "2U2hHpwHwC1TQ1Z6mEE1eyaYojVPWePCevVVBmMejxW1",
+    "network": "mainnet",
+    "multisigAddress": "0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d",
+    "status": 0,
+    "statusLabel": "PENDING",
+    "transactionBytes": "AAABACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwEBAQABAADIm+PamabQSzLx0YSQIQBGQSQR0YWkgX1iu0nWDz1NnQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgEAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyJvj2pmm0Esy8dGEkCEARkEkEdGFpIF9YrtJ1g89TZ3oAwAAAAAAAICWmAAAAAAAAA==",
+    "proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+    "description": "Pay the auditors",
+    "createdAt": "2026-10-13T08:55:00.000Z",
+    "currentWeight": 2,
+    "threshold": 2,
+    "signatures": [
+      {
+        "publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+        "signature": "ABeWh24PHPNIMo37g7irVR3lrhWAiEqZ459s1uIST3Sk2xI9CVaqMgLM+TFu+2l94fKOL0Ieoozq1h1EHDUGYg2KiOPddAnxlf1S2y08ul1yymcJvx2UEhvzdIgBtA9vXA==",
+        "weight": 1,
+        "order": 0
+      },
+      {
+        "publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+        "signature": "AJ/9lQxvM3sfx+6QoB9nh2laGhCBHaFpqRSKdKer2oA/ZeKA1xrEQ/6FSDkczthnv62+LYrFa0XWsJo3S5PSHAiBOXcOqH0XX1ajVGbDTH7My42KkbTuN6Jd9g9bj8mzlA==",
+        "weight": 1,
+        "order": 1
+      }
+    ]
+  },
+  "multisig": {
+    "address": "0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d",
+    "name": "Treasury",
+    "threshold": 2,
+    "totalWeight": 3,
+    "totalMembers": 3,
+    "members": [
+      {
+        "publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+        "weight": 1,
+        "order": 0
+      },
+      {
+        "publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+        "weight": 1,
+        "order": 1
+      },
+      {
+        "publicKey": "AO1JKMYo0cLG6ukDOJBZlWEpWSc6XGP5NjbBRhSshzfR",
+        "weight": 1,
+        "order": 2
+      }
+    ]
+  }
+}

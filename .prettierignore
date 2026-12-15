@@ -32,6 +32,9 @@ e2e/blob-report
 # Golden fixtures, written by the tests (UPDATE_GOLDEN=1)
 api/test/golden/*.json
 
+# Export files, written by the app tests as users download them (vitest -u)
+app/test/exports/*.json
+
 # Environment files
 .env
 .env.*

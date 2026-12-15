@@ -1,0 +1,57 @@
+{
+  "type": "sagat.multisig-composition",
+  "version": 2,
+  "network": "mainnet",
+  "multisig": {
+    "address": "0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d",
+    "name": "Treasury",
+    "threshold": 2,
+    "totalWeight": 3,
+    "totalMembers": 3,
+    "members": [
+      {
+        "publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+        "weight": 1,
+        "order": 0
+      },
+      {
+        "publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+        "weight": 1,
+        "order": 1
+      },
+      {
+        "publicKey": "AO1JKMYo0cLG6ukDOJBZlWEpWSc6XGP5NjbBRhSshzfR",
+        "weight": 1,
+        "order": 2
+      }
+    ],
+    "acting": true
+  },
+  "signerSets": [
+    {
+      "address": "0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d",
+      "name": "Treasury",
+      "threshold": 2,
+      "totalWeight": 3,
+      "totalMembers": 3,
+      "members": [
+        {
+          "publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+          "weight": 1,
+          "order": 0
+        },
+        {
+          "publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+          "weight": 1,
+          "order": 1
+        },
+        {
+          "publicKey": "AO1JKMYo0cLG6ukDOJBZlWEpWSc6XGP5NjbBRhSshzfR",
+          "weight": 1,
+          "order": 2
+        }
+      ]
+    }
+  ],
+  "otherSignerSets": []
+}
