@@ -19,6 +19,17 @@ import {
 	signProposal,
 } from '../support/scenarios';
 
+// A signer set in an export (app/src/lib/exportUtils.ts).
+type ExportedSignerSet = {
+	address: string;
+	threshold: number;
+	members: {
+		publicKey: string;
+		weight: number;
+		order: number;
+	}[];
+};
+
 // The parts of a proposal export (built in the app, see
 // app/src/lib/exportUtils.ts) needed to execute it.
 type ProposalExport = {
@@ -28,25 +39,7 @@ type ProposalExport = {
 		transactionBytes: string;
 		signatures: { signature: string }[];
 	};
-	multisig: {
-		threshold: number;
-		members: {
-			publicKey: string;
-			weight: number;
-			order: number;
-		}[];
-	};
-};
-
-// A signer set in a setup export (app/src/lib/exportUtils.ts).
-type ExportedSignerSet = {
-	address: string;
-	threshold: number;
-	members: {
-		publicKey: string;
-		weight: number;
-		order: number;
-	}[];
+	multisig: ExportedSignerSet;
 };
 
 type SetupExport = {
