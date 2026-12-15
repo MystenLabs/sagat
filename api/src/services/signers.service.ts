@@ -23,6 +23,7 @@ import {
 	alias,
 	union,
 	unionAll,
+	type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 import { db } from '../db';
@@ -32,6 +33,8 @@ import {
 	SchemaAccountEvents,
 	SchemaAccounts,
 	SchemaAccountSignerSets,
+	SchemaProposals,
+	SchemaProposalSignatures,
 	SchemaSignerSetMembers,
 	SchemaSignerSets,
 	type SignerSetMember,
@@ -47,6 +50,7 @@ import {
 	compareStrings,
 	unwrap,
 } from '../utils/collections';
+import { signerChangeIn } from './signer-changes.service';
 
 export type SignerScope =
 	| { kind: 'original' }
@@ -944,30 +948,55 @@ export const changedAccounts = async (
 	return new Set(rows.map((row) => row.account));
 };
 
-// The accounts with an ML-DSA-65 key in any of their signer sets; a stored key is base64 and starts with its flag byte.
+// A stored key is base64 and starts with its flag byte.
+const isMldsaKey = (publicKey: AnyPgColumn) =>
+	sql`get_byte(decode(${publicKey}, 'base64'), 0) = ${SIGNATURE_SCHEME_TO_FLAG.MLDSA65}`;
+
+// The accounts with an ML-DSA-65 key in their original set, or on a signature of a proposal that is no signer change.
 export const accountsWithMldsaSigners = async (
 	accountAddresses: string[],
 ): Promise<Set<string>> => {
-	const rows = await db
+	const members = await db
 		.selectDistinct({
-			account: SchemaAccountSignerSets.accountAddress,
+			account: SchemaSignerSetMembers.signerSetAddress,
 		})
-		.from(SchemaAccountSignerSets)
+		.from(SchemaSignerSetMembers)
+		.where(
+			and(
+				inArray(
+					SchemaSignerSetMembers.signerSetAddress,
+					accountAddresses,
+				),
+				isMldsaKey(SchemaSignerSetMembers.publicKey),
+			),
+		);
+	const found = new Set(members.map((row) => row.account));
+	const others = accountAddresses.filter(
+		(account) => !found.has(account),
+	);
+	if (others.length === 0) return found;
+	const signed = await db
+		.selectDistinct({
+			account: SchemaProposals.accountAddress,
+			transactionBytes: SchemaProposals.transactionBytes,
+		})
+		.from(SchemaProposals)
 		.innerJoin(
-			SchemaSignerSetMembers,
+			SchemaProposalSignatures,
 			eq(
-				SchemaSignerSetMembers.signerSetAddress,
-				SchemaAccountSignerSets.signerSetAddress,
+				SchemaProposalSignatures.proposalId,
+				SchemaProposals.id,
 			),
 		)
 		.where(
 			and(
-				inArray(
-					SchemaAccountSignerSets.accountAddress,
-					accountAddresses,
-				),
-				sql`get_byte(decode(${SchemaSignerSetMembers.publicKey}, 'base64'), 0) = ${SIGNATURE_SCHEME_TO_FLAG.MLDSA65}`,
+				inArray(SchemaProposals.accountAddress, others),
+				isMldsaKey(SchemaProposalSignatures.publicKey),
 			),
 		);
-	return new Set(rows.map((row) => row.account));
+	// The legacy routes never serve a signer change.
+	for (const { account, transactionBytes } of signed)
+		if (signerChangeIn(transactionBytes) === null)
+			found.add(account);
+	return found;
 };

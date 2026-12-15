@@ -51,11 +51,7 @@ interface MultiSigInfo {
 	}[];
 }
 
-/**
- * A value in full, mono, with a copy button beside it, for a list row;
- * an ML-DSA key or signature, or a `long` value, only as a copy control
- * labelled `label`.
- */
+/** A value in full with a copy button, or only a copy control when too long to print. */
 function Copyable({
 	value,
 	long,

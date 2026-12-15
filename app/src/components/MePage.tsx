@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { cardClass } from '@/components/ui/card';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { PageHeader } from '@/components/ui/page-header';
-import { KeyText, Notice } from '@/components/wizard/parts';
+import { Notice } from '@/components/wizard/parts';
 import { content } from '@/content';
 import { useApiAuth } from '@/contexts/ApiAuthContext';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
@@ -80,11 +80,9 @@ export function MePage() {
 										{COPY.schemeName(key.scheme)}
 									</span>
 								</Row>
-								<Row label={FIELDS.publicKey}>
-									<KeyText
-										value={key.publicKey}
-										testId="me-public-key-copy-text"
-									>
+								{/* Too long to print; the button below copies it. */}
+								{key.scheme !== 'MLDSA65' && (
+									<Row label={FIELDS.publicKey}>
 										<Value
 											value={key.publicKey}
 											successMessage={
@@ -92,8 +90,8 @@ export function MePage() {
 											}
 											testId="me-public-key"
 										/>
-									</KeyText>
-								</Row>
+									</Row>
+								)}
 							</>
 						)}
 					</dl>

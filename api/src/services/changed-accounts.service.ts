@@ -28,6 +28,22 @@ type ChangedAccountOptions = {
 };
 
 // A failed read, or one still out after the wait, keeps the mirror as it is.
+const refreshedChangedAccounts = async (
+	accounts: string[],
+	networks: SuiNetwork[],
+	loaders: AliasSetLoaders,
+) => {
+	await waitForAliasReads(
+		Promise.all(
+			networks.map((network) =>
+				refreshStaleAliases(accounts, network, loaders),
+			),
+		),
+	);
+	return await changedAccounts(accounts, networks);
+};
+
+// The accounts the legacy routes leave out: changed, or with an ML-DSA-65 signer.
 export const listChangedAccounts = async (
 	accountAddresses: string[],
 	{
@@ -37,15 +53,8 @@ export const listChangedAccounts = async (
 ): Promise<Set<string>> => {
 	const accounts = [...new Set(accountAddresses)];
 	if (accounts.length === 0) return new Set();
-	await waitForAliasReads(
-		Promise.all(
-			networks.map((network) =>
-				refreshStaleAliases(accounts, network, loaders),
-			),
-		),
-	);
 	const [changed, mldsa] = await Promise.all([
-		changedAccounts(accounts, networks),
+		refreshedChangedAccounts(accounts, networks, loaders),
 		accountsWithMldsaSigners(accounts),
 	]);
 	return new Set([...changed, ...mldsa]);
@@ -80,10 +89,11 @@ export const refuseChangedAccount = async (
 	const changed =
 		use === 'write'
 			? await changedAccounts([accountAddress], networks)
-			: await listChangedAccounts([accountAddress], {
+			: await refreshedChangedAccounts(
+					[accountAddress],
 					networks,
 					loaders,
-				});
+				);
 	if (changed.size > 0)
 		throw new ServedByV1OnlyError(
 			'An account whose signers changed',

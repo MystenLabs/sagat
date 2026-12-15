@@ -77,13 +77,9 @@ export const extractPublicKeyFromBase64 = (
 	throw new Error(ERRORS.unsupportedPublicKey);
 };
 
-/**
- * Whether a Sui public key or serialized signature is ML-DSA's, which runs
- * to thousands of characters: both start with the scheme's flag.
- */
+/** Whether a Sui public key or serialized signature starts with ML-DSA's flag. */
 export function isMlDsa(value: string): boolean {
 	try {
-		// Four characters decode to the first three bytes.
 		return (
 			fromBase64(value.slice(0, 4))[0] ===
 			SIGNATURE_SCHEME_TO_FLAG.MLDSA65

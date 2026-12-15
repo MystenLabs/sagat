@@ -1,7 +1,6 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { type Keypair } from '@mysten/sui/cryptography';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { test as base, expect } from '@playwright/test';
@@ -39,17 +38,8 @@ export type Fixtures = {
 		},
 	) => Promise<Actor>;
 	// A user without a browser, for people who only act through the API.
-	createIdentity: (
-		name: string,
-		options?: { mldsa?: boolean },
-	) => Identity;
+	createIdentity: (name: string) => Identity;
 };
-
-function newKeypair(mldsa?: boolean): Keypair {
-	return mldsa
-		? MLDSA65Keypair.generate()
-		: new Ed25519Keypair();
-}
 
 export const test = base.extend<Fixtures>({
 	chain: async ({}, use) => {
@@ -61,7 +51,9 @@ export const test = base.extend<Fixtures>({
 			const actor = await Actor.create(
 				browser,
 				name,
-				newKeypair(options?.mldsa),
+				options?.mldsa
+					? MLDSA65Keypair.generate()
+					: new Ed25519Keypair(),
 				(options?.otherAccounts ?? []).map(
 					(other) =>
 						new Identity(other, new Ed25519Keypair()),
@@ -91,8 +83,7 @@ export const test = base.extend<Fixtures>({
 	},
 	createIdentity: async ({}, use) => {
 		await use(
-			(name, options) =>
-				new Identity(name, newKeypair(options?.mldsa)),
+			(name) => new Identity(name, new Ed25519Keypair()),
 		);
 	},
 });

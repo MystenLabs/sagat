@@ -3,6 +3,8 @@
 
 // ML-DSA-65 keys as pod signers through the API, on the local network.
 
+import { type Composition } from '@mysten/sagat';
+import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import {
 	beforeAll,
 	describe,
@@ -13,6 +15,7 @@ import {
 
 import {
 	ApiTestFramework,
+	errorOf,
 	newMldsaUser,
 	newUser,
 	type TestSession,
@@ -24,11 +27,14 @@ import {
 } from './setup/shared-test-setup';
 import {
 	addressOf,
+	buildCastChange,
 	compositionOf,
 	createCast,
 	proposeCastChange,
+	proposeChange,
 	type Cast,
 } from './setup/signer-changes';
+import { answer } from './setup/v1-accounts';
 
 setupSharedTestEnvironment();
 setDefaultTimeout(60_000);
@@ -141,21 +147,49 @@ describe('ML-DSA-65 signers', () => {
 		expect(publicKeys[m1.address]).toBe(m1.publicKey);
 		expect(session.cookie.length).toBeLessThan(4096);
 	});
+
+	test('refuses an ML-DSA-65 key one byte short', async () => {
+		const ed = newUser();
+		const session = await framework.connectedSession(ed);
+		const short = toBase64(
+			fromBase64(newMldsaUser().publicKey).slice(0, -1),
+		);
+
+		expect(
+			await errorOf(
+				await session.post('/multisig', {
+					publicKeys: [ed.publicKey, short],
+					weights: [1, 1],
+					threshold: 2,
+				}),
+			),
+		).toEqual({
+			status: 400,
+			body: {
+				error:
+					'Only Ed25519, Secp256k1, Secp256r1, and ML-DSA-65 are supported. Also, public keys must have a sui flag. You can export them using `toSuiPublicKey()` instead of `toBase64()`.',
+			},
+		});
+	});
 });
 
 describe('a signer change from Ed25519 keys to ML-DSA-65 keys and back', () => {
-	const newKeys = mldsaUsers(9);
+	const m = mldsaUsers(10);
 	let cast: Cast;
 	let session: TestSession;
 
 	beforeAll(async () => {
 		session = framework.createSession();
 		cast = await createCast(session);
+		await session.connectUser(m[0]);
 	});
 
 	// `k1`, who must stay to propose, with nine ML-DSA-65 keys; six signatures meet it.
-	const mldsaSet = () =>
-		compositionOf([cast.k1, ...newKeys], 6);
+	const S2 = () =>
+		compositionOf([cast.k1, ...m.slice(0, 9)], 6);
+	const S3 = () => compositionOf(m, 6);
+	const S4 = () =>
+		compositionOf([m[0], cast.k1, cast.k2], 2);
 
 	const actingSets = async () =>
 		(
@@ -164,51 +198,74 @@ describe('a signer change from Ed25519 keys to ML-DSA-65 keys and back', () => {
 			.filter((set) => set.kind !== 'unknown' && set.acting)
 			.map((set) => set.address);
 
+	// Collects the votes, executes the change and returns it as verified.
+	const executed = async (
+		digest: string,
+		voters: TestUser[],
+	) => {
+		await session.voteAndExecute(voters, digest);
+		const verified =
+			await session.v1.getProposalByDigest(digest);
+		expect(verified.status).toBe('SUCCESS');
+		return verified;
+	};
+
+	const proposeByM0 = async (
+		oldSet: Composition,
+		newSet: Composition,
+	) =>
+		proposeChange(
+			session,
+			m[0],
+			cast.A,
+			await buildCastChange(cast, newSet, {
+				oldSet: addressOf(oldSet),
+				known: [oldSet],
+			}),
+		);
+
 	test('S1 to k1 and nine ML-DSA-65 keys executes once five of them sign, and the new set acts', async () => {
 		const { k2, A } = cast;
 		const change = await proposeCastChange(
 			session,
 			cast,
-			mldsaSet(),
-		);
-		await session.voteAndExecute(
-			[k2, ...newKeys.slice(0, 5)],
-			change.digest,
+			S2(),
 		);
 
-		const verified = await session.v1.getProposalByDigest(
-			change.digest,
-		);
-		expect(verified.status).toBe('SUCCESS');
-		expect(verified.executedVia).toBe(A);
-		expect(await actingSets()).toEqual([
-			addressOf(mldsaSet()),
+		const verified = await executed(change.digest, [
+			k2,
+			...m.slice(0, 5),
 		]);
+
+		expect(verified.executedVia).toBe(A);
+		expect(await actingSets()).toEqual([addressOf(S2())]);
 	});
 
-	test('the ML-DSA-65 set back to S1 executes with ML-DSA-65 signatures, and S1 acts again', async () => {
-		const { k2, S1 } = cast;
-		const change = await proposeCastChange(
-			session,
-			cast,
-			S1,
-			{
-				oldSet: addressOf(mldsaSet()),
-				known: [S1, mldsaSet()],
-			},
-		);
-		await session.voteAndExecute(
-			[...newKeys.slice(0, 5), k2],
+	test('S2 to ten ML-DSA-65 keys executes with ML-DSA-65 signatures only, and the new set acts', async () => {
+		await answer(framework, m[0], cast.A, 'accept');
+		const change = await proposeByM0(S2(), S3());
+
+		const verified = await executed(
 			change.digest,
+			m.slice(1, 6),
 		);
 
-		const verified = await session.v1.getProposalByDigest(
-			change.digest,
-		);
-		expect(verified.status).toBe('SUCCESS');
-		expect(verified.executedVia).toBe(
-			addressOf(mldsaSet()),
-		);
-		expect(await actingSets()).toEqual([cast.A]);
+		expect(verified.executedVia).toBe(addressOf(S2()));
+		expect(
+			verified.signatures.map((s) => s.publicKey),
+		).not.toContain(cast.k1.publicKey);
+		expect(await actingSets()).toEqual([addressOf(S3())]);
+	});
+
+	test('the ML-DSA-65 set back to k1, k2 and one ML-DSA-65 key executes with ML-DSA-65 signatures, and the new set acts', async () => {
+		const change = await proposeByM0(S3(), S4());
+
+		const verified = await executed(change.digest, [
+			...m.slice(1, 6),
+			cast.k1,
+		]);
+
+		expect(verified.executedVia).toBe(addressOf(S3()));
+		expect(await actingSets()).toEqual([addressOf(S4())]);
 	});
 });

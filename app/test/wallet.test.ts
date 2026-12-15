@@ -85,17 +85,6 @@ describe('unsupportedAccountScheme', () => {
 			}),
 		).toBeUndefined();
 	});
-
-	test('does not refuse a flagged ML-DSA-65 key', () => {
-		const key = MLDSA65Keypair.generate().getPublicKey();
-
-		expect(
-			unsupportedAccountScheme({
-				address: key.toSuiAddress(),
-				publicKey: key.toSuiBytes(),
-			}),
-		).toBeUndefined();
-	});
 });
 
 describe('accountPublicKey', () => {

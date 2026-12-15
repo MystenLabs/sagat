@@ -159,10 +159,7 @@ export function CopyText({
 	);
 }
 
-/**
- * A public key or signature as `children` print it, or, when it is too
- * long to print (an ML-DSA one), a copy control in its place.
- */
+/** `children`, or a copy control in their place when `value` is too long to print. */
 export function KeyText({
 	value,
 	label = content.common.actions.copyPublicKey,
@@ -172,7 +169,6 @@ export function KeyText({
 }: {
 	value: string;
 	label?: string;
-	/** Defaults to whether `value` is an ML-DSA key or signature. */
 	long?: boolean;
 	testId?: string;
 	children: ReactNode;

@@ -14,9 +14,13 @@ import {
 import { eq } from 'drizzle-orm';
 
 import { db } from '../src/db';
-import { SchemaAccountAliasState } from '../src/db/schema';
+import {
+	SchemaAccountAliasState,
+	SchemaProposalSignatures,
+} from '../src/db/schema';
 import { ServedByV1OnlyError } from '../src/errors';
 import { createAliasSetLoaders } from '../src/loaders/alias-set.loader';
+import { registerPublicKeyStrings } from '../src/services/addresses.service';
 import {
 	listChangedAccounts,
 	refuseChangedAccount,
@@ -28,6 +32,7 @@ import {
 	newMldsaUser,
 	newUser,
 	signedBy,
+	type TestSession,
 } from './framework/api-test-framework';
 import {
 	ageAliasState,
@@ -44,6 +49,11 @@ import {
 	createTestApp,
 	setupSharedTestEnvironment,
 } from './setup/shared-test-setup';
+import {
+	compositionOf,
+	createCast,
+	proposeCastChange,
+} from './setup/signer-changes';
 
 setupSharedTestEnvironment();
 setDefaultTimeout(60_000);
@@ -53,6 +63,17 @@ let framework: ApiTestFramework;
 beforeEach(async () => {
 	framework = new ApiTestFramework(await createTestApp());
 });
+
+// The addresses of the session's multisigs on the legacy connections list.
+const legacyConnections = async (session: TestSession) => {
+	const connections: Record<string, { address: string }[]> =
+		await (
+			await session.request('/addresses/connections')
+		).json();
+	return Object.values(connections)
+		.flat()
+		.map((multisig) => multisig.address);
+};
 
 describe('changed accounts', () => {
 	test('an account changed on one network is refused on all, and only when that network is checked', async () => {
@@ -190,17 +211,9 @@ describe('changed accounts', () => {
 				),
 			),
 		).toEqual(refused);
-		const connections: Record<
-			string,
-			{ address: string }[]
-		> = await (
-			await session.request('/addresses/connections')
-		).json();
-		expect(
-			Object.values(connections)
-				.flat()
-				.map((multisig) => multisig.address),
-		).not.toContain(address);
+		expect(await legacyConnections(session)).not.toContain(
+			address,
+		);
 		expect(
 			(await session.v1.getAccount(address, 'localnet'))
 				.address,
@@ -208,5 +221,56 @@ describe('changed accounts', () => {
 		expect(
 			(await session.v1.getProposalByDigest(digest)).status,
 		).toBe('PENDING');
+	});
+
+	test('serves an Ed25519 account on the legacy routes while a signer change that adds an ML-DSA-65 key is pending', async () => {
+		const session = framework.createSession();
+		const cast = await createCast(session);
+		const mldsa = newMldsaUser();
+		const change = await proposeCastChange(
+			session,
+			cast,
+			compositionOf([cast.k1, cast.k2, mldsa], 2),
+		);
+		await session.voteOnProposal(
+			mldsa,
+			change.digest,
+			change.transactionBytes,
+		);
+
+		expect(
+			(await session.request(`/multisig/${cast.A}`)).status,
+		).toBe(200);
+		expect(await legacyConnections(session)).toContain(
+			cast.A,
+		);
+	});
+
+	// Such a signature comes from a set that acted before the pod went back to its original one.
+	test('refuses an Ed25519 account on the legacy routes once a proposal carries an ML-DSA-65 signature', async () => {
+		const { session, users, multisig } =
+			await framework.createFundedVerifiedMultisig(2, 2);
+		const proposal = await session.proposeTransfer(
+			users[0],
+			multisig.address,
+		);
+		const mldsa = newMldsaUser();
+		await registerPublicKeyStrings([mldsa.publicKey]);
+		await db.insert(SchemaProposalSignatures).values({
+			proposalId: proposal.id,
+			publicKey: mldsa.publicKey,
+			signature: await signedBy(
+				mldsa,
+				proposal.transactionBytes,
+			),
+		});
+
+		expect(
+			(
+				await session.request(
+					`/multisig/${multisig.address}`,
+				)
+			).status,
+		).toBe(409);
 	});
 });
