@@ -530,11 +530,22 @@ export function SignersTab() {
 						downloadJson(
 							getMultisigExportFilename(multisig.address),
 							buildMultisigCompositionExport({
-								address: account.address,
-								name: account.name,
-								threshold:
-									originalSignerSet(account).threshold,
-								members: originalSignerSet(account).members,
+								network,
+								original: {
+									address: account.address,
+									name: account.name,
+									threshold:
+										originalSignerSet(account).threshold,
+									members:
+										originalSignerSet(account).members,
+								},
+								acting:
+									acting && cards
+										? {
+												cards,
+												unidentified: acting.unidentified,
+											}
+										: null,
 							}),
 						)
 					}

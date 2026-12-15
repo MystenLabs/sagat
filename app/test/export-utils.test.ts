@@ -60,24 +60,96 @@ const multisig: MultisigWithMembers = {
 
 describe('export utils', () => {
 	test('builds a narrow multisig composition export', () => {
-		const result = buildMultisigCompositionExport(multisig);
-
-		expect(result).toEqual({
-			type: 'sagat.multisig-composition',
-			version: 1,
-			multisig: {
-				address: '0xmultisig',
-				name: 'Treasury',
-				threshold: 3,
-				totalWeight: 6,
-				totalMembers: 3,
-				members: [
-					{ publicKey: 'member-a', weight: 1, order: 0 },
-					{ publicKey: 'member-b', weight: 2, order: 1 },
-					{ publicKey: 'member-c', weight: 3, order: 2 },
+		const original = {
+			address: multisig.address,
+			name: multisig.name,
+			threshold: multisig.threshold,
+			members: multisig.members,
+		};
+		const result = buildMultisigCompositionExport({
+			network: 'mainnet',
+			original,
+			acting: {
+				cards: [
+					{
+						address: '0xrecovery',
+						isOriginal: false,
+						pod: {
+							address: '0xrecovery',
+							name: 'Recovery',
+						},
+						set: {
+							threshold: 1,
+							members: [
+								{
+									publicKey: 'member-d',
+									weight: 1,
+									order: 0,
+								},
+							],
+						},
+					},
+					{
+						address: '0xmultisig',
+						isOriginal: true,
+						pod: null,
+						set: original,
+					},
 				],
+				unidentified: ['0xstranger'],
 			},
 		});
+
+		const composition = {
+			address: '0xmultisig',
+			name: 'Treasury',
+			threshold: 3,
+			totalWeight: 6,
+			totalMembers: 3,
+			members: [
+				{ publicKey: 'member-a', weight: 1, order: 0 },
+				{ publicKey: 'member-b', weight: 2, order: 1 },
+				{ publicKey: 'member-c', weight: 3, order: 2 },
+			],
+		};
+		expect(result).toEqual({
+			type: 'sagat.multisig-composition',
+			version: 2,
+			network: 'mainnet',
+			multisig: { ...composition, acting: true },
+			signerSets: [
+				{
+					address: '0xrecovery',
+					name: 'Recovery',
+					threshold: 1,
+					totalWeight: 1,
+					totalMembers: 1,
+					members: [
+						{ publicKey: 'member-d', weight: 1, order: 0 },
+					],
+				},
+				composition,
+			],
+			otherSignerSets: ['0xstranger'],
+		});
+	});
+
+	test('claims no acting sets when the alias set wasn’t checked', () => {
+		const result = buildMultisigCompositionExport({
+			network: 'mainnet',
+			original: {
+				address: multisig.address,
+				name: multisig.name,
+				threshold: multisig.threshold,
+				members: multisig.members,
+			},
+			acting: null,
+		});
+
+		expect(result.multisig.address).toBe('0xmultisig');
+		expect(result.multisig.acting).toBeNull();
+		expect(result.signerSets).toBeNull();
+		expect(result.otherSignerSets).toBeNull();
 	});
 
 	test('associates proposal signatures with multisig member weights', () => {

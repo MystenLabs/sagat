@@ -7,6 +7,7 @@ import {
 	shownSignerSet,
 	type CountedProposal,
 } from './proposalUtils';
+import { type SignerSetCard } from './signer-sets';
 import { sameAddress } from './sui-utils';
 import { sumWeight } from './threshold';
 
@@ -31,17 +32,37 @@ interface MultisigCompositionInput {
 	members: ExportedMultisigMember[];
 }
 
+interface ExportedSignerSet {
+	address: string;
+	name: string | null;
+	threshold: number;
+	totalWeight: number;
+	totalMembers: number;
+	members: ExportedMultisigMember[];
+}
+
+/** A card as the Members page lists it; only what the export reads. */
+type ActingCard = Pick<
+	SignerSetCard,
+	'address' | 'isOriginal' | 'pod'
+> & {
+	set: Pick<
+		MultisigCompositionInput,
+		'threshold' | 'members'
+	>;
+};
+
+/** Version 2: the original set, and the sets that act on `network`. */
 interface ExportedMultisigComposition extends ExportEnvelope {
 	type: 'sagat.multisig-composition';
-	version: 1;
-	multisig: {
-		address: string;
-		name: string | null;
-		threshold: number;
-		totalWeight: number;
-		totalMembers: number;
-		members: ExportedMultisigMember[];
-	};
+	version: 2;
+	network: string;
+	/** The original set, at the pod's address; `acting` is null when the alias set wasn't checked. */
+	multisig: ExportedSignerSet & { acting: boolean | null };
+	/** Each acting set at its own address; null when the alias set wasn't checked. */
+	signerSets: ExportedSignerSet[] | null;
+	/** Aliases no known set makes up; null when the alias set wasn't checked. */
+	otherSignerSets: string[] | null;
 }
 
 interface ExportedProposalSignature {
@@ -71,16 +92,46 @@ interface ExportedProposal extends ExportEnvelope {
 		signatures: ExportedProposalSignature[];
 	};
 	/** The listed signer set at its own address; null when no set was checked. */
-	multisig: ExportedMultisigComposition['multisig'] | null;
+	multisig: ExportedSignerSet | null;
 }
 
-export function buildMultisigCompositionExport(
-	multisig: MultisigCompositionInput,
-): ExportedMultisigComposition {
+/** The pod's original set, with the Members page's acting sets when its alias set was checked on `network`. */
+export function buildMultisigCompositionExport({
+	network,
+	original,
+	acting,
+}: {
+	network: string;
+	original: MultisigCompositionInput;
+	acting: {
+		cards: readonly ActingCard[];
+		unidentified: readonly string[];
+	} | null;
+}): ExportedMultisigComposition {
 	return {
 		type: 'sagat.multisig-composition',
-		version: 1,
-		multisig: buildMultisigComposition(multisig),
+		version: 2,
+		network,
+		multisig: {
+			...buildMultisigComposition(original),
+			acting: acting
+				? acting.cards.some((card) => card.isOriginal)
+				: null,
+		},
+		signerSets:
+			acting?.cards.map((card) =>
+				buildMultisigComposition({
+					address: card.address,
+					name: card.isOriginal
+						? original.name
+						: (card.pod?.name ?? null),
+					threshold: card.set.threshold,
+					members: card.set.members,
+				}),
+			) ?? null,
+		otherSignerSets: acting
+			? [...acting.unidentified]
+			: null,
 	};
 }
 
@@ -195,7 +246,7 @@ function getOrderedMembers(
 
 function buildMultisigComposition(
 	multisig: MultisigCompositionInput,
-): ExportedMultisigComposition['multisig'] {
+): ExportedSignerSet {
 	const members = getOrderedMembers(multisig.members);
 
 	return {
