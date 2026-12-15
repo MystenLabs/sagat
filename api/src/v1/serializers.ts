@@ -22,29 +22,31 @@ import {
 } from '../services/signers.service';
 import { parsePublicKey } from '../utils/pubKey';
 
-// The address of each key a response names, by public key.
-export type KeyAddresses = Map<string, string>;
+type AddressOf = (publicKey: string) => string;
 
-const keyAddress = (
-	keys: KeyAddresses,
-	publicKey: string,
-): string => {
-	const known = keys.get(publicKey);
-	if (known) return known;
-	const address = parsePublicKey(publicKey).toSuiAddress();
-	keys.set(publicKey, address);
-	return address;
+/** Builds a response with `build`, then adds the `publicKeys` table of every key it named by address. */
+export const withPublicKeys = <T>(
+	build: (addressOf: AddressOf) => T,
+): T & { publicKeys: v1.PublicKeys } => {
+	const keys = new Map<string, string>();
+	const response = build((publicKey) => {
+		const known = keys.get(publicKey);
+		if (known) return known;
+		const address =
+			parsePublicKey(publicKey).toSuiAddress();
+		keys.set(publicKey, address);
+		return address;
+	});
+	return {
+		...response,
+		publicKeys: Object.fromEntries(
+			[...keys].map(([publicKey, address]) => [
+				address,
+				publicKey,
+			]),
+		),
+	};
 };
-
-export const toV1PublicKeys = (
-	keys: KeyAddresses,
-): v1.PublicKeys =>
-	Object.fromEntries(
-		[...keys].map(([publicKey, address]) => [
-			address,
-			publicKey,
-		]),
-	);
 
 const toV1AccountEvent = (
 	event: AccountEventRecord | null,
@@ -60,13 +62,13 @@ const toV1AccountEvent = (
 	};
 
 const toV1SetMember =
-	(keys: KeyAddresses) =>
+	(addressOf: AddressOf) =>
 	(member: {
 		publicKey: string;
 		weight: number;
 		order: number;
 	}): z.input<typeof v1.SignerSetMemberSchema> => ({
-		address: keyAddress(keys, member.publicKey),
+		address: addressOf(member.publicKey),
 		weight: member.weight,
 		order: member.order,
 	});
@@ -74,7 +76,7 @@ const toV1SetMember =
 const toV1SignerChange = (
 	{ change }: NonNullable<CheckedProposal['signerChange']>,
 	labels: KeyLabels,
-	keys: KeyAddresses,
+	addressOf: AddressOf,
 ): z.input<typeof v1.ProposalSignerChangeSchema> => {
 	const old = new Set(
 		change?.oldSet.members.map((m) => m.publicKey),
@@ -88,7 +90,7 @@ const toV1SignerChange = (
 				return label && !old.has(publicKey)
 					? [
 							{
-								address: keyAddress(keys, publicKey),
+								address: addressOf(publicKey),
 								label,
 							},
 						]
@@ -113,7 +115,7 @@ const toV1ProposalFields = (
 		signerChange,
 	}: Omit<CheckedProposal, 'events'>,
 	labels: KeyLabels,
-	keys: KeyAddresses,
+	addressOf: AddressOf,
 ): V1ProposalFields => ({
 	digest: proposal.digest,
 	accountAddress: proposal.accountAddress,
@@ -138,7 +140,7 @@ const toV1ProposalFields = (
 			threshold: set.signerSet.threshold,
 			currentWeight: set.currentWeight,
 			members: set.signerSet.members.map(
-				toV1SetMember(keys),
+				toV1SetMember(addressOf),
 			),
 			acting: true,
 			original:
@@ -158,7 +160,7 @@ const toV1ProposalFields = (
 						threshold: signers.originalSet.threshold,
 						currentWeight: 0,
 						members: signers.originalSet.members.map(
-							toV1SetMember(keys),
+							toV1SetMember(addressOf),
 						),
 						acting: false,
 						original: true,
@@ -168,7 +170,7 @@ const toV1ProposalFields = (
 	],
 	signerChange:
 		signerChange &&
-		toV1SignerChange(signerChange, labels, keys),
+		toV1SignerChange(signerChange, labels, addressOf),
 	executedVia: proposal.executedVia,
 	signerSetsStale,
 });
@@ -176,10 +178,9 @@ const toV1ProposalFields = (
 export const toV1Proposal = (
 	checked: CheckedProposal,
 	labels: KeyLabels,
-): z.input<typeof v1.ProposalSchema> => {
-	const keys: KeyAddresses = new Map();
-	return {
-		...toV1ProposalFields(checked, labels, keys),
+): z.input<typeof v1.ProposalSchema> =>
+	withPublicKeys((addressOf) => ({
+		...toV1ProposalFields(checked, labels, addressOf),
 		signatures: checked.proposal.signatures.map(
 			(signature) => ({
 				signature: signature.signature,
@@ -191,18 +192,16 @@ export const toV1Proposal = (
 			proposer: toV1AccountEvent(checked.events.proposer),
 			cancelled: toV1AccountEvent(checked.events.cancelled),
 		},
-		publicKeys: toV1PublicKeys(keys),
-	};
-};
+	}));
 
 export const toV1ProposalListItem = (
 	checked: Omit<CheckedProposal, 'events'>,
 	labels: KeyLabels,
-	keys: KeyAddresses,
+	addressOf: AddressOf,
 ): z.input<typeof v1.ProposalListItemSchema> => ({
-	...toV1ProposalFields(checked, labels, keys),
+	...toV1ProposalFields(checked, labels, addressOf),
 	signedBy: checked.proposal.signatures.map((signature) =>
-		keyAddress(keys, signature.publicKey),
+		addressOf(signature.publicKey),
 	),
 });
 
@@ -210,9 +209,9 @@ const toV1Member = (
 	member: Omit<ActingMember, 'answer'>,
 	answer: ActingMember['answer'],
 	labels: KeyLabels,
-	keys: KeyAddresses,
+	addressOf: AddressOf,
 ): z.input<typeof v1.AccountMemberSchema> => ({
-	address: keyAddress(keys, member.publicKey),
+	address: addressOf(member.publicKey),
 	weight: member.weight,
 	order: member.order,
 	answer,
@@ -234,7 +233,7 @@ export const toV1Account = (
 		| 'signers'
 		| 'signerSetsStale'
 	>,
-	keys: KeyAddresses,
+	addressOf: AddressOf,
 ): z.input<typeof v1.AccountSchema> => ({
 	address: signerSet.address,
 	name: signers.accountName,
@@ -250,7 +249,7 @@ export const toV1Account = (
 					member,
 					memberAnswer(member),
 					labels,
-					keys,
+					addressOf,
 				),
 			),
 			acting: signers.actingSets.some(
@@ -263,7 +262,12 @@ export const toV1Account = (
 			.map((set) => ({
 				...set,
 				members: set.members.map((member) =>
-					toV1Member(member, member.answer, labels, keys),
+					toV1Member(
+						member,
+						member.answer,
+						labels,
+						addressOf,
+					),
 				),
 				acting: true,
 				original: false,
@@ -287,11 +291,11 @@ export const toV1AccountProposer = (
 
 export const toV1RemovedAccount = (
 	removed: RemovedAccount,
-	keys: KeyAddresses,
+	addressOf: AddressOf,
 ): z.input<typeof v1.RemovedAccountSchema> => ({
 	address: removed.accountAddress,
 	name: removed.accountName,
-	memberAddress: keyAddress(keys, removed.publicKey),
+	memberAddress: addressOf(removed.publicKey),
 	signerSetAddress: removed.signerSetAddress,
 	eventId: removed.eventId,
 	removedAt: removed.removedAt.toISOString(),

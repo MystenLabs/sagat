@@ -42,8 +42,7 @@ import {
 import {
 	toV1Proposal,
 	toV1ProposalListItem,
-	toV1PublicKeys,
-	type KeyAddresses,
+	withPublicKeys,
 } from './serializers';
 
 const digestParams = z.object({
@@ -253,18 +252,16 @@ export const proposalRoutes = (app: V1App) => {
 			query.network,
 			c.get('publicKeys'),
 		);
-		const keys: KeyAddresses = new Map();
-		return {
+		return withPublicKeys((addressOf) => ({
 			network: query.network,
 			accountAddress: query.accountAddress,
 			proposals: page.data.map((proposal) =>
-				toV1ProposalListItem(proposal, labels, keys),
+				toV1ProposalListItem(proposal, labels, addressOf),
 			),
 			hasNextPage: page.hasNextPage,
 			nextCursor: page.nextCursor ?? null,
 			perPage: page.perPage,
-			publicKeys: toV1PublicKeys(keys),
-		};
+		}));
 	});
 
 	defineRoute(app, getProposalRoute, async (c) =>
