@@ -5,6 +5,7 @@ import {
 	Ed25519Keypair,
 	Ed25519PublicKey,
 } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { PasskeyPublicKey } from '@mysten/sui/keypairs/passkey';
 import { Secp256r1Keypair } from '@mysten/sui/keypairs/secp256r1';
 import { toZkLoginPublicIdentifier } from '@mysten/sui/zklogin';
@@ -84,6 +85,17 @@ describe('unsupportedAccountScheme', () => {
 			}),
 		).toBeUndefined();
 	});
+
+	test('does not refuse a flagged ML-DSA-65 key', () => {
+		const key = MLDSA65Keypair.generate().getPublicKey();
+
+		expect(
+			unsupportedAccountScheme({
+				address: key.toSuiAddress(),
+				publicKey: key.toSuiBytes(),
+			}),
+		).toBeUndefined();
+	});
 });
 
 describe('accountPublicKey', () => {
@@ -98,6 +110,20 @@ describe('accountPublicKey', () => {
 		).toEqual({
 			publicKey: key.toSuiPublicKey(),
 			scheme: 'ED25519',
+		});
+	});
+
+	test('reads a raw ML-DSA-65 key in Sui format', () => {
+		const key = MLDSA65Keypair.generate().getPublicKey();
+
+		expect(
+			accountPublicKey({
+				address: key.toSuiAddress(),
+				publicKey: key.toRawBytes(),
+			}),
+		).toEqual({
+			publicKey: key.toSuiPublicKey(),
+			scheme: 'MLDSA65',
 		});
 	});
 });

@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { content } from '@/content';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { cn } from '@/lib/utils';
+import { isMlDsa } from '@/lib/wallet';
 
 const COPY = content.wizard;
 
@@ -133,17 +134,19 @@ export function CopyText({
 	value,
 	label,
 	testId,
+	className,
 }: {
 	value: string;
 	label: string;
 	testId?: string;
+	className?: string;
 }) {
 	const { copied, copy } = useCopyToClipboard(null);
 	return (
 		<button
 			type="button"
 			onClick={() => copy(value)}
-			className={textActionClass}
+			className={cn(textActionClass, className)}
 			data-testid={testId}
 		>
 			{copied ? (
@@ -153,6 +156,35 @@ export function CopyText({
 			)}
 			{copied ? content.common.states.copied : label}
 		</button>
+	);
+}
+
+/**
+ * A public key or signature as `children` print it, or, when it is too
+ * long to print (an ML-DSA one), a copy control in its place.
+ */
+export function KeyText({
+	value,
+	label = content.common.actions.copyPublicKey,
+	long = isMlDsa(value),
+	testId,
+	children,
+}: {
+	value: string;
+	label?: string;
+	/** Defaults to whether `value` is an ML-DSA key or signature. */
+	long?: boolean;
+	testId?: string;
+	children: ReactNode;
+}) {
+	if (!long) return <>{children}</>;
+	return (
+		<CopyText
+			value={value}
+			label={label}
+			testId={testId}
+			className="w-fit font-sans"
+		/>
 	);
 }
 

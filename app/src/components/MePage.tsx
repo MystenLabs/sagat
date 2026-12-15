@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { cardClass } from '@/components/ui/card';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { PageHeader } from '@/components/ui/page-header';
-import { Notice } from '@/components/wizard/parts';
+import { KeyText, Notice } from '@/components/wizard/parts';
 import { content } from '@/content';
 import { useApiAuth } from '@/contexts/ApiAuthContext';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
@@ -81,11 +81,18 @@ export function MePage() {
 									</span>
 								</Row>
 								<Row label={FIELDS.publicKey}>
-									<Value
+									<KeyText
 										value={key.publicKey}
-										successMessage={TOASTS.publicKeyCopied}
-										testId="me-public-key"
-									/>
+										testId="me-public-key-copy-text"
+									>
+										<Value
+											value={key.publicKey}
+											successMessage={
+												TOASTS.publicKeyCopied
+											}
+											testId="me-public-key"
+										/>
+									</KeyText>
 								</Row>
 							</>
 						)}

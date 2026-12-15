@@ -29,6 +29,7 @@ import {
 } from '@mysten/sui/cryptography';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import { toZkLoginPublicIdentifier } from '@mysten/sui/zklogin';
 
@@ -226,12 +227,14 @@ async function registerE2EWallet(config: E2EWalletConfig) {
 		secretKey,
 		zkLogin,
 	} of config.accounts) {
-		const { secretKey: bytes } =
+		const { scheme, secretKey: bytes } =
 			decodeSuiPrivateKey(secretKey);
 		await adapter.importAccount({
 			signer: zkLogin
 				? new ZkLoginStubSigner()
-				: Ed25519Keypair.fromSecretKey(bytes),
+				: scheme === 'MLDSA65'
+					? MLDSA65Keypair.fromSecretKey(bytes)
+					: Ed25519Keypair.fromSecretKey(bytes),
 			label,
 		});
 	}

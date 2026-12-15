@@ -19,6 +19,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { Chip } from '@/components/ui/chip';
 import { CopyButton } from '@/components/ui/CopyButton';
+import { KeyText } from '@/components/wizard/parts';
 import { content } from '@/content';
 import { sumWeight, thresholdLabel } from '@/lib/threshold';
 
@@ -50,13 +51,34 @@ interface MultiSigInfo {
 	}[];
 }
 
-/** A value in full, mono, with a copy button beside it, for a list row. */
-function Copyable({ value }: { value: string }) {
+/**
+ * A value in full, mono, with a copy button beside it, for a list row;
+ * an ML-DSA key or signature, or a `long` value, only as a copy control
+ * labelled `label`.
+ */
+function Copyable({
+	value,
+	long,
+	label,
+	testId,
+}: {
+	value: string;
+	long?: boolean;
+	label?: string;
+	testId?: string;
+}) {
 	return (
-		<span className="flex min-w-0 items-center gap-1 font-mono text-12">
-			<span className="min-w-0 break-all">{value}</span>
-			<CopyButton value={value} size="inline" />
-		</span>
+		<KeyText
+			value={value}
+			long={long}
+			label={label}
+			testId={testId}
+		>
+			<span className="flex min-w-0 items-center gap-1 font-mono text-12">
+				<span className="min-w-0 break-all">{value}</span>
+				<CopyButton value={value} size="inline" />
+			</span>
+		</KeyText>
 	);
 }
 
@@ -148,7 +170,13 @@ function MultiSigDetails({
 					})}
 				</DetailRow>
 				<DetailRow label={COPY.combinedPublicKey}>
-					<Copyable value={combinedKey} />
+					<Copyable
+						value={combinedKey}
+						long={multisigInfo.participants.some(
+							(p) => p.keyType === 'MLDSA65',
+						)}
+						testId="combined-public-key-copy"
+					/>
 				</DetailRow>
 			</DetailBlock>
 
@@ -172,7 +200,10 @@ function MultiSigDetails({
 								data-signed={signed}
 							>
 								<Copyable value={participant.suiAddress} />
-								<Copyable value={suiPublicKey} />
+								<Copyable
+									value={suiPublicKey}
+									testId="participant-public-key-copy"
+								/>
 								<SchemeChip scheme={participant.keyType} />
 								<span className="shrink-0 whitespace-nowrap">
 									{COPY.weight(participant.weight)}
@@ -222,6 +253,8 @@ function MultiSigDetails({
 						>
 							<Copyable
 								value={signature.serializedSignature}
+								label={content.common.actions.copySignature}
+								testId="signature-copy"
 							/>
 						</DetailRow>
 					);
@@ -253,10 +286,17 @@ function SingleSignature({
 				<Copyable value={suiAddress} />
 			</DetailRow>
 			<DetailRow label={FIELDS.publicKey}>
-				<Copyable value={suiPublicKey} />
+				<Copyable
+					value={suiPublicKey}
+					testId="public-key-copy"
+				/>
 			</DetailRow>
 			<DetailRow label={FIELDS.signature}>
-				<Copyable value={signature.serializedSignature} />
+				<Copyable
+					value={signature.serializedSignature}
+					label={content.common.actions.copySignature}
+					testId="signature-copy"
+				/>
 			</DetailRow>
 		</DetailBlock>
 	);

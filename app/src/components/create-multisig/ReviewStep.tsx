@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/tooltip';
 import {
 	CopyText,
+	KeyText,
 	Notice,
 	SectionHeading,
 	StepFooter,
@@ -261,8 +262,15 @@ export function ReviewSigners({
 										badge={row.chip}
 									/>
 								</td>
-								<td className="py-3 pr-3 align-middle font-mono text-11 break-all text-foreground-secondary">
-									{row.key}
+								<td className="py-3 pr-3 align-middle">
+									<KeyText
+										value={row.key}
+										testId="create-review-signer-key-copy"
+									>
+										<span className="block font-mono text-11 break-all text-foreground-secondary">
+											{row.key}
+										</span>
+									</KeyText>
 								</td>
 								<td className="py-3 pr-3 text-right align-middle text-13">
 									{row.weight}
@@ -294,9 +302,11 @@ export function ReviewSigners({
 								wrap
 								badge={row.chip}
 							/>
-							<span className="truncate font-mono text-11 text-foreground-secondary">
-								{row.key}
-							</span>
+							<KeyText value={row.key}>
+								<span className="truncate font-mono text-11 text-foreground-secondary">
+									{row.key}
+								</span>
+							</KeyText>
 						</div>
 						<span className="shrink-0 text-13">
 							{row.weight}

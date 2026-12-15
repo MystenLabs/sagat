@@ -82,6 +82,7 @@ export const content = {
 			copy: 'Copy',
 			copyAddress: 'Copy address',
 			copyPublicKey: 'Copy public key',
+			copySignature: 'Copy signature',
 			copyLink: 'Copy link',
 			viewOnExplorer: 'View on explorer',
 			review: 'Review',
@@ -1578,7 +1579,6 @@ export const content = {
 			signed:
 				'Signed. Copy the signature and share it with the other signers.',
 			startOver: 'Start over',
-			copySignature: 'Copy signature',
 			connectWallet:
 				'Connect a wallet to sign this transaction.',
 			thresholdNote: (
@@ -1851,6 +1851,11 @@ export const content = {
 				? 'This is a zkLogin account. zkLogin accounts aren’t supported yet.'
 				: scheme === 'Passkey'
 					? 'This is a passkey account. Passkey accounts aren’t supported yet.'
-					: 'This account’s key type isn’t supported yet. Signers need an Ed25519, Secp256k1 or Secp256r1 key.',
+					: 'This account’s key type isn’t supported yet. Signers need an Ed25519, Secp256k1, Secp256r1 or ML-DSA-65 key.',
+		/** A key of a supported length that lacks the Sui flag byte. */
+		publicKeyWithoutFlag:
+			'This public key has no Sui flag. Export it with toSuiPublicKey(), not toBase64().',
+		unsupportedPublicKey:
+			'Only Ed25519, Secp256k1, Secp256r1 and ML-DSA-65 public keys are supported, with the Sui flag. Export them with toSuiPublicKey(), not toBase64().',
 	},
 } as const;
