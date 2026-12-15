@@ -196,6 +196,7 @@ export class Normalizer {
 	}
 
 	#token(kind: Kind, raw: string) {
+		if (this.#literal.has(raw)) return raw;
 		const existing = this.#placeholders.get(raw);
 		if (existing) return existing;
 		const scheme =
@@ -235,10 +236,22 @@ export class Normalizer {
 		return undefined;
 	}
 
-	#keep(kind: Kind, raw: string) {
-		return this.#literal.has(raw)
-			? raw
-			: this.#token(kind, raw);
+	#idField(
+		value: string | number,
+		field: string | undefined,
+		inEvent: boolean,
+	) {
+		const fieldKind = field
+			? FIELD_KINDS[field]
+			: undefined;
+		if (fieldKind !== 'id' && fieldKind !== 'eventId')
+			return undefined;
+		this.#check(fieldKind, value, field);
+		return this.#id(
+			value,
+			typeof value === 'string',
+			inEvent || fieldKind === 'eventId',
+		);
 	}
 
 	string(
@@ -253,17 +266,11 @@ export class Normalizer {
 			this.#check('timestamp', value, field);
 			return '<timestamp>';
 		}
+		const id = this.#idField(value, field, inEvent);
+		if (id) return id;
 		const fieldKind = field
 			? FIELD_KINDS[field]
 			: undefined;
-		if (fieldKind === 'id' || fieldKind === 'eventId') {
-			this.#check(fieldKind, value, field);
-			return this.#id(
-				value,
-				true,
-				inEvent || fieldKind === 'eventId',
-			);
-		}
 		const kind =
 			inEvent && fieldKind === 'signature'
 				? 'proofSignature'
@@ -272,10 +279,10 @@ export class Normalizer {
 		if (this.#placeholders.has(value))
 			return this.#placeholders.get(value)!;
 		const found = kind ?? this.#classify(value);
-		if (found) return this.#keep(found, value);
+		if (found) return this.#token(found, value);
 		// Free text (messages): keep it, but hide any address it mentions.
 		return value.replace(/0x[0-9a-f]{64}/g, (a) =>
-			this.#keep('address', a),
+			this.#token('address', a),
 		);
 	}
 
@@ -297,20 +304,8 @@ export class Normalizer {
 			);
 		if (typeof value === 'string')
 			return this.string(value, field, inEvent);
-		const fieldKind = field
-			? FIELD_KINDS[field]
-			: undefined;
-		if (
-			typeof value === 'number' &&
-			(fieldKind === 'id' || fieldKind === 'eventId')
-		) {
-			this.#check(fieldKind, value, field);
-			return this.#id(
-				value,
-				false,
-				inEvent || fieldKind === 'eventId',
-			);
-		}
+		if (typeof value === 'number')
+			return this.#idField(value, field, inEvent) ?? value;
 		return value;
 	}
 
