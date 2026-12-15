@@ -282,6 +282,26 @@ export async function buildFailedLine(
 		: errorMessage(error, COPY.createFailed);
 }
 
+// The node's errors when a transfer leaves too little SUI for gas.
+const SUI_SPLIT_SHORT =
+	/^Transaction resolution failed: InsufficientCoinBalance in command 0$/;
+const GAS_SELECTION_SHORT =
+	/^Unable to perform gas selection due to insufficient SUI balance \(in address balance or coins\) for account 0x[0-9a-fA-F]+ to satisfy required budget \d+\.?$/;
+
+/** Why a transfer didn't build: our own line when too little SUI is left for gas, else the node's reason. */
+export function transferBuildFailed(
+	reason: string,
+	sendsSui: boolean,
+): string {
+	if (GAS_SELECTION_SHORT.test(reason))
+		return sendsSui
+			? COPY.noGasLeftSui
+			: COPY.noGasLeftToken;
+	if (sendsSui && SUI_SPLIT_SHORT.test(reason))
+		return COPY.noGasLeftSui;
+	return COPY.buildFailed(reason);
+}
+
 export interface MaxTransfer {
 	/** What Max fills in, as the amount field reads it. */
 	amount: string;

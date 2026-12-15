@@ -224,6 +224,28 @@ test.describe('SUI transfer', () => {
 			page.getByTestId('transfer-review'),
 		).toBeDisabled();
 	});
+
+	test('one coin, an amount that leaves too little for gas is refused', async ({
+		createActor,
+		createIdentity,
+		chain,
+	}) => {
+		const { page, pod } = await podHolding(
+			{ createActor, createIdentity, chain },
+			{ sui: { coins: { count: 1, each: '2' } } },
+		);
+
+		await fillForm(page, {
+			pod,
+			coinType: SUI_TYPE,
+			amount: '1.999999999',
+			recipient: randomAddress(),
+		});
+		await page.getByTestId('transfer-review').click();
+		await expect(
+			page.getByTestId('transfer-error'),
+		).toHaveText(content.newProposal.noGasLeftSui);
+	});
 });
 
 test.describe('token transfer', () => {

@@ -52,6 +52,7 @@ import {
 	lacksGas,
 	maxTransfer,
 	titleError,
+	transferBuildFailed,
 	transferTitle,
 	type ReadyProposal,
 	type TransferDraft,
@@ -533,7 +534,10 @@ export function TransferDetailsStep({
 
 			{build.isError && (
 				<Notice tone="error" testId="transfer-error">
-					{COPY.buildFailed(build.error.message)}
+					{transferBuildFailed(
+						build.error.message,
+						sendsSui,
+					)}
 				</Notice>
 			)}
 

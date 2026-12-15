@@ -29,6 +29,7 @@ import {
 	proposalTypeFromQuery,
 	TITLE_MAX,
 	titleError,
+	transferBuildFailed,
 	transferTitle,
 	type TransferDraft,
 } from '../src/lib/new-proposal';
@@ -577,6 +578,35 @@ describe('buildFailed', () => {
 		expect(
 			content.newProposal.buildFailed(''),
 		).not.toContain(':');
+	});
+
+	test('a transfer that leaves too little SUI for gas says so, and other reasons stay', () => {
+		const gasSelection = `Unable to perform gas selection due to insufficient SUI balance (in address balance or coins) for account ${ACCOUNT} to satisfy required budget 2000000.`;
+		const split =
+			'Transaction resolution failed: InsufficientCoinBalance in command 0';
+		expect(transferBuildFailed(gasSelection, true)).toBe(
+			content.newProposal.noGasLeftSui,
+		);
+		expect(transferBuildFailed(split, true)).toBe(
+			content.newProposal.noGasLeftSui,
+		);
+		expect(transferBuildFailed(gasSelection, false)).toBe(
+			content.newProposal.noGasLeftToken,
+		);
+		// A token's own split is not about gas.
+		expect(transferBuildFailed(split, false)).toBe(
+			content.newProposal.buildFailed(split),
+		);
+		expect(
+			transferBuildFailed(
+				'Transaction resolution failed: InsufficientCoinBalance in command 1',
+				true,
+			),
+		).toBe(
+			content.newProposal.buildFailed(
+				'Transaction resolution failed: InsufficientCoinBalance in command 1',
+			),
+		);
 	});
 });
 
