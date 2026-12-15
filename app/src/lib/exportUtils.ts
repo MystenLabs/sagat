@@ -44,7 +44,7 @@ interface ExportedSignerSet {
 /** A card as the Members page lists it; only what the export reads. */
 type ActingCard = Pick<
 	SignerSetCard,
-	'address' | 'isOriginal' | 'pod'
+	'address' | 'isOriginal'
 > & {
 	set: Pick<
 		MultisigCompositionInput,
@@ -122,9 +122,7 @@ export function buildMultisigCompositionExport({
 			acting?.cards.map((card) =>
 				buildMultisigComposition({
 					address: card.address,
-					name: card.isOriginal
-						? original.name
-						: (card.pod?.name ?? null),
+					name: card.isOriginal ? original.name : null,
 					threshold: card.set.threshold,
 					members: card.set.members,
 				}),

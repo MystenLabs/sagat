@@ -120,7 +120,7 @@ describe('export utils', () => {
 			signerSets: [
 				{
 					address: '0xrecovery',
-					name: 'Recovery',
+					name: null,
 					threshold: 1,
 					totalWeight: 1,
 					totalMembers: 1,
