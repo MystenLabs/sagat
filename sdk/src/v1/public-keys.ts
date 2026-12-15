@@ -3,12 +3,10 @@
 
 // What the client returns: each response with the keys it names by address filled in.
 import { parseSerializedSignature } from '@mysten/sui/cryptography';
-import {
-	publicKeyFromRawBytes,
-	publicKeyFromSuiBytes,
-} from '@mysten/sui/verify';
+import { publicKeyFromRawBytes } from '@mysten/sui/verify';
 import { z } from 'zod';
 
+import { parseKey } from '../signer-change.js';
 import {
 	AccountDetailsSchema,
 	AccountListSchema,
@@ -33,7 +31,7 @@ const withKeys =
 			for (const [address, value] of Object.entries(
 				response.publicKeys,
 			)) {
-				const key = publicKeyFromSuiBytes(value);
+				const key = parseKey(value);
 				if (key.toSuiAddress() !== address)
 					throw new Error(
 						'A key is filed under another address.',

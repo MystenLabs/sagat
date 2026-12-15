@@ -427,6 +427,33 @@ describe('countSignerSets', () => {
 		expect(proposalStatusKey(counted)).toBe('pending');
 	});
 
+	it('counts the weight of a signer of the pod’s set', () => {
+		const member = new Ed25519Keypair();
+		const current = listedSet(signerSet([member]));
+		const proposal = v1Proposal({
+			digest: DIGEST,
+			signedBy: [
+				{
+					address: member.toSuiAddress(),
+					publicKey: current.members[0].publicKey,
+				},
+			],
+			signerSets: [current],
+		});
+
+		const counted = toProposalCardInput(
+			proposal,
+			{ kind: 'read', aliases: [current.address] },
+			null,
+		);
+		expect(
+			counted.checkedSignerSets.map(
+				(set) => set.currentWeight,
+			),
+		).toEqual([1]);
+		expect(proposalStatusKey(counted)).toBe('ready');
+	});
+
 	it('counts an executed change against the set its bytes removed, which is no alias any more, and a cancelled one not', async () => {
 		const old = {
 			threshold: 1,

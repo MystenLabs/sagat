@@ -217,7 +217,7 @@ function entryText(
 	}
 }
 
-function parseKey(value: string): PublicKey {
+export function parseKey(value: string): PublicKey {
 	const key = publicKeyFromSuiBytes(value);
 	if (key.flag() === SIGNATURE_SCHEME_TO_FLAG.MultiSig)
 		throw new Error('A multisig key is a signer set');

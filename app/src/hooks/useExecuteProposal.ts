@@ -60,31 +60,31 @@ export function useExecuteProposal() {
 			signerSet,
 		}: ExecuteProposalParams) => {
 			// The shown proposal may be stale, and a list row has no signatures.
-			const { status, signatures } =
-				await apiV1Client.getProposalByDigest(
-					proposal.digest,
-				);
-			if (status !== 'PENDING')
+			const current = await apiV1Client.getProposalByDigest(
+				proposal.digest,
+			);
+			// An executed one resends to its existing effects, and verify records them.
+			if (current.status === 'CANCELLED')
 				throw new Error(
 					content.proposal.execute.notPending,
 				);
 
 			try {
 				// The proposal's network, not whichever one is selected now.
-				const network = proposal.network as SuiNetwork;
+				const network = current.network as SuiNetwork;
 				const suiClient = dappKit.getClient(network);
 				// A signer change's hold, decided again on the alias set read now.
 				if (
-					aliasCallsIn(proposal.transactionBytes).length > 0
+					aliasCallsIn(current.transactionBytes).length > 0
 				) {
 					const hold = changeHold(
-						proposal,
+						current,
 						'ready',
 						await readPodAliasSet(
 							queryClient,
 							suiClient,
 							network,
-							proposal.accountAddress,
+							current.accountAddress,
 						),
 						new Map(),
 					);
@@ -112,7 +112,7 @@ export function useExecuteProposal() {
 				// Step 2: Only the set's members' signatures, in its key order
 				const orderedSignatures: string[] = [];
 				for (const member of multisigMembers) {
-					const signature = signatures.find(
+					const signature = current.signatures.find(
 						(sig) => sig.publicKey === member.publicKey,
 					);
 					if (signature) {
@@ -130,7 +130,7 @@ export function useExecuteProposal() {
 				try {
 					result = await suiClient.executeTransaction({
 						transaction: fromBase64(
-							proposal.transactionBytes,
+							current.transactionBytes,
 						),
 						signatures: [combinedSignature],
 						include: {
@@ -143,7 +143,7 @@ export function useExecuteProposal() {
 						queryClient,
 						suiClient,
 						network,
-						proposal.accountAddress,
+						current.accountAddress,
 					);
 					if (signerSetRemoved(signerSet.address, aliases))
 						throw new SignersChangedError(network);
@@ -165,7 +165,7 @@ export function useExecuteProposal() {
 				// Step 4: Call the verify endpoint to update proposal status in the backend
 				const verified =
 					await apiV1Client.verifyProposalByDigest(
-						proposal.digest,
+						current.digest,
 					);
 				await writeProposal(queryClient, verified);
 
