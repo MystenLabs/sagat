@@ -7,12 +7,14 @@ import {
 } from '@mysten/sagat';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
+import { fromBase64 } from '@mysten/sui/utils';
 import { publicKeyFromSuiBytes } from '@mysten/sui/verify';
 import { describe, expect, test } from 'vitest';
 
 import {
 	buildMultisigCompositionExport,
 	buildProposalExport,
+	exportJson,
 	getMultisigExportFilename,
 	getProposalExportFilename,
 } from '../src/lib/exportUtils';
@@ -60,24 +62,91 @@ const multisig: MultisigWithMembers = {
 
 describe('export utils', () => {
 	test('builds a narrow multisig composition export', () => {
-		const result = buildMultisigCompositionExport(multisig);
-
-		expect(result).toEqual({
-			type: 'sagat.multisig-composition',
-			version: 1,
-			multisig: {
-				address: '0xmultisig',
-				name: 'Treasury',
-				threshold: 3,
-				totalWeight: 6,
-				totalMembers: 3,
-				members: [
-					{ publicKey: 'member-a', weight: 1, order: 0 },
-					{ publicKey: 'member-b', weight: 2, order: 1 },
-					{ publicKey: 'member-c', weight: 3, order: 2 },
+		const original = {
+			address: multisig.address,
+			name: multisig.name,
+			threshold: multisig.threshold,
+			members: multisig.members,
+		};
+		const result = buildMultisigCompositionExport({
+			network: 'mainnet',
+			original,
+			acting: {
+				cards: [
+					{
+						address: '0xrecovery',
+						isOriginal: false,
+						set: {
+							threshold: 1,
+							members: [
+								{
+									publicKey: 'member-d',
+									weight: 1,
+									order: 0,
+								},
+							],
+						},
+					},
+					{
+						address: '0xmultisig',
+						isOriginal: true,
+						set: original,
+					},
 				],
+				unidentified: ['0xstranger'],
 			},
 		});
+
+		const composition = {
+			address: '0xmultisig',
+			name: 'Treasury',
+			threshold: 3,
+			totalWeight: 6,
+			totalMembers: 3,
+			members: [
+				{ publicKey: 'member-a', weight: 1, order: 0 },
+				{ publicKey: 'member-b', weight: 2, order: 1 },
+				{ publicKey: 'member-c', weight: 3, order: 2 },
+			],
+		};
+		expect(result).toEqual({
+			type: 'sagat.multisig-composition',
+			version: 2,
+			network: 'mainnet',
+			multisig: { ...composition, acting: true },
+			signerSets: [
+				{
+					address: '0xrecovery',
+					name: null,
+					threshold: 1,
+					totalWeight: 1,
+					totalMembers: 1,
+					members: [
+						{ publicKey: 'member-d', weight: 1, order: 0 },
+					],
+				},
+				composition,
+			],
+			otherSignerSets: ['0xstranger'],
+		});
+	});
+
+	test('claims no acting sets when the alias set wasn’t checked', () => {
+		const result = buildMultisigCompositionExport({
+			network: 'mainnet',
+			original: {
+				address: multisig.address,
+				name: multisig.name,
+				threshold: multisig.threshold,
+				members: multisig.members,
+			},
+			acting: null,
+		});
+
+		expect(result.multisig.address).toBe('0xmultisig');
+		expect(result.multisig.acting).toBeNull();
+		expect(result.signerSets).toBeNull();
+		expect(result.otherSignerSets).toBeNull();
 	});
 
 	test('associates proposal signatures with multisig member weights', () => {
@@ -208,5 +277,114 @@ describe('export utils', () => {
 		expect(getProposalExportFilename('abc:def')).toBe(
 			'sagat-proposal-abc_def.json',
 		);
+	});
+});
+
+// Keys from fixed seeds, so the files change only with the format.
+const key = (seed: number) =>
+	Ed25519Keypair.fromSecretKey(
+		new Uint8Array(32).fill(seed),
+	);
+const [alice, bob, carol, dave] = [1, 2, 3, 4].map(key);
+
+const treasury = {
+	...signerSet([alice, bob, carol], 2),
+	name: 'Treasury',
+};
+const rotated = signerSet([alice, bob, dave], 2);
+
+// The exact files users download; update with `npx vitest run -u` from app/, and review the diff.
+const exportFile = (name: string) =>
+	`./snapshots/${name}.json`;
+
+describe('export files', () => {
+	test('setup of a pod that was never rotated', async () => {
+		const result = buildMultisigCompositionExport({
+			network: 'mainnet',
+			original: treasury,
+			acting: {
+				cards: [
+					{
+						address: treasury.address,
+						isOriginal: true,
+						set: treasury,
+					},
+				],
+				unidentified: [],
+			},
+		});
+
+		await expect(exportJson(result)).toMatchFileSnapshot(
+			exportFile('setup'),
+		);
+	});
+
+	test('setup of a rotated pod', async () => {
+		const result = buildMultisigCompositionExport({
+			network: 'mainnet',
+			original: treasury,
+			acting: {
+				cards: [
+					{
+						address: rotated.address,
+						isOriginal: false,
+						set: rotated,
+					},
+				],
+				unidentified: [key(5).toSuiAddress()],
+			},
+		});
+
+		await expect(exportJson(result)).toMatchFileSnapshot(
+			exportFile('setup-rotated'),
+		);
+	});
+
+	test('setup before the alias set was checked', async () => {
+		const result = buildMultisigCompositionExport({
+			network: 'mainnet',
+			original: treasury,
+			acting: null,
+		});
+
+		await expect(exportJson(result)).toMatchFileSnapshot(
+			exportFile('setup-unchecked'),
+		);
+	});
+
+	test('proposal', async () => {
+		// A gas transfer from the pod, fixed so no SDK change moves it.
+		const transactionBytes =
+			'AAABACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwEBAQABAADIm+PamabQSzLx0YSQIQBGQSQR0YWkgX1iu0nWDz1NnQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgEAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyJvj2pmm0Esy8dGEkCEARkEkEdGFpIF9YrtJ1g89TZ3oAwAAAAAAAICWmAAAAAAAAA==';
+		const sign = async (signer: Ed25519Keypair) => ({
+			publicKey: signer.getPublicKey().toSuiPublicKey(),
+			signature: (
+				await signer.signTransaction(
+					fromBase64(transactionBytes),
+				)
+			).signature,
+		});
+		const proposal: CountedProposal = {
+			...v1Proposal({
+				digest:
+					'2U2hHpwHwC1TQ1Z6mEE1eyaYojVPWePCevVVBmMejxW1',
+				ready: true,
+				transactionBytes,
+				proposerAddress: alice.toSuiAddress(),
+				description: 'Pay the auditors',
+				createdAt: '2026-10-13T08:55:00.000Z',
+				network: 'mainnet',
+				accountAddress: treasury.address,
+				accountName: treasury.name,
+			}),
+			signatures: [await sign(bob), await sign(alice)],
+			checkedSignerSets: [
+				{ ...treasury, currentWeight: 2 },
+			],
+		};
+
+		await expect(
+			exportJson(buildProposalExport(proposal, exportedAt)),
+		).toMatchFileSnapshot(exportFile('proposal'));
 	});
 });

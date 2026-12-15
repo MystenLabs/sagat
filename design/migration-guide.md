@@ -268,7 +268,7 @@ The transaction sender is the account address. It is not the signer set address,
 
 ## Exports
 
-Exported files carry `type` and `version`. A composition export (`sagat.multisig-composition`) is still `version: 1`. A proposal export (`sagat.proposal`) is `version: 2`: it drops the proposal id, keeps `digest` and `network`, and keeps the old names `multisigAddress` and `multisig`.
+Exported files carry `type` and `version`. A composition export (`sagat.multisig-composition`) is `version: 2`: `multisig` is still the original set at the account’s address, now with `acting` for the export’s `network`, beside `signerSets`, every set that acts there at its own address, and `otherSignerSets`, the aliases no known set makes up. The three are `null` when the app couldn’t check the alias set. A proposal export (`sagat.proposal`) is `version: 2`: it drops the proposal id, keeps `digest` and `network`, and keeps the old names `multisigAddress` and `multisig`.
 
 ## Things that did not change
 
