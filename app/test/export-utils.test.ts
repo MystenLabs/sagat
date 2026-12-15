@@ -300,7 +300,7 @@ const rotated = signerSet([alice, bob, dave], 2);
 
 // The exact files users download; update with `npx vitest run -u` from app/, and review the diff.
 const exportFile = (name: string) =>
-	`./exports/${name}.json`;
+	`./snapshots/${name}.json`;
 
 describe('export files', () => {
 	test('setup of a pod that was never rotated', async () => {

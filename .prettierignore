@@ -33,7 +33,7 @@ e2e/blob-report
 api/test/golden/*.json
 
 # Export files, written by the app tests as users download them (vitest -u)
-app/test/exports/*.json
+app/test/snapshots/*.json
 
 # Environment files
 .env
