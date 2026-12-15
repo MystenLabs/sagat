@@ -10,7 +10,7 @@ export const LIMITS = {
 	/** how many external proposers a multisig can have. */
 	maxProposersPerMultisig: 5,
 	/** how many extra public keys one `POST /addresses` can register. */
-	maxExtraPublicKeys: 255,
+	maxExtraPublicKeys: 150,
 	/** how many addresses one session can connect, to control querying depth. */
 	maxSessionAddresses: 10,
 	/** The maximum expiry for signed messages we receive */
