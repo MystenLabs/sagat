@@ -12,6 +12,7 @@ import {
 	fromBase64,
 	toBase64,
 } from '@mysten/sui/utils';
+import { publicKeyFromSuiBytes } from '@mysten/sui/verify';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -406,10 +407,10 @@ describe('countSignerSets', () => {
 			digest: DIGEST,
 			ready: true,
 			proposerAddress: proposer.toSuiAddress(),
-			signatures: [
+			signedBy: [
 				{
+					address: proposer.toSuiAddress(),
 					publicKey: stranger.members[0].publicKey,
-					signature: 'sig',
 				},
 			],
 			signerSets: [current, stranger],
@@ -480,10 +481,12 @@ describe('countSignerSets', () => {
 				kind: 'signer_change',
 				transactionBytes: bytes,
 				proposerAddress: pod,
-				signatures: [
+				signedBy: [
 					{
+						address: publicKeyFromSuiBytes(
+							second.members[0].publicKey,
+						).toSuiAddress(),
 						publicKey: second.members[0].publicKey,
-						signature: 'sig',
 					},
 				],
 				signerSets: [

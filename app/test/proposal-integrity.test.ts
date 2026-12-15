@@ -551,12 +551,12 @@ test('an original set listed as not acting only rebuilds the address: its key is
 				digest,
 				transactionBytes,
 				accountAddress: original.address,
-				signatures: [
+				signedBy: [
 					{
+						address: original.keys[0].toSuiAddress(),
 						publicKey: original.keys[0]
 							.getPublicKey()
 							.toSuiPublicKey(),
-						signature: 'sig',
 					},
 				],
 				signerSets: [

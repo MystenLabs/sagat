@@ -3,7 +3,7 @@
 
 import { type AppProposal } from '../src/lib/proposal-integrity';
 
-/** A pending `/v1` proposal as the app holds it, with no signatures or signer sets; `fields` replace its own. */
+/** A pending `/v1` proposal as the app holds it, with no signatures, signers or signer sets; `fields` replace its own. */
 export function v1Proposal(
 	fields: Partial<AppProposal> = {},
 ): AppProposal {
@@ -20,7 +20,7 @@ export function v1Proposal(
 		description: null,
 		createdAt: '2026-11-23T10:00:00.000Z',
 		signatures: [],
-		signedBy: fields.signatures ?? [],
+		signedBy: [],
 		signerSets: [],
 		notActingSets: [],
 		signerChange: null,
