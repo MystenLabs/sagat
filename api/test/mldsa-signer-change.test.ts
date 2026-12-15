@@ -12,10 +12,7 @@ import {
 } from '@mysten/sagat';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
-import {
-	Transaction,
-	TransactionDataBuilder,
-} from '@mysten/sui/transactions';
+import { Transaction } from '@mysten/sui/transactions';
 import {
 	beforeAll,
 	describe,
@@ -26,11 +23,13 @@ import {
 
 import { fetchAliasSet } from '../src/utils/aliases';
 import {
+	compositionOf,
 	execute,
 	expectSuccess,
 	keySigner,
 	multisigSigner,
 	run,
+	transactionDataOnNode,
 } from './setup/localnet-transactions';
 import {
 	fundAddress,
@@ -47,19 +46,11 @@ const tenKeys = () =>
 		MLDSA65Keypair.generate(),
 	);
 
-const compositionOf = (keys: MLDSA65Keypair[]) => ({
-	threshold: 10,
-	members: keys.map((k) => ({
-		publicKey: k.getPublicKey().toSuiPublicKey(),
-		weight: 1,
-	})),
-});
-
 // The change of a fresh 10-of-10 account to ten new keys, paid by `sponsor` when given; returns the change the node's copy reads as.
 const changeOnChain = async (sponsor?: Ed25519Keypair) => {
 	const [oldKeys, newKeys] = [tenKeys(), tenKeys()];
 	const account = multisigSigner('old', oldKeys, 10);
-	const next = compositionOf(newKeys);
+	const next = compositionOf(newKeys, 10);
 
 	await fundAddress(account.address);
 	expectSuccess(
@@ -79,7 +70,7 @@ const changeOnChain = async (sponsor?: Ed25519Keypair) => {
 		aliases: [account.address],
 		oldSet: account.address,
 		newSet: next,
-		known: [compositionOf(oldKeys)],
+		known: [compositionOf(oldKeys, 10)],
 		chain: chainIdentifier,
 		epoch: systemState.epoch,
 	});
@@ -93,15 +84,7 @@ const changeOnChain = async (sponsor?: Ed25519Keypair) => {
 	const executed = expectSuccess(
 		await execute(bytes, ...signatures),
 	);
-	const onNode = await client.core.getTransaction({
-		digest: executed.digest,
-		include: { transaction: true },
-	});
-	const data = TransactionDataBuilder.restore(
-		onNode.$kind === 'Transaction'
-			? onNode.Transaction.transaction
-			: onNode.FailedTransaction.transaction,
-	);
+	const data = await transactionDataOnNode(executed.digest);
 	const note = readCompositionNote(data)!;
 	return {
 		next,

@@ -19,10 +19,7 @@ import {
 	type SuiClientTypes,
 } from '@mysten/sui/client';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
-import {
-	Transaction,
-	TransactionDataBuilder,
-} from '@mysten/sui/transactions';
+import { Transaction } from '@mysten/sui/transactions';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
 import {
 	afterAll,
@@ -36,11 +33,13 @@ import {
 import { fetchAliasSet } from '../src/utils/aliases';
 import {
 	build,
+	compositionOf,
 	execute,
 	expectSuccess,
 	keySigner,
 	multisigSigner,
 	run,
+	transactionDataOnNode,
 	type executeInclude,
 } from './setup/localnet-transactions';
 import {
@@ -461,16 +460,6 @@ describe('Unused pure inputs', () => {
 			() => new Ed25519Keypair(),
 		);
 		const [k1, k2, k3, k4] = keys;
-		const toComposition = (
-			set: Ed25519Keypair[],
-			threshold: number,
-		) => ({
-			threshold,
-			members: set.map((k) => ({
-				publicKey: k.getPublicKey().toSuiPublicKey(),
-				weight: 1,
-			})),
-		});
 		const N = multisigSigner('N', [k1, k2, k3], 2);
 		const N2 = multisigSigner("N'", [k1, k2, k4], 2);
 
@@ -487,8 +476,8 @@ describe('Unused pure inputs', () => {
 				account: N.address,
 				aliases: [N.address],
 				oldSet: N.address,
-				newSet: toComposition([k1, k2, k4], 2),
-				known: [toComposition([k1, k2, k3], 2)],
+				newSet: compositionOf([k1, k2, k4], 2),
+				known: [compositionOf([k1, k2, k3], 2)],
 				chain: chainIdentifier,
 				epoch: systemState.epoch,
 			}),
@@ -501,16 +490,8 @@ describe('Unused pure inputs', () => {
 		const executed = expectSuccess(
 			await execute(bytes, await N.sign(bytes)),
 		);
-		const onNode = await client.core.getTransaction({
-			digest: executed.digest,
-			include: { transaction: true },
-		});
 		const read = readCompositionNote(
-			TransactionDataBuilder.restore(
-				onNode.$kind === 'Transaction'
-					? onNode.Transaction.transaction
-					: onNode.FailedTransaction.transaction,
-			),
+			await transactionDataOnNode(executed.digest),
 		);
 
 		expect(read).toEqual(built);

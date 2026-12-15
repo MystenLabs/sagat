@@ -156,6 +156,11 @@ type StatedSet =
 	  })
 	| Extract<NoteEntry, { type: 'other_signer_set' }>;
 
+// A version 2 set input.
+type AddressedSet = Omit<SignerSetEntry, 'members'> & {
+	members: { address: string; weight: number }[];
+};
+
 type StatedEntry = SignerChangeEntry | KeyEntry | StatedSet;
 
 const sortedSet = (addresses: readonly string[]) =>
@@ -677,50 +682,67 @@ export function readCompositionNote(
 			`The note holds the composition of ${other.address}, which the change neither removes nor adds`,
 		);
 
-	for (const key of keys)
+	// parseEntry reads version 1 members by key and version 2 members by address.
+	let removedEntry: SignerSetEntry;
+	let addedEntry: SignerSetEntry;
+	let signerSets: NoteEntry[];
+	if (version === 1) {
+		removedEntry = removedSet as SignerSetEntry;
+		addedEntry = addedSet as SignerSetEntry;
+		signerSets = sets as NoteEntry[];
+	} else {
+		for (const key of keys)
+			if (
+				parseKey(key.publicKey).toSuiAddress() !==
+				key.address
+			)
+				throw new SignerChangeError(
+					'address',
+					`The key stated for ${key.address} does not rebuild that address`,
+				);
+		const keyOf = new Map(
+			keys.map((k) => [k.address, k.publicKey]),
+		);
+		const resolved = (
+			set: AddressedSet,
+		): SignerSetEntry => ({
+			...set,
+			members: set.members.map(({ address, weight }) => {
+				const publicKey = keyOf.get(address);
+				if (!publicKey)
+					throw new SignerChangeError(
+						'entries',
+						`Member ${address} of ${set.address} has no key input`,
+					);
+				return { publicKey, weight };
+			}),
+		});
+		const stated = [removedSet, addedSet] as AddressedSet[];
+		removedEntry = resolved(stated[0]);
+		addedEntry = resolved(stated[1]);
 		if (
-			parseKey(key.publicKey).toSuiAddress() !== key.address
+			!sameSet(
+				keys.map((k) => k.address),
+				sortedSet(
+					stated.flatMap((set) =>
+						set.members.map((m) => m.address),
+					),
+				),
+			)
 		)
 			throw new SignerChangeError(
-				'address',
-				`The key stated for ${key.address} does not rebuild that address`,
+				'entries',
+				'The key inputs are not the members of the removed and added sets, once each, in order',
 			);
-	const keyOf = new Map(
-		keys.map((k) => [k.address, k.publicKey]),
-	);
-	const resolved = (entry: StatedSet): NoteEntry =>
-		entry.type === 'other_signer_set'
-			? entry
-			: {
-					...entry,
-					members: entry.members.map((m) => {
-						if ('publicKey' in m) return m;
-						const publicKey = keyOf.get(m.address);
-						if (!publicKey)
-							throw new SignerChangeError(
-								'entries',
-								`Member ${m.address} of ${entry.address} has no key input`,
-							);
-						return { publicKey, weight: m.weight };
-					}),
-				};
-	const signerSets = sets.map(resolved);
-	const memberAddresses = [removedSet, addedSet].flatMap(
-		(set) =>
-			set.members.flatMap((m) =>
-				'address' in m ? [m.address] : [],
-			),
-	);
-	if (
-		!sameSet(
-			keys.map((k) => k.address),
-			sortedSet(memberAddresses),
-		)
-	)
-		throw new SignerChangeError(
-			'entries',
-			'The key inputs are not the members of the removed and added sets, once each, in order',
+		// Other sets were refused above, so the rest have no details.
+		signerSets = sets.map((e) =>
+			e.type === 'other_signer_set'
+				? e
+				: e === removedSet
+					? removedEntry
+					: addedEntry,
 		);
+	}
 
 	for (const entry of signerSets) {
 		if (entry.type === 'other_signer_set') continue;
@@ -737,11 +759,6 @@ export function readCompositionNote(
 			);
 	}
 
-	const setAt = (address: string) =>
-		signerSets.find(
-			(e): e is SignerSetEntry =>
-				e.type === 'signer_set' && e.address === address,
-		)!;
 	return {
 		version,
 		account: change.account,
@@ -749,8 +766,8 @@ export function readCompositionNote(
 		after: change.after,
 		calls,
 		signerSets,
-		removed: setAt(removedSet.address),
-		added: setAt(addedSet.address),
+		removed: removedEntry,
+		added: addedEntry,
 	};
 }
 
