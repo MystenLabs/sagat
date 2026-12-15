@@ -8,7 +8,7 @@
  */
 
 import { type PublicKey } from '@mysten/sui/cryptography';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 import { LIMITS } from '../constants/limits';
 import { db } from '../db';
@@ -121,6 +121,34 @@ export async function getRegisteredAddress(
 		);
 
 	return addr;
+}
+
+// The registered keys of `addresses`, in order; unregistered ones are left out.
+export async function getRegisteredPublicKeys(
+	addresses: string[],
+): Promise<PublicKey[]> {
+	if (addresses.length === 0) return [];
+
+	const rows = await db
+		.select()
+		.from(SchemaAddresses)
+		.where(inArray(SchemaAddresses.address, addresses));
+
+	const keys = new Map<string, PublicKey>();
+	for (const row of rows) {
+		try {
+			const key = parsePublicKey(row.publicKey);
+			if (key.toSuiAddress() === row.address)
+				keys.set(row.address, key);
+		} catch {
+			// A key we cannot read does not sign in.
+		}
+	}
+
+	return addresses.flatMap((address) => {
+		const key = keys.get(address);
+		return key ? [key] : [];
+	});
 }
 
 /**
