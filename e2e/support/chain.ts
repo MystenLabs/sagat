@@ -147,7 +147,7 @@ export class Chain {
 		return BigInt(balance.balance);
 	}
 
-	// The part of `address`'s `balance` held as an address balance, not in coins.
+	// The part of `address`'s `coinType` balance held as an address balance, not in coins.
 	async addressBalance(
 		address: string,
 		coinType = SUI_TYPE,

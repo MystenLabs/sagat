@@ -537,6 +537,8 @@ export function TransferDetailsStep({
 					{transferBuildFailed(
 						build.error.message,
 						sendsSui,
+						check.transferAllSui ||
+							check.rawAmount === max?.rawAmount,
 					)}
 				</Notice>
 			)}

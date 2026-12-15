@@ -292,14 +292,15 @@ const GAS_SELECTION_SHORT =
 export function transferBuildFailed(
 	reason: string,
 	sendsSui: boolean,
+	sendsMax: boolean,
 ): string {
-	if (GAS_SELECTION_SHORT.test(reason))
-		return sendsSui
-			? COPY.noGasLeftSui
-			: COPY.noGasLeftToken;
-	if (sendsSui && SUI_SPLIT_SHORT.test(reason))
-		return COPY.noGasLeftSui;
-	return COPY.buildFailed(reason);
+	const gasShort =
+		GAS_SELECTION_SHORT.test(reason) ||
+		(sendsSui && SUI_SPLIT_SHORT.test(reason));
+	if (!gasShort) return COPY.buildFailed(reason);
+	return sendsSui && !sendsMax
+		? COPY.noGasLeftSui
+		: COPY.noGasToSend;
 }
 
 export interface MaxTransfer {

@@ -684,11 +684,11 @@ export const content = {
 				: 'Couldn’t build the transfer. Check your connection and try again.',
 		noGas:
 			'This pod has no SUI to pay gas. Send it some SUI before proposing a transfer.',
-		/** In place of `buildFailed` when a SUI transfer leaves too little SUI for gas. */
+		/** In place of `buildFailed` when a SUI amount below Max leaves too little SUI for gas. */
 		noGasLeftSui:
 			'This pod doesn’t have enough SUI left to pay gas. Send less, or use Max for the most it can send.',
-		/** In place of `buildFailed` when the pod has too little SUI for a token transfer’s gas. */
-		noGasLeftToken:
+		/** In place of `buildFailed` when the pod has too little SUI for gas even at Max, or for a token transfer’s gas. */
+		noGasToSend:
 			'This pod doesn’t have enough SUI to pay gas. Send it some SUI before proposing a transfer.',
 		maxPartial: (amount: string, symbol: string) =>
 			`One transfer sends up to ${amount} ${symbol} from this pod: it holds its ${symbol} in more coins than one transfer can spend. Max fills that amount; the rest needs more transfers.`,
