@@ -43,7 +43,10 @@ import {
 } from '@/contexts/NetworkContext';
 import { usePodAliasSet } from '@/hooks/useAliasSets';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
-import { refusedAsExpired } from '@/hooks/useDryRun';
+import {
+	refusedAsExpired,
+	refusedByNode,
+} from '@/hooks/useDryRun';
 import { useEpochInfo } from '@/hooks/useEpochInfo';
 import { useExpiry } from '@/hooks/useExpiry';
 import { useTransactionPreview } from '@/hooks/useTransactionPreview';
@@ -267,6 +270,9 @@ export function ProposalView({
 						'',
 				)
 			: null;
+	const simulationNotice = refusedByNode(dryRun.error)
+		? content.common.simulationRefused
+		: content.common.simulationFailed;
 	const executionError =
 		chainResult?.status.error?.message ?? null;
 
@@ -441,7 +447,7 @@ export function ProposalView({
 							tone="error"
 							testId="proposal-simulation-failed"
 						>
-							{COPY.simulationFailed(
+							{simulationNotice(
 								withReason(simulationError),
 							)}
 						</Notice>

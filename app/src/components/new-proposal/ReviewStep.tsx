@@ -28,9 +28,13 @@ import {
 } from '@/components/wizard/parts';
 import { content } from '@/content';
 import { useNetwork } from '@/contexts/NetworkContext';
-import { type useDryRun } from '@/hooks/useDryRun';
+import {
+	refusedByNode,
+	type useDryRun,
+} from '@/hooks/useDryRun';
 import { type useTransactionAnalysis } from '@/hooks/useTransactionAnalysis';
 import { titleError } from '@/lib/new-proposal';
+import { withReason } from '@/lib/proposal-page';
 import { type NamedAccount } from '@/lib/transaction-preview';
 import { cn, safeDecode } from '@/lib/utils';
 
@@ -146,12 +150,17 @@ export function SimulationFailedNotice({
 }: {
 	dryRun: ReturnType<typeof useDryRun>;
 }) {
+	const notice = refusedByNode(dryRun.error)
+		? content.common.simulationRefused
+		: content.common.simulationFailed;
 	return (
 		<Notice tone="error" testId="review-simulation-error">
-			{COPY.simulationFailed(
-				safeDecode(
-					dryRun.error?.message ||
-						COPY.simulationFailedFallback,
+			{notice(
+				withReason(
+					safeDecode(
+						dryRun.error?.message ||
+							COPY.simulationFailedFallback,
+					),
 				),
 			)}
 		</Notice>
