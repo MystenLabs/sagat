@@ -140,9 +140,9 @@ async function proposeAndExecute(
 		),
 	).toHaveAttribute('data-status', 'executed');
 
-	expect(await chain.balance(recipient, coinType)).toBe(
-		raw,
-	);
+	await expect
+		.poll(() => chain.balance(recipient, coinType))
+		.toBe(raw);
 	expect(await chain.balance(account, coinType)).toBe(left);
 }
 

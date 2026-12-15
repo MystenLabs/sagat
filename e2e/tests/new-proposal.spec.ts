@@ -133,9 +133,9 @@ test.describe('new proposal: transfer', () => {
 		await expect(card).toContainText(title);
 
 		await executeProposal(page);
-		expect(await chain.balance(recipient)).toBe(
-			(3n * MIST_PER_SUI) / 2n,
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe((3n * MIST_PER_SUI) / 2n);
 	});
 
 	test('Review splits the account’s gas out of its SUI change and counts the tabs', async ({
@@ -511,9 +511,9 @@ test.describe('new proposal: transfer', () => {
 
 		await proposeAndSign(page);
 		const digest = await executeProposal(page);
-		expect(await chain.balance(recipient)).toBe(
-			funded - (await chain.gasCost(digest)),
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe(funded - (await chain.gasCost(digest)));
 		expect(await chain.balance(multisig.address)).toBe(0n);
 	});
 
@@ -620,9 +620,9 @@ test.describe('new proposal: transfer', () => {
 		await proposeAndSign(page);
 
 		const digest = await executeProposal(page);
-		expect(await chain.balance(recipient)).toBe(
-			sent - (await chain.gasCost(digest)),
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe(sent - (await chain.gasCost(digest)));
 		// The 44 coins past the first 256.
 		expect(await chain.balance(multisig.address)).toBe(
 			22n * MIST_PER_SUI,

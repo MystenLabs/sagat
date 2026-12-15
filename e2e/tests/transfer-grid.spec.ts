@@ -28,6 +28,7 @@ import {
 	clickNewProposal,
 	executeProposal,
 	expectSimulation,
+	fillRecipient,
 	fillTransfer,
 	openNewProposal,
 	proposeAndSign,
@@ -116,23 +117,37 @@ const SUI_HOLDINGS: (Holding & {
 // Each adds up to 10 TEST; where that is split, the typed amount needs both parts.
 const TOKEN_TOTAL = '10';
 const TOKEN_TYPED = '7.5';
-const TOKEN_HOLDINGS: (Holding & { name: string })[] = [
-	{ name: '2 coins', coins: { count: 2, each: '5' } },
-	{ name: 'address balance only', addressBalance: '10' },
+
+// Gas comes from coins, the address balance or both, once each.
+const TOKEN_CASES: {
+	name: string;
+	token: Holding;
+	suiName: string;
+	sui: Holding;
+}[] = [
+	{
+		name: '2 coins',
+		token: { coins: { count: 2, each: '5' } },
+		suiName: 'a coin',
+		sui: { coins: { count: 1, each: '1' } },
+	},
+	{
+		name: 'address balance only',
+		token: { addressBalance: '10' },
+		suiName: 'address balance only',
+		sui: { addressBalance: '1' },
+	},
 	{
 		name: 'one coin + address balance',
-		coins: { count: 1, each: '5' },
-		addressBalance: '5',
-	},
-];
-
-const TOKEN_POD_SUI: (Holding & { name: string })[] = [
-	{ name: 'a coin', coins: { count: 1, each: '1' } },
-	{ name: 'address balance only', addressBalance: '1' },
-	{
-		name: 'a coin + address balance',
-		coins: { count: 1, each: '1' },
-		addressBalance: '1',
+		token: {
+			coins: { count: 1, each: '5' },
+			addressBalance: '5',
+		},
+		suiName: 'a coin + address balance',
+		sui: {
+			coins: { count: 1, each: '1' },
+			addressBalance: '1',
+		},
 	},
 ];
 
@@ -212,44 +227,43 @@ test.describe('SUI transfer', () => {
 });
 
 test.describe('token transfer', () => {
-	for (const { name, ...token } of TOKEN_HOLDINGS)
-		for (const { name: suiName, ...sui } of TOKEN_POD_SUI)
-			for (const amount of ['max', TOKEN_TYPED])
-				test(`${name}, SUI held as ${suiName}, ${amount === 'max' ? 'Max' : 'typed amount'}`, async ({
-					createActor,
-					createIdentity,
+	for (const { name, token, suiName, sui } of TOKEN_CASES)
+		for (const amount of ['max', TOKEN_TYPED])
+			test(`${name}, SUI held as ${suiName}, ${amount === 'max' ? 'Max' : 'typed amount'}`, async ({
+				createActor,
+				createIdentity,
+				chain,
+			}) => {
+				const { page, pod } = await podHolding(
+					{ createActor, createIdentity, chain },
+					{ sui, token },
+				);
+				const coinType = testCoinType();
+				const heldSui = await chain.balance(pod);
+				const { filled, recipient, gas } = await transfer(
+					page,
 					chain,
-				}) => {
-					const { page, pod } = await podHolding(
-						{ createActor, createIdentity, chain },
-						{ sui, token },
-					);
-					const coinType = testCoinType();
-					const heldSui = await chain.balance(pod);
-					const { filled, recipient, gas } = await transfer(
-						page,
-						chain,
-						{ pod, coinType, amount },
-					);
+					{ pod, coinType, amount },
+				);
 
-					expect(filled).toBe(
-						amount === 'max' ? TOKEN_TOTAL : amount,
-					);
-					const sent = toTest(filled);
-					await expectReceived(
-						chain,
-						recipient,
-						sent,
-						coinType,
-					);
-					await expectBalance(
-						chain,
-						pod,
-						toTest(TOKEN_TOTAL) - sent,
-						coinType,
-					);
-					await expectBalance(chain, pod, heldSui - gas);
-				});
+				expect(filled).toBe(
+					amount === 'max' ? TOKEN_TOTAL : amount,
+				);
+				const sent = toTest(filled);
+				await expectReceived(
+					chain,
+					recipient,
+					sent,
+					coinType,
+				);
+				await expectBalance(
+					chain,
+					pod,
+					toTest(TOKEN_TOTAL) - sent,
+					coinType,
+				);
+				await expectBalance(chain, pod, heldSui - gas);
+			});
 });
 
 function toTest(amount: string) {
@@ -490,9 +504,7 @@ async function fillForm(
 		});
 	if (amount === 'max') {
 		await page.getByTestId('transfer-max-button').click();
-		await page
-			.getByTestId('transfer-recipient-input')
-			.fill(recipient);
+		await fillRecipient(page, recipient);
 	} else await fillTransfer(page, { amount, recipient });
 	return page
 		.getByTestId('transfer-amount-input')

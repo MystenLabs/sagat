@@ -175,9 +175,9 @@ test.describe('proposals', () => {
 		);
 
 		// The transfer really happened on-chain.
-		expect(await chain.balance(recipient)).toBe(
-			(3n * MIST_PER_SUI) / 2n,
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe((3n * MIST_PER_SUI) / 2n);
 
 		// Alice sees the outcome too: the transaction card with its digest
 		// in place of the preview. Suiscan doesn't index localnet, so the
