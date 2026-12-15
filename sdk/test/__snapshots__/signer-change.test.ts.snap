@@ -1,0 +1,101 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`transaction shapes the first change of a 2-of-3 pod, replacing one signer 1`] = `
+"sender: 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+expiration: {"minEpoch":"5","maxEpoch":"6","minTimestamp":null,"maxTimestamp":null,"chain":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}
+commands:
+  0: MoveCall 0x2::address_alias::add(Input 0, Input 1)
+  1: MoveCall 0x2::address_alias::remove(Input 0, Input 2)
+inputs:
+  0: object 0x37d485621b6b25466719569f8dcf45abffa0b5a4cc331e67b1c8474adcacf373
+  1: address 0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446
+  2: address 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+  3: {"type":"signer_change","version":2,"account":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","before":["0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d"],"after":["0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446"]}
+  4: {"type":"signer_key","version":2,"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","publicKey":"AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c"}
+  5: {"type":"signer_key","version":2,"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","publicKey":"AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU"}
+  6: {"type":"signer_key","version":2,"address":"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7","publicKey":"AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"}
+  7: {"type":"signer_key","version":2,"address":"0xd64fe64522169a8a26fed5ae2f9a3c76363a18650a580379f23ddf64c2587066","publicKey":"AO1JKMYo0cLG6ukDOJBZlWEpWSc6XGP5NjbBRhSshzfR"}
+  8: {"type":"signer_set","version":2,"address":"0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","weight":1},{"address":"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7","weight":1}]}
+  9: {"type":"signer_set","version":2,"address":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","weight":1},{"address":"0xd64fe64522169a8a26fed5ae2f9a3c76363a18650a580379f23ddf64c2587066","weight":1}]}"
+`;
+
+exports[`transaction shapes a later change, next to an unknown alias and a known set it neither removes nor adds 1`] = `
+"sender: 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+expiration: {"minEpoch":"5","maxEpoch":"6","minTimestamp":null,"maxTimestamp":null,"chain":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}
+commands:
+  0: MoveCall 0x2::address_alias::add(Input 0, Input 1)
+  1: MoveCall 0x2::address_alias::remove(Input 0, Input 2)
+inputs:
+  0: object 0x37d485621b6b25466719569f8dcf45abffa0b5a4cc331e67b1c8474adcacf373
+  1: address 0xf456471b7c9799c385e705b466c3e1a3d6a177ddb9672aa1ecea65c879e9bb2c
+  2: address 0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446
+  3: {"type":"signer_change","version":2,"account":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","before":["0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446","0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da","0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d"],"after":["0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da","0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","0xf456471b7c9799c385e705b466c3e1a3d6a177ddb9672aa1ecea65c879e9bb2c"]}
+  4: {"type":"signer_key","version":2,"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","publicKey":"AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c"}
+  5: {"type":"signer_key","version":2,"address":"0x6175cba7af214aa32a597319278e85f88bc5e78390525e8f064d6650c85795c7","publicKey":"AG56HN0psLeP0Tr0xVmP7/TvKpcWbjym8uT7/M2AUFvx"}
+  6: {"type":"signer_key","version":2,"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","publicKey":"AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU"}
+  7: {"type":"signer_key","version":2,"address":"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7","publicKey":"AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"}
+  8: {"type":"signer_set","version":2,"address":"0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","weight":1},{"address":"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7","weight":1}]}
+  9: {"type":"other_signer_set","version":2,"address":"0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da"}
+  10: {"type":"other_signer_set","version":2,"address":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d"}
+  11: {"type":"signer_set","version":2,"address":"0xf456471b7c9799c385e705b466c3e1a3d6a177ddb9672aa1ecea65c879e9bb2c","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7","weight":1},{"address":"0x6175cba7af214aa32a597319278e85f88bc5e78390525e8f064d6650c85795c7","weight":1}]}"
+`;
+
+exports[`transaction shapes a change on a full alias set removes first 1`] = `
+"sender: 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+expiration: {"minEpoch":"5","maxEpoch":"6","minTimestamp":null,"maxTimestamp":null,"chain":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}
+commands:
+  0: MoveCall 0x2::address_alias::remove(Input 0, Input 1)
+  1: MoveCall 0x2::address_alias::add(Input 0, Input 2)
+inputs:
+  0: object 0x37d485621b6b25466719569f8dcf45abffa0b5a4cc331e67b1c8474adcacf373
+  1: address 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+  2: address 0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446
+  3: {"type":"signer_change","version":2,"account":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","before":["0x137ef3e87234d903caa115cf3e3607a1a0b6a352e6b2264a2e6c21e52789fe34","0x256f05c0dd6fbaf87e206b84018fc6b1a408238b648b30eca51d8e0aa03acf18","0x363b91206834f717ce1ab6284623909d177e7dbe16321044f4f417cfe092c067","0x5fb8fa7e6a770940ef553d4694d7c8682c1c4fa16d4a5017e9e9c66f4c937334","0x75d92fbab8512928bb3ffc2f1885f551c5f70d748a894c05a1e74d9ec1b537a3","0x8ee57e016c3b1d5a52305ad5e6eb610c0a8db294e6d6c62339630d6e532e192c","0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","0xe5ffb883f82b9ecc3d848d89a4bbebab371c0c5fc52c303289c9d1fc9dcbceea"],"after":["0x137ef3e87234d903caa115cf3e3607a1a0b6a352e6b2264a2e6c21e52789fe34","0x256f05c0dd6fbaf87e206b84018fc6b1a408238b648b30eca51d8e0aa03acf18","0x363b91206834f717ce1ab6284623909d177e7dbe16321044f4f417cfe092c067","0x5fb8fa7e6a770940ef553d4694d7c8682c1c4fa16d4a5017e9e9c66f4c937334","0x75d92fbab8512928bb3ffc2f1885f551c5f70d748a894c05a1e74d9ec1b537a3","0x8ee57e016c3b1d5a52305ad5e6eb610c0a8db294e6d6c62339630d6e532e192c","0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446","0xe5ffb883f82b9ecc3d848d89a4bbebab371c0c5fc52c303289c9d1fc9dcbceea"]}
+  4: {"type":"signer_key","version":2,"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","publicKey":"AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c"}
+  5: {"type":"signer_key","version":2,"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","publicKey":"AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU"}
+  6: {"type":"signer_key","version":2,"address":"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7","publicKey":"AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"}
+  7: {"type":"signer_key","version":2,"address":"0xd64fe64522169a8a26fed5ae2f9a3c76363a18650a580379f23ddf64c2587066","publicKey":"AO1JKMYo0cLG6ukDOJBZlWEpWSc6XGP5NjbBRhSshzfR"}
+  8: {"type":"other_signer_set","version":2,"address":"0x137ef3e87234d903caa115cf3e3607a1a0b6a352e6b2264a2e6c21e52789fe34"}
+  9: {"type":"other_signer_set","version":2,"address":"0x256f05c0dd6fbaf87e206b84018fc6b1a408238b648b30eca51d8e0aa03acf18"}
+  10: {"type":"other_signer_set","version":2,"address":"0x363b91206834f717ce1ab6284623909d177e7dbe16321044f4f417cfe092c067"}
+  11: {"type":"other_signer_set","version":2,"address":"0x5fb8fa7e6a770940ef553d4694d7c8682c1c4fa16d4a5017e9e9c66f4c937334"}
+  12: {"type":"other_signer_set","version":2,"address":"0x75d92fbab8512928bb3ffc2f1885f551c5f70d748a894c05a1e74d9ec1b537a3"}
+  13: {"type":"other_signer_set","version":2,"address":"0x8ee57e016c3b1d5a52305ad5e6eb610c0a8db294e6d6c62339630d6e532e192c"}
+  14: {"type":"signer_set","version":2,"address":"0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","weight":1},{"address":"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7","weight":1}]}
+  15: {"type":"signer_set","version":2,"address":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","weight":1},{"address":"0xd64fe64522169a8a26fed5ae2f9a3c76363a18650a580379f23ddf64c2587066","weight":1}]}
+  16: {"type":"other_signer_set","version":2,"address":"0xe5ffb883f82b9ecc3d848d89a4bbebab371c0c5fc52c303289c9d1fc9dcbceea"}"
+`;
+
+exports[`transaction shapes what earlier changes carry: the first change with a version 1 note 1`] = `
+"sender: 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+expiration: {"minEpoch":"5","maxEpoch":"6","minTimestamp":null,"maxTimestamp":null,"chain":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}
+commands:
+  0: MoveCall 0x2::address_alias::add(Input 0, Input 1)
+  1: MoveCall 0x2::address_alias::remove(Input 0, Input 2)
+inputs:
+  0: object 0x37d485621b6b25466719569f8dcf45abffa0b5a4cc331e67b1c8474adcacf373
+  1: address 0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446
+  2: address 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+  3: {"type":"signer_change","version":1,"account":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","before":["0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d"],"after":["0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446"]}
+  4: {"type":"signer_set","version":1,"address":"0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446","threshold":2,"members":[{"publicKey":"AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c","weight":1},{"publicKey":"AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU","weight":1},{"publicKey":"AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58","weight":1}]}
+  5: {"type":"signer_set","version":1,"address":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","threshold":2,"members":[{"publicKey":"AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c","weight":1},{"publicKey":"AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU","weight":1},{"publicKey":"AO1JKMYo0cLG6ukDOJBZlWEpWSc6XGP5NjbBRhSshzfR","weight":1}]}"
+`;
+
+exports[`transaction shapes an ML-DSA-65 key replacing one Ed25519 signer 1`] = `
+"sender: 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+expiration: {"minEpoch":"5","maxEpoch":"6","minTimestamp":null,"maxTimestamp":null,"chain":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}
+commands:
+  0: MoveCall 0x2::address_alias::add(Input 0, Input 1)
+  1: MoveCall 0x2::address_alias::remove(Input 0, Input 2)
+inputs:
+  0: object 0x37d485621b6b25466719569f8dcf45abffa0b5a4cc331e67b1c8474adcacf373
+  1: address 0x26679ede73c8734a6eb4eef0bdb7fd758347dd149c575cef78ffb4d0a6ed7277
+  2: address 0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d
+  3: {"type":"signer_change","version":2,"account":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","before":["0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d"],"after":["0x26679ede73c8734a6eb4eef0bdb7fd758347dd149c575cef78ffb4d0a6ed7277"]}
+  4: {"type":"signer_key","version":2,"address":"0x13009c43e75a873c5ea24ac155a500ed23fb2dfe1fa0ffe5b9e19be3cd98e574","publicKey":"B8Y4mN5PcVb+Jx7Y5doFm/+9TYZkBY8Yvx19G23OLu2i9xiPsUgJ+sVOognjsZQt8WoFnjN13C3oEGYa2I8WMokfwvlD5ilQIVVaS9DQCO5cmWj0fKymvu0G0goSnKZ+g6Co3XmFqQjnhvIPMKygXtdyO8HAmvInRrl5u08R0ZWHV8Z75fCgETAvIP7yQU0SpJxwH5t0hzTkXdUIFkYH2MTSasKGx6iZz4DSJyvD03gcbCFMb24j/1wIrFosjPXp8ao/+UrZKzukVEm/BHPC654W6TdFKQTB8Q17OBB111k9Kt4/vFwyiPoNe+3t0fs1TaGR65iQqTvreqYze9bB/noZJCsNO5dhA/KcNyd2MV5zFyHY81CykE/O9YPT1B3zXNwChsS30DwDZdXW26XciZXb37Tc1Jqu9HhtEBXzOzZvTM31514AM2xUrxmr9KMXFNe/N94/7SqJZ1PigcaOSCykJDpLVG2AOG4+rQXbZ2huaWLyr0gmZWki7wjGpCNwA9T4cWOCZB85RH8zCUW98QFO3DZAIj2E90s6jZTuIIoZgVW9zeYogypbaa7xqtIQTXKH7hcM96SRIbp3dMc6iwF/j1HHwH6D76N5ZP65aFpVzMj2X3ypdS3itxTBwyx2chp8Qnp6D82QuzoSerCty9GM1g4No+Squ3UTBzwtZRS7g1z65zQb07kZc/mrmHm3TlV7w4yld7HDO5XVfJaQzmNeFfgb7s6WKpQj5X5nIQ0ZNk5IIJlqHHPlKGCmfm1fZjTt+++mJDcpxWvKf3FCMPqL+fnLRrGIINDN3ntHZo1YtXVyWlKSquOeutYVs3drFauZRqySSnSBimPTGyovvG9NsZF70DMzO184DrsbjKgIXaOtyDx5P9bxhw8CZkBCC2Z1S5qOoV004s7kQn2O48X7dxAm2S/8dQFc33PDTITjPX8PCaT+6uLRGKTp+5gWeeTPUp36wHKnL8ybnyUtCaZ7f9LFjYDdHG1+iHidcB+TdPLQzxuWDmyTLyHS13R3BTQLOMiKuxKoIMStHRByepJqSFACoEPw79djxqaE9aKNOkIb0LrOdg2MzYBnvUbnSR8rRBOvrScX6CkhWETCB8dc79hNSB72Jej7mbFqFCNtKp8pkL3QXuckumILaQXkFgZclqXP7oCWA7CFkhCXi2N5zWf3IrL1epO7uQz/eC403Ie6ogA3CPn9TN6dokhwwuqT3+kE8oXVKIuwH0BAr69DffXb2m1sxBWqWzUVfq1Wq4t3pSZv9AVVYy44EwmcF/PPGieRbowBCkz4FwiYvG1BK8VErERG2fjH0liEEPdhbURApAIvpfaI4cLHmO4VHVsgL8k9pE+ZypfSXIRZOJml1kHx/SyujZuXcoRLgd8QjX7LMwEkfvtY8WyLDGFGnVA9DIlerTB49gzoYvRG1l/Ztm8YQxqrxjbQLFU074JcIZbe3S7Vnyk8oRvpkRyIN8gkveK/7znSOu8i30+oztixcs/Oa5eZvSB8hHxVsIdSc5uMcSG8F3XBgQmk4KMiKQow4U1uWlZkuf2IlKfCmK5y5XjvODXV1NAuem9RglVvyyZjQKCJ1yAS43ne18jZxHgTGLl3gyxaDmQgM1l+k6a/D2ExQv2sYGU18t0E+3zZR91cjVUlSKcVIm0ldMMwmyXsF7hNfSPYKQ+PnRINxhWr9gzUpaxeIMtTK9EuKQtTDnssEobD4CCNpSywTJMs+ftfbRUp+UbvhUK9vybtRe6NpJT4q+JqmmtiD1QIvRnYOA2gI0znAXwGB/PIAoV4y2LuqOpstiE7bEIDcm5QKM3Yo/7gx8AkN2YBM/ahpd6Vu11gOIge6i5mLU21nFP7EjZ8g2uMb1++xwVQj0ZkJpJ57/qdGuwgexIOVacZA78qnZN1KwRr3I7SbzmpakE93vgFOwRxG08Jcm6uHw6eMA7r5ZaSMI7M/+VpYIGdY10VKRY3OusKwcvS5/okIHW5WLsteJlV/uCHVAA7VCazIOtY7L0mviNqZulUf1C9u55Z0l9FNjCa1+nWdvUfkyIYf7wVj5v+eRXyVBCpU5mI3wZmbCV1Ji7t6iDgbZMyqNr99oVHQ6Z5NemgWLYhQzZX6VoZ3MTT8zNiAq0BlOAY+XUatL5GlMlY/lVrxTEJPvKl6D3Mcti7F9nIA3vtuq4F0ytXWrwKP7daLbeYQUpxogZSP2McYrST9xsUBYr7SgtdhPC6D6+m6kOpsM7t2R8PqNw/OkMhI68xyOs6Nxl7yv8HVt4e6iR48I4KVHzetQWp3Rg7Ns3gGu0K/REl62tILUkC1KTH0xSvn3tFFPucMB8DqO7cFKkkIQp8sVPOErpnumJGgK4rEmcZeR8Rr+VskWCVziZlZNzJZtoNgujKTZDMWf5Av6n2lNx4Gaou+hpFbd2QQ/gXFZ4La8GCSKY1cSP3/AOjcKqBnS7dmNE38Rt1dkIkY7zKrFOAZXw0vQ6Tmjax7olaPUk6zb0FZpZUgSjw47+6gsZLBr81bNOYAIV+Amk5rRWSW56ydyCbAltrl6hwhUR0z2umZOiKa2473GWV5hcUi6hbY9BZUA3mBLB9zyDZE3eMfCZiOTbkTqt6"}
+  5: {"type":"signer_key","version":2,"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","publicKey":"AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c"}
+  6: {"type":"signer_key","version":2,"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","publicKey":"AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU"}
+  7: {"type":"signer_key","version":2,"address":"0xd64fe64522169a8a26fed5ae2f9a3c76363a18650a580379f23ddf64c2587066","publicKey":"AO1JKMYo0cLG6ukDOJBZlWEpWSc6XGP5NjbBRhSshzfR"}
+  8: {"type":"signer_set","version":2,"address":"0x26679ede73c8734a6eb4eef0bdb7fd758347dd149c575cef78ffb4d0a6ed7277","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","weight":1},{"address":"0x13009c43e75a873c5ea24ac155a500ed23fb2dfe1fa0ffe5b9e19be3cd98e574","weight":1}]}
+  9: {"type":"signer_set","version":2,"address":"0xc89be3da99a6d04b32f1d18490210046412411d185a4817d62bb49d60f3d4d9d","threshold":2,"members":[{"address":"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f","weight":1},{"address":"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c","weight":1},{"address":"0xd64fe64522169a8a26fed5ae2f9a3c76363a18650a580379f23ddf64c2587066","weight":1}]}"
+`;

@@ -288,27 +288,30 @@ A signer change is a proposal that replaces one acting signer set with another o
 `@mysten/sui` 3.x refuses `0x2::address_alias` calls by default, so pass `restrictedMoveCalls: []` to `build`, `toJSON` and `getDigest`, or set it on the client.
 
 1. Enable signer changes once per network: propose a transaction built with `buildEnable(tx)` and execute it like any proposal. `enable` cannot share a transaction with the first change.
-2. Build the change with `buildSignerChange(tx, { account, aliases, oldSet, newSet, known, chain, epoch })`, on a transaction whose sender is the account. `aliases` is the account's alias set from a node you pick, `oldSet` the address of the set being replaced, `newSet` the new composition, `known` every composition you know for the aliases, the old set included, `chain` the network's chain identifier and `epoch` the current epoch. It throws when the new set is already an alias, since a signer change always adds a set; to remove a set without adding one, propose the `remove` alone, with no note, as a plain alias proposal. It appends `add` and `remove` in the order the alias set allows, then the composition note, and an expiration that names the chain and is valid through the end of the next epoch. A change that expired is proposed again. It stays listed as pending, but no longer counts for one at a time.
-3. Propose it with `POST /v1/proposals`, signed by an accepted signer of the old set who stays in the new one. Share it with the new signers: they confirm the change by signing it. `labels` names the new set's keys, in the order of the note. Only keys new to the account are labelled.
+2. Build the change with `buildSignerChange(tx, { account, aliases, oldSet, newSet, known, chain, epoch })`, on a transaction whose sender is the account. `aliases` is the account's alias set from a node you pick, `oldSet` the address of the set being replaced, `newSet` the new composition, `known` compositions you know for the aliases, the old set's among them, `chain` the network's chain identifier and `epoch` the current epoch. It throws when the new set is already an alias, since a signer change always adds a set; to remove a set without adding one, propose the `remove` alone, with no note, as a plain alias proposal. It appends `add` and `remove` in the order the alias set allows, then the composition note, and an expiration that names the chain and is valid through the end of the next epoch. A change that expired is proposed again. It stays listed as pending, but no longer counts for one at a time.
+3. Propose it with `POST /v1/proposals`, signed by an accepted signer of the old set who stays in the new one. Share it with the new signers: they confirm the change by signing it. `labels` names the new set's keys in the order of its members in the note's `signer_set` input, not the order of the `signer_key` inputs. Only keys new to the account are labelled.
 
 ### The composition note
 
-The note is a list of pure string inputs that no command uses, each a line of JSON with its fields in a fixed order and `version: 1`. `compositionNote` writes them: the change first, then one input per address in `before` and `after` together, in address order. One of each type:
+The note is a list of pure string inputs that no command uses, each a line of JSON with its fields in a fixed order and `version: 2`. `compositionNote` writes them: the change first, then one `signer_key` input per key of the removed and the added set, then one input per address in `before` and `after` together, each in address order. One of each type:
 
 ```text
-{"type":"signer_change","version":1,"account":"0x...","before":["0x...","0x..."],"after":["0x...","0x..."]}
-{"type":"signer_set","version":1,"address":"0x...","threshold":2,"members":[{"publicKey":"...","weight":1},{"publicKey":"...","weight":1}]}
-{"type":"other_signer_set","version":1,"address":"0x..."}
+{"type":"signer_change","version":2,"account":"0x...","before":["0x...","0x..."],"after":["0x...","0x..."]}
+{"type":"signer_key","version":2,"address":"0x...","publicKey":"..."}
+{"type":"signer_set","version":2,"address":"0x...","threshold":2,"members":[{"address":"0x...","weight":1},{"address":"0x...","weight":1}]}
+{"type":"other_signer_set","version":2,"address":"0x..."}
 ```
 
-A `signer_set` is a composition with its keys in order, and an `other_signer_set` is any other alias, a registered key's own address included. Addresses are normalised, lists are sorted, and public keys are Sui public keys in base64. A note holds no labels or names.
+A `signer_key` is a key with its own address. A `signer_set` is the removed or the added set, with its members by address in order, and each member has a `signer_key`. An `other_signer_set` is any other alias, a registered key's own address included, even one whose composition you know. Addresses are normalised, lists are sorted, and public keys are Sui public keys in base64. Keys have inputs of their own because an input is capped at 16 KiB, and a set of large keys, such as ten ML-DSA keys, does not fit in one. A note holds no labels or names.
 
-`readCompositionNote(transactionData)` reads the note. It returns null when the transaction calls no alias function or carries no note. It throws a `SignerChangeError`, with a `reason`, when the transaction carries a note but is not a well-formed change: an input that is not exactly what `compositionNote` writes, an input nothing uses, commands other than one `add` and one `remove` on the account's alias set, a removed set or added composition missing from the note, or a failure of rule 1 or 2 below.
+Version 1, written by earlier changes, has no `signer_key` inputs: each `signer_set` lists its members as `{"publicKey":"...","weight":1}`, and every set the writer knew is a `signer_set`. `readCompositionNote` still reads it into the same shape, with `version: 1`, and `POST /v1/proposals` refuses it for a new proposal.
+
+`readCompositionNote(transactionData)` reads the note. It returns null when the transaction calls no alias function or carries no note. It throws a `SignerChangeError`, with a `reason`, when the transaction carries a note but is not a well-formed change: an input that is not exactly what `compositionNote` writes, an input nothing uses, a note that mixes versions, commands other than one `add` and one `remove` on the account's alias set, a removed set or added composition missing from the note, `signer_key` inputs that are not the members of those two sets once each and in order before the set inputs, another set written in full, or a failure of rule 1 or 2 below.
 
 `checkSignerChange(transactionData, aliases)` applies the four rules and returns the change, with its `oldSet` and `newSet`:
 
 1. The note's account is the transaction's sender.
-2. Each signer set in the note rebuilds its stated address.
+2. Each signer set in the note rebuilds its stated address, and so does each key.
 3. The note's `before` equals `aliases`, the alias set from a node you pick. For an executed change, pass the note's own `before`, since the chain no longer holds that state.
 4. The note's `after` equals `aliases` with the transaction's alias calls applied.
 
@@ -320,7 +323,7 @@ Check the bytes yourself with these before you sign or show a change, and never 
 
 `POST /v1/proposals` treats alias calls with a composition note as a signer change. It checks the change against the alias set it just read and the signers acting on the network, then writes the new signer set, its members and its link to the account. A composition it already holds is linked as it is. It refuses:
 
-- with a 400: a note that does not check; a change built against an alias set that has changed since; bytes whose expiration does not name the network's chain, or has no last epoch by the end of the next one; an old set the API cannot identify as acting; a new composition outside the limits on signers and weights; another pending proposal of the account and network that calls `0x2::address_alias`, unless its expiration epoch has passed; and `labels` on any proposal but a signer change;
+- with a 400: a note that does not check; a version 1 note; a change built against an alias set that has changed since; bytes whose expiration does not name the network's chain, or has no last epoch by the end of the next one; an old set the API cannot identify as acting; a new composition outside the limits on signers and weights; another pending proposal of the account and network that calls `0x2::address_alias`, unless its expiration epoch has passed; and `labels` on any proposal but a signer change;
 - with a 403: a proposer who is not an accepted signer of the old set who stays in the new one.
 
 `signerChange` on a proposal holds `removes`, the set the change replaces, and `adds`, the set it adds. Both are null when the note does not check, in which case the change is never ready. `labels` lists the account's labels for the keys the change adds, each `{ publicKey, label }`. It is filled only when the request carries a session whose key signs for the account, and is empty otherwise.

@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type SuiClientTypes } from '@mysten/sui/client';
+import { type Keypair } from '@mysten/sui/cryptography';
 import { type Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
-import { Transaction } from '@mysten/sui/transactions';
+import {
+	Transaction,
+	TransactionDataBuilder,
+} from '@mysten/sui/transactions';
 
 import { parsePublicKey } from '../../src/utils/pubKey';
 import {
@@ -22,9 +26,9 @@ export interface Signer {
 
 export function multisigSigner(
 	label: string,
-	keys: Ed25519Keypair[],
+	keys: Keypair[],
 	threshold: number,
-	signingKeys: Ed25519Keypair[] = keys.slice(0, threshold),
+	signingKeys: Keypair[] = keys.slice(0, threshold),
 ): Signer & { publicKey: MultiSigPublicKey } {
 	const publicKey = MultiSigPublicKey.fromPublicKeys({
 		threshold,
@@ -48,6 +52,18 @@ export function multisigSigner(
 		},
 	};
 }
+
+// A signer set of `keys`, each of weight 1, as the SDK's signer change takes it.
+export const compositionOf = (
+	keys: Keypair[],
+	threshold: number,
+) => ({
+	threshold,
+	members: keys.map((k) => ({
+		publicKey: k.getPublicKey().toSuiPublicKey(),
+		weight: 1,
+	})),
+});
 
 // The multisig signature of `set` from the signatures of its members.
 export const combinedSignature = (
@@ -121,13 +137,14 @@ export type Executed = SuiClientTypes.TransactionResult<
 	typeof executeInclude
 >;
 
+// The sender's signature, then the gas owner's when they differ.
 export async function execute(
 	bytes: Uint8Array,
-	signature: string,
+	...signatures: string[]
 ): Promise<Executed> {
 	const result = await client.executeTransaction({
 		transaction: bytes,
-		signatures: [signature],
+		signatures,
 		include: executeInclude,
 	});
 	await client.waitForTransaction({
@@ -144,6 +161,21 @@ export async function run(
 ) {
 	const bytes = await build(sender, fill);
 	return execute(bytes, await signer.sign(bytes));
+}
+
+// The transaction data as the node returns it for `digest`.
+export async function transactionDataOnNode(
+	digest: string,
+) {
+	const onNode = await client.core.getTransaction({
+		digest,
+		include: { transaction: true },
+	});
+	return TransactionDataBuilder.restore(
+		onNode.$kind === 'Transaction'
+			? onNode.Transaction.transaction
+			: onNode.FailedTransaction.transaction,
+	);
 }
 
 export function expectSuccess(result: Executed) {

@@ -9,6 +9,7 @@ import {
 	buildEnable,
 	buildRemove,
 	compositionNote,
+	readCompositionNote,
 	type Composition,
 } from '@mysten/sagat';
 import {
@@ -80,11 +81,11 @@ const NOT_ACCEPTED = new ApiAuthError('AccountNotAccepted')
 const pendingAliasProposal = (digest: string) =>
 	`Another proposal that changes who controls this account on localnet is pending (${digest}). Execute or cancel it first.`;
 
-// A hand-written change that only removes `alias`, with the SDK's note for `before`.
-const removal = async (
+// A hand-written change of `cast.A`'s with the given alias calls and note texts, resolved as the SDK's change to S2 is.
+const handWritten = async (
 	cast: Cast,
-	alias: string,
-	before: string[],
+	calls: ['add' | 'remove', string][],
+	texts: string[],
 ) => {
 	const { expiration, gasData, inputs } = Transaction.from(
 		await buildCastChange(cast, cast.S2),
@@ -98,19 +99,63 @@ const removal = async (
 						.Object!.SharedObject!,
 				),
 			);
-			buildRemove(tx, { account: cast.A, alias });
-			for (const text of compositionNote({
-				account: cast.A,
-				before,
-				after: before.filter((a) => a !== alias),
-				known: [cast.S1],
-			}))
-				tx.pure.string(text);
+			for (const [fn, alias] of calls)
+				(fn === 'add' ? buildAdd : buildRemove)(tx, {
+					account: cast.A,
+					alias,
+				});
+			for (const text of texts) tx.pure.string(text);
 			tx.setExpiration(expiration!);
 			tx.setGasPayment(gasData.payment!);
 			tx.setGasPrice(BigInt(gasData.price!));
 			tx.setGasBudget(BigInt(gasData.budget!));
 		}),
+	);
+};
+
+// A hand-written change that only removes `alias`, with the SDK's note for `before`.
+const removal = (
+	cast: Cast,
+	alias: string,
+	before: string[],
+) =>
+	handWritten(
+		cast,
+		[['remove', alias]],
+		compositionNote({
+			account: cast.A,
+			before,
+			after: before.filter((a) => a !== alias),
+			removed: cast.S1,
+			added: cast.S2,
+		}),
+	);
+
+// The SDK's change to S2 with its note rewritten as version 1, as earlier changes wrote it.
+const v1Change = async (cast: Cast) => {
+	const data = Transaction.from(
+		await buildCastChange(cast, cast.S2),
+	).getData();
+	const { account, before, after, calls, signerSets } =
+		readCompositionNote(data)!;
+	return handWritten(
+		cast,
+		calls.map((call): ['add' | 'remove', string] => [
+			call.function,
+			call.alias,
+		]),
+		[
+			JSON.stringify({
+				type: 'signer_change',
+				version: 1,
+				account,
+				before,
+				after,
+			}),
+			...signerSets.map(({ type, ...entry }) =>
+				JSON.stringify({ type, version: 1, ...entry }),
+			),
+		],
 	);
 };
 
@@ -304,6 +349,35 @@ describe('POST /v1/proposals with a signer change', () => {
 			status: 400,
 			message:
 				'This is not a valid signer change: The commands are not one add and one remove.',
+		});
+	});
+
+	test('a change with a version 1 note is refused, and a stored one still reads as a signer change', async () => {
+		const cast = await createCast(session);
+		const { k1, A, S2 } = cast;
+		const bytes = await v1Change(cast);
+
+		expect(
+			await refusal(proposeChange(session, k1, A, bytes)),
+		).toEqual({
+			status: 400,
+			message:
+				'This signer change uses an old note format. Build it again.',
+		});
+
+		const stored = await insertProposal(
+			A,
+			'localnet',
+			k1.address,
+			{ transactionBytes: bytes },
+		);
+		const read = await session.v1.getProposalByDigest(
+			stored.digest,
+		);
+		expect(read.kind).toBe('signer_change');
+		expect(read.signerChange).toMatchObject({
+			removes: A,
+			adds: addressOf(S2),
 		});
 	});
 
