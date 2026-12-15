@@ -178,11 +178,19 @@ export function useExecuteProposal() {
 			// pod's assets, every objects page and filter included.
 			const { network, accountAddress } =
 				variables.proposal;
+			void queryClient.invalidateQueries({
+				queryKey: [
+					QueryKeys.OwnedObjects,
+					network,
+					accountAddress,
+				],
+			});
+			// Max waits for the new balances and coins, never mixing in old ones.
 			for (const key of [
 				QueryKeys.Balances,
-				QueryKeys.OwnedObjects,
+				QueryKeys.SuiGasCoins,
 			])
-				queryClient.invalidateQueries({
+				void queryClient.resetQueries({
 					queryKey: [key, network, accountAddress],
 				});
 			// An alias call can change whether the pod has signer changes enabled.

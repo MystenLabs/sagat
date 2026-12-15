@@ -194,29 +194,32 @@ function moveBytes(text: string) {
 	return `x"${Buffer.from(text, 'utf8').toString('hex')}"`;
 }
 
+function mint(
+	tx: Transaction,
+	{ type, faucetId }: TestCoin,
+	amount: bigint,
+) {
+	const [packageId] = type.split('::');
+	return tx.moveCall({
+		target: `${packageId}::test_coin::mint`,
+		arguments: [tx.object(faucetId), tx.pure.u64(amount)],
+	});
+}
+
 /** Mints one coin of `coin` per amount (in base units) to `address`. */
 export async function mintCoin(
 	chain: Chain,
-	{ type, faucetId }: TestCoin,
+	coin: TestCoin,
 	address: string,
 	amounts: bigint[],
 ) {
-	const [packageId] = type.split('::');
 	const tx = new Transaction();
 	tx.transferObjects(
-		amounts.map((amount) =>
-			tx.moveCall({
-				target: `${packageId}::test_coin::mint`,
-				arguments: [
-					tx.object(faucetId),
-					tx.pure.u64(amount),
-				],
-			}),
-		),
+		amounts.map((amount) => mint(tx, coin, amount)),
 		address,
 	);
 	await chain.executeAsFunder(tx);
-	return type;
+	return coin.type;
 }
 
 /** Mints one TEST coin per amount (in base units) to `address`. */
@@ -226,6 +229,26 @@ export async function mintTestCoin(
 	amounts: bigint[],
 ) {
 	return mintCoin(chain, testCoin(), address, amounts);
+}
+
+/** Mints `amount` TEST (in base units) into `address`'s address balance. */
+export async function mintTestCoinToAddressBalance(
+	chain: Chain,
+	address: string,
+	amount: bigint,
+) {
+	const coin = testCoin();
+	const tx = new Transaction();
+	tx.moveCall({
+		target: '0x2::coin::send_funds',
+		typeArguments: [coin.type],
+		arguments: [
+			mint(tx, coin, amount),
+			tx.pure.address(address),
+		],
+	});
+	await chain.executeAsFunder(tx);
+	return coin.type;
 }
 
 /** The type of the TEST coin global setup published. */

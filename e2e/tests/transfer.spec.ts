@@ -143,9 +143,9 @@ test.describe('transfer form', () => {
 		// Everything left the multisig; the recipient got it minus gas.
 		const digest = await card.getAttribute('data-digest');
 		expect(await chain.balance(multisig.address)).toBe(0n);
-		expect(await chain.balance(recipient)).toBe(
-			funded - (await chain.gasCost(digest!)),
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe(funded - (await chain.gasCost(digest!)));
 	});
 
 	test('sends a coin other than SUI, picked in the panel', async ({
@@ -190,9 +190,9 @@ test.describe('transfer form', () => {
 			'executed',
 		);
 
-		expect(await chain.balance(recipient, coinType)).toBe(
-			12_500_000n,
-		);
+		await expect
+			.poll(() => chain.balance(recipient, coinType))
+			.toBe(12_500_000n);
 		expect(
 			await chain.balance(multisig.address, coinType),
 		).toBe(17_500_000n);

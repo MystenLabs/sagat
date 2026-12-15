@@ -1754,9 +1754,9 @@ test.describe('overview and signers', () => {
 		);
 		await page.reload();
 		await executeProposal(page);
-		expect(await chain.balance(recipient)).toBe(
-			MIST_PER_SUI,
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe(MIST_PER_SUI);
 		expect(
 			(await alice.apiV1.getProposalByDigest(digest))
 				.executedVia,

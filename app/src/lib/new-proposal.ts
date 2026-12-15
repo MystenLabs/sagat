@@ -24,6 +24,7 @@ import {
 	formatCoinAmount,
 	formatInputAmount,
 	isSuiCoinType,
+	MAX_GAS_PAYMENT_OBJECTS,
 	parseAmount,
 	type SuiGasCoins,
 } from './coins';
@@ -149,8 +150,9 @@ export interface TransferCheck {
 	rawAmount: bigint | null;
 	/**
 	 * True when the amount is what Max fills on SUI, usually the whole
-	 * balance (see `maxTransfer`). The transfer then sends the gas coin
-	 * itself, so the recipient gets that amount minus the gas fee.
+	 * balance, unless that is the address balance alone (see
+	 * `maxTransfer`). The transfer then sends the gas coin itself, so the
+	 * recipient gets that amount minus the gas fee.
 	 */
 	transferAllSui: boolean;
 	canReview: boolean;
@@ -163,6 +165,7 @@ export interface TransferCheck {
  * fills (`maxTransfer`), the balance when left out. Below the balance,
  * it is also the most the transfer can send. Null means Max is not
  * known yet (SUI before its coins are listed): Review waits for it.
+ * `addressBalanceOnly` comes from `maxTransfer` too.
  */
 export function checkTransfer({
 	draft,
@@ -170,12 +173,14 @@ export function checkTransfer({
 	decimals,
 	symbol,
 	maxAmount,
+	addressBalanceOnly = false,
 }: {
 	draft: TransferDraft;
 	balance: string | null;
 	decimals: number | null;
 	symbol: string | null;
 	maxAmount?: bigint | null;
+	addressBalanceOnly?: boolean;
 }): TransferCheck {
 	const assetError = draft.coinType
 		? null
@@ -215,6 +220,7 @@ export function checkTransfer({
 		maxAmount === undefined ? held : maxAmount;
 	const transferAllSui =
 		isSuiCoinType(draft.coinType) &&
+		!addressBalanceOnly &&
 		sendsGasCoinAt !== null &&
 		rawAmount !== null &&
 		rawAmount === sendsGasCoinAt;
@@ -276,24 +282,45 @@ export async function buildFailedLine(
 		: errorMessage(error, COPY.createFailed);
 }
 
+// The node's errors when a transfer leaves too little SUI for gas.
+const SUI_SPLIT_SHORT =
+	/^Transaction resolution failed: InsufficientCoinBalance in command 0$/;
+const GAS_SELECTION_SHORT =
+	/^Unable to perform gas selection due to insufficient SUI balance \(in address balance or coins\) for account 0x[0-9a-fA-F]+ to satisfy required budget \d+\.?$/;
+
+/** Why a transfer didn't build: our own line when too little SUI is left for gas, else the node's reason. */
+export function transferBuildFailed(
+	reason: string,
+	sendsSui: boolean,
+	sendsMax: boolean,
+): string {
+	const gasShort =
+		GAS_SELECTION_SHORT.test(reason) ||
+		(sendsSui && SUI_SPLIT_SHORT.test(reason));
+	if (!gasShort) return COPY.buildFailed(reason);
+	return sendsSui && !sendsMax
+		? COPY.noGasLeftSui
+		: COPY.noGasToSend;
+}
+
 export interface MaxTransfer {
 	/** What Max fills in, as the amount field reads it. */
 	amount: string;
 	rawAmount: bigint;
-	/** Max is less than the balance: the rest needs another transfer. */
+	/** Max is less than the balance: the rest needs more transfers. */
 	partial: boolean;
+	/** Max on SUI is the address balance, sent as an ordinary amount. */
+	addressBalanceOnly: boolean;
 }
 
 /**
  * What Max fills in for the chosen coin, or null when there is nothing
- * to send. Max on SUI sends the gas coin, and one transfer pays gas with
- * at most MAX_GAS_PAYMENT_OBJECTS coins: the node takes the first of
- * them and the whole address balance. So when the account holds more
- * SUI coins than that, Max is the address balance plus those coins'
- * value, and the rest goes with the next transfer. `balance` is the
- * coin's total (coins and address balance); `gasCoins` the SUI coins a
- * transfer can spend (`useSuiGasCoins`), null for another coin or while
- * unknown.
+ * to send. Max on SUI sends the gas coin when everything fits in it: at
+ * most MAX_GAS_PAYMENT_OBJECTS coins, the address balance counting as one.
+ * Otherwise it sends the address balance alone, as an ordinary amount, or
+ * without one the first of those coins. `balance` is the coin's total
+ * (coins and address balance); `gasCoins` the SUI coins a transfer can
+ * spend (`useSuiGasCoins`), null for another coin or while unknown.
  */
 export function maxTransfer({
 	balance,
@@ -308,10 +335,15 @@ export function maxTransfer({
 }): MaxTransfer | null {
 	const total = toBigInt(balance);
 	if (total === null) return null;
-	const spendable = gasCoins?.hasMore
-		? (toBigInt(addressBalance) ?? 0n) + gasCoins.value
-		: null;
-	const partial = spendable !== null && spendable < total;
+	const inAddress = toBigInt(addressBalance) ?? 0n;
+	const coinCount = gasCoins?.count ?? 0;
+	const addressBalanceOnly =
+		coinCount >= MAX_GAS_PAYMENT_OBJECTS && inAddress > 0n;
+	let spendable = total;
+	if (addressBalanceOnly) spendable = inAddress;
+	else if (gasCoins && coinCount > MAX_GAS_PAYMENT_OBJECTS)
+		spendable = gasCoins.value;
+	const partial = spendable < total;
 	const rawAmount = partial ? spendable : total;
 	if (rawAmount <= 0n) return null;
 	return {
@@ -321,6 +353,7 @@ export function maxTransfer({
 		),
 		rawAmount,
 		partial,
+		addressBalanceOnly,
 	};
 }
 

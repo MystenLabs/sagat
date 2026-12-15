@@ -133,9 +133,9 @@ test.describe('new proposal: transfer', () => {
 		await expect(card).toContainText(title);
 
 		await executeProposal(page);
-		expect(await chain.balance(recipient)).toBe(
-			(3n * MIST_PER_SUI) / 2n,
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe((3n * MIST_PER_SUI) / 2n);
 	});
 
 	test('Review splits the account’s gas out of its SUI change and counts the tabs', async ({
@@ -194,7 +194,7 @@ test.describe('new proposal: transfer', () => {
 			'data-count',
 			String(await rows.count()),
 		);
-		// SplitCoins and TransferObjects.
+		// SplitCoins and the send_funds call.
 		await expect(
 			page.getByTestId('transaction-preview-tab-commands'),
 		).toHaveAttribute('data-count', '2');
@@ -211,10 +211,14 @@ test.describe('new proposal: transfer', () => {
 			.getByTestId('transaction-preview-tab-object-changes')
 			.click();
 		await expect(
+			page.getByTestId('object-change'),
+		).toHaveCount(objectChanges);
+		// The SUI goes to an address balance, so the recipient gets no object.
+		await expect(
 			page.getByTestId('object-change').filter({
 				hasText: formatLongAddress(recipient),
 			}),
-		).toHaveCount(1);
+		).toHaveCount(0);
 	});
 
 	test('the Static analyzer tab shows the analyzer and comes back to the simulation', async ({
@@ -507,9 +511,9 @@ test.describe('new proposal: transfer', () => {
 
 		await proposeAndSign(page);
 		const digest = await executeProposal(page);
-		expect(await chain.balance(recipient)).toBe(
-			funded - (await chain.gasCost(digest)),
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe(funded - (await chain.gasCost(digest)));
 		expect(await chain.balance(multisig.address)).toBe(0n);
 	});
 
@@ -616,9 +620,9 @@ test.describe('new proposal: transfer', () => {
 		await proposeAndSign(page);
 
 		const digest = await executeProposal(page);
-		expect(await chain.balance(recipient)).toBe(
-			sent - (await chain.gasCost(digest)),
-		);
+		await expect
+			.poll(() => chain.balance(recipient))
+			.toBe(sent - (await chain.gasCost(digest)));
 		// The 44 coins past the first 256.
 		expect(await chain.balance(multisig.address)).toBe(
 			22n * MIST_PER_SUI,

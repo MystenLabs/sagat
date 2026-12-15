@@ -126,10 +126,11 @@ export class Chain {
 		return Number(systemState.epoch);
 	}
 
-	// The SUI coins `owner` holds, as gas payment references.
-	async coins(owner: string) {
+	// The coins of `coinType` `owner` holds, as gas payment references.
+	async coins(owner: string, coinType = SUI_TYPE) {
 		const { objects } = await this.client.listCoins({
 			owner,
+			coinType,
 		});
 		return objects.map(({ objectId, version, digest }) => ({
 			objectId,
@@ -146,11 +147,14 @@ export class Chain {
 		return BigInt(balance.balance);
 	}
 
-	// The part of `address`'s SUI held as an address balance, not in coins.
-	async addressBalance(address: string) {
+	// The part of `address`'s `coinType` balance held as an address balance, not in coins.
+	async addressBalance(
+		address: string,
+		coinType = SUI_TYPE,
+	) {
 		const { balance } = await this.client.getBalance({
 			owner: address,
-			coinType: SUI_TYPE,
+			coinType,
 		});
 		return BigInt(balance.addressBalance);
 	}

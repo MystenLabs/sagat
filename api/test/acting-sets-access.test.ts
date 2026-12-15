@@ -18,6 +18,7 @@ import { db } from '../src/db';
 import {
 	ProposalStatus,
 	SchemaAccountAliases,
+	SchemaAccountAliasState,
 	SchemaProposals,
 	type Proposal,
 } from '../src/db/schema';
@@ -532,6 +533,13 @@ describe('access under the acting scope', () => {
 			ACCESS_DENIED,
 		);
 
+		// Never changed on testnet, and fresh, so no testnet node is read.
+		await db.insert(SchemaAccountAliasState).values({
+			accountAddress: account,
+			network: 'testnet',
+			exists: false,
+			observedAt: new Date(),
+		});
 		const onTestnet = await insertProposal(
 			account,
 			'testnet',

@@ -22,7 +22,8 @@ export interface BuildTransferTransactionParams {
 }
 
 /**
- * Build and serialize a transfer transaction from sender to recipient.
+ * Build and serialize a transfer from sender to recipient's address
+ * balance.
  */
 export async function buildTransferTransaction({
 	sender,
@@ -41,25 +42,24 @@ export async function buildTransferTransaction({
 	const tx = new Transaction();
 	tx.setSender(sender);
 
-	if (transferAllSui) {
-		if (!isSuiCoinType(coinType)) {
-			throw new Error(
-				content.assets.transferErrors.maxOnlySui,
-			);
-		}
-
-		tx.transferObjects([tx.gas], recipient);
-		return toBase64(await tx.build({ client }));
+	if (transferAllSui && !isSuiCoinType(coinType)) {
+		throw new Error(
+			content.assets.transferErrors.maxOnlySui,
+		);
 	}
 
-	const coin = tx.add(
-		coinWithBalance({
-			type: coinType,
-			balance: amount,
-			useGasCoin: isSuiCoinType(coinType),
-		}),
-	);
-	tx.transferObjects([coin], recipient);
+	const coin = transferAllSui
+		? tx.gas
+		: coinWithBalance({
+				type: coinType,
+				balance: amount,
+				useGasCoin: isSuiCoinType(coinType),
+			});
+	tx.moveCall({
+		target: '0x2::coin::send_funds',
+		typeArguments: [coinType],
+		arguments: [coin, tx.pure.address(recipient)],
+	});
 
 	return toBase64(await tx.build({ client }));
 }

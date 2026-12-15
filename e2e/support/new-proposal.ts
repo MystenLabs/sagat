@@ -261,11 +261,7 @@ export async function fillTransfer(
 	);
 	await amountInput.fill(amount);
 	await amountInput.blur();
-	const recipientInput = page.getByTestId(
-		'transfer-recipient-input',
-	);
-	await recipientInput.fill(recipient);
-	await recipientInput.blur();
+	await fillRecipient(page, recipient);
 	if (title !== undefined) {
 		const titleInput = page.getByTestId(
 			'proposal-title-input',
@@ -273,6 +269,17 @@ export async function fillTransfer(
 		await titleInput.fill(title);
 		await titleInput.blur();
 	}
+}
+
+export async function fillRecipient(
+	page: Page,
+	recipient: string,
+) {
+	const recipientInput = page.getByTestId(
+		'transfer-recipient-input',
+	);
+	await recipientInput.fill(recipient);
+	await recipientInput.blur();
 }
 
 /** From the transfer's Details to Review. */

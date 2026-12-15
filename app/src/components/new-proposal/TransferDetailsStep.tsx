@@ -52,6 +52,7 @@ import {
 	lacksGas,
 	maxTransfer,
 	titleError,
+	transferBuildFailed,
 	transferTitle,
 	type ReadyProposal,
 	type TransferDraft,
@@ -172,6 +173,7 @@ export function TransferDetailsStep({
 		decimals,
 		symbol,
 		maxAmount: maxUnknown ? null : max?.rawAmount,
+		addressBalanceOnly: max?.addressBalanceOnly,
 	});
 	const shownTitle =
 		title ??
@@ -532,7 +534,12 @@ export function TransferDetailsStep({
 
 			{build.isError && (
 				<Notice tone="error" testId="transfer-error">
-					{COPY.buildFailed(build.error.message)}
+					{transferBuildFailed(
+						build.error.message,
+						sendsSui,
+						check.transferAllSui ||
+							check.rawAmount === max?.rawAmount,
+					)}
 				</Notice>
 			)}
 

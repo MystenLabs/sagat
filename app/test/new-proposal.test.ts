@@ -29,6 +29,7 @@ import {
 	proposalTypeFromQuery,
 	TITLE_MAX,
 	titleError,
+	transferBuildFailed,
 	transferTitle,
 	type TransferDraft,
 } from '../src/lib/new-proposal';
@@ -405,51 +406,97 @@ describe('checkTransfer', () => {
 });
 
 describe('maxTransfer', () => {
-	// 150 SUI in coins and 2.5 SUI in the address balance; the first 256
-	// coins hold 128 SUI.
-	const max = (hasMore: boolean) =>
+	// 150 SUI in `count` coins, the first 256 of them holding 128 SUI, and
+	// 2.5 SUI in the address balance unless it is left out.
+	const max = (
+		count: number,
+		addressBalance = 2_500_000_000n,
+	) =>
 		maxTransfer({
-			balance: '152500000000',
-			addressBalance: '2500000000',
-			gasCoins: { value: 128_000_000_000n, hasMore },
+			balance: (
+				150_000_000_000n + addressBalance
+			).toString(),
+			addressBalance: addressBalance.toString(),
+			gasCoins: { value: 128_000_000_000n, count },
 			decimals: 9,
+		});
+	const check = (
+		amount: string,
+		limit: ReturnType<typeof max>,
+		balance: string,
+	) =>
+		checkTransfer({
+			draft: {
+				coinType: SUI_TYPE_ARG,
+				amount,
+				recipient: RECIPIENT,
+			},
+			balance,
+			decimals: 9,
+			symbol: 'SUI',
+			maxAmount: limit?.rawAmount,
+			addressBalanceOnly: limit?.addressBalanceOnly,
 		});
 
 	test('fills the whole balance when all coins fit one gas payment', () => {
-		expect(max(false)).toEqual({
+		expect(max(255)).toEqual({
 			amount: '152.5',
 			rawAmount: 152_500_000_000n,
 			partial: false,
+			addressBalanceOnly: false,
 		});
+		expect(max(256, 0n)?.amount).toBe('150');
 	});
 
-	test('fills the address balance and the first 256 coins when more coins exist', () => {
-		expect(max(true)).toEqual({
-			amount: '130.5',
-			rawAmount: 130_500_000_000n,
+	test('fills the address balance alone from 256 coins', () => {
+		for (const count of [256, 257])
+			expect(max(count)).toEqual({
+				amount: '2.5',
+				rawAmount: 2_500_000_000n,
+				partial: true,
+				addressBalanceOnly: true,
+			});
+	});
+
+	test('fills the first 256 coins when more coins exist and no address balance', () => {
+		expect(max(257, 0n)).toEqual({
+			amount: '128',
+			rawAmount: 128_000_000_000n,
 			partial: true,
+			addressBalanceOnly: false,
 		});
 	});
 
 	test('refuses more than that max and sends the gas coin at it', () => {
-		const check = (amount: string) =>
-			checkTransfer({
-				draft: {
-					coinType: SUI_TYPE_ARG,
-					amount,
-					recipient: RECIPIENT,
-				},
-				balance: '152500000000',
-				decimals: 9,
-				symbol: 'SUI',
-				maxAmount: max(true)?.rawAmount,
-			});
-		expect(check('130.5').transferAllSui).toBe(true);
-		expect(check('130.5').amountError).toBeNull();
-		expect(check('130.500000001').amountError).toBe(
-			content.newProposal.overMax('130.5', 'SUI'),
-		);
-		expect(check('130.500000001').canReview).toBe(false);
+		const limit = max(257, 0n);
+		expect(
+			check('128', limit, '150000000000').transferAllSui,
+		).toBe(true);
+		expect(
+			check('128', limit, '150000000000').amountError,
+		).toBeNull();
+		expect(
+			check('128.000000001', limit, '150000000000')
+				.amountError,
+		).toBe(content.newProposal.overMax('128', 'SUI'));
+		expect(
+			check('128.000000001', limit, '150000000000')
+				.canReview,
+		).toBe(false);
+	});
+
+	test('refuses more than the address balance and sends it as an ordinary amount', () => {
+		const limit = max(256);
+		expect(
+			check('2.5', limit, '152500000000').transferAllSui,
+		).toBe(false);
+		expect(
+			check('2.5', limit, '152500000000').canReview,
+		).toBe(true);
+		expect(
+			check('2.500000001', limit, '152500000000')
+				.amountError,
+		).toBe(content.newProposal.overMax('2.5', 'SUI'));
 	});
 });
 
@@ -531,6 +578,40 @@ describe('buildFailed', () => {
 		expect(
 			content.newProposal.buildFailed(''),
 		).not.toContain(':');
+	});
+
+	test('a transfer that leaves too little SUI for gas says so, and other reasons stay', () => {
+		const gasSelection = `Unable to perform gas selection due to insufficient SUI balance (in address balance or coins) for account ${ACCOUNT} to satisfy required budget 2000000.`;
+		const split =
+			'Transaction resolution failed: InsufficientCoinBalance in command 0';
+		expect(
+			transferBuildFailed(gasSelection, true, false),
+		).toBe(content.newProposal.noGasLeftSui);
+		expect(transferBuildFailed(split, true, false)).toBe(
+			content.newProposal.noGasLeftSui,
+		);
+		// At Max, sending less doesn't help.
+		expect(
+			transferBuildFailed(gasSelection, true, true),
+		).toBe(content.newProposal.noGasToSend);
+		expect(
+			transferBuildFailed(gasSelection, false, false),
+		).toBe(content.newProposal.noGasToSend);
+		// A token's own split is not about gas.
+		expect(transferBuildFailed(split, false, false)).toBe(
+			content.newProposal.buildFailed(split),
+		);
+		expect(
+			transferBuildFailed(
+				'Transaction resolution failed: InsufficientCoinBalance in command 1',
+				true,
+				false,
+			),
+		).toBe(
+			content.newProposal.buildFailed(
+				'Transaction resolution failed: InsufficientCoinBalance in command 1',
+			),
+		);
 	});
 });
 
@@ -929,9 +1010,14 @@ describe('buildTransferTransaction Max on SUI', () => {
 		const data = Transaction.from(bytes).getData();
 		expect(data.gasData.payment).toEqual(NODE_GAS);
 		expect(data.commands).toHaveLength(1);
-		expect(
-			data.commands[0].TransferObjects?.objects,
-		).toEqual([{ $kind: 'GasCoin', GasCoin: true }]);
+		expect(data.commands[0].MoveCall).toMatchObject({
+			module: 'coin',
+			function: 'send_funds',
+			arguments: [
+				{ $kind: 'GasCoin', GasCoin: true },
+				{ $kind: 'Input', Input: 0 },
+			],
+		});
 	});
 });
 
