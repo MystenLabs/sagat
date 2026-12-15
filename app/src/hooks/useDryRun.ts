@@ -49,6 +49,15 @@ export function refusedAsExpired(error: unknown): boolean {
 	);
 }
 
+/** Whether the node refused the transaction before running it. */
+export function refusedByNode(error: unknown): boolean {
+	return (
+		(error instanceof RpcError &&
+			REFUSED_CODES.includes(error.code)) ||
+		refusedAsExpired(error)
+	);
+}
+
 /**
  * Whether a failed dry run couldn't be run at all (offline, a timeout, a
  * 5xx), where trying again may help. False when the error is a verdict
@@ -57,9 +66,7 @@ export function refusedAsExpired(error: unknown): boolean {
 export function couldNotSimulate(error: unknown): boolean {
 	return !(
 		error instanceof SimulationFailedError ||
-		(error instanceof RpcError &&
-			REFUSED_CODES.includes(error.code)) ||
-		refusedAsExpired(error)
+		refusedByNode(error)
 	);
 }
 

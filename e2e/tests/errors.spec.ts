@@ -228,6 +228,86 @@ test.describe('errors', () => {
 		);
 	});
 
+	test('a re-simulation the network refuses says no gas is paid, and executing anyway leaves it ready', async ({
+		createActor,
+		createIdentity,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		const bob = createIdentity('bob');
+		const multisig = await setupMultisig({
+			creator: alice,
+			members: [bob],
+			threshold: 1,
+		});
+		await chain.fundAddressBalance(
+			multisig.address,
+			300n * MIST_PER_SUI,
+		);
+		const transactionBytes = await chain.buildSuiTransfer({
+			sender: multisig.address,
+			recipient: randomAddress(),
+			amount: 100n * MIST_PER_SUI,
+		});
+		const proposal = await bob.apiV1.createProposal({
+			accountAddress: multisig.address,
+			transactionBytes,
+			signature: await bob.signTransaction(
+				transactionBytes,
+			),
+			network: 'localnet',
+		});
+		// Another transaction drains the address balance first, so the
+		// network refuses the proposal's withdrawal before running it.
+		await executeOutsideApp(chain, {
+			members: [{ identity: alice }, { identity: bob }],
+			threshold: 1,
+			signers: [bob],
+			transactionBytes: await chain.buildSuiTransfer({
+				sender: multisig.address,
+				recipient: randomAddress(),
+				amount: 250n * MIST_PER_SUI,
+			}),
+		});
+
+		await alice.signIn();
+		await alice.page.goto(
+			`/multisig/${multisig.address}/proposals/${proposal.digest}`,
+		);
+		const page = alice.proposalPage(proposal.digest);
+		await expect(
+			page.getByTestId('proposal-simulation-failed'),
+		).toContainText(
+			content.proposal.detail
+				.simulationRefused('')
+				.replace('Simulation failed. ', ''),
+		);
+		await page
+			.getByTestId('execute-proposal-button')
+			.click();
+		const dialog = alice.page.getByTestId(
+			'execute-anyway-dialog',
+		);
+		await expect(dialog).toContainText(
+			content.proposal.approvals.executeAnyway
+				.refused('')
+				.trim(),
+		);
+
+		await dialog
+			.getByTestId('execute-anyway-button')
+			.click();
+		await expect(
+			toast(alice.page, 'error').filter({
+				hasText: content.toasts.proposalExecuteFailed,
+			}),
+		).toBeVisible();
+		await expect(page).toHaveAttribute(
+			'data-status',
+			'ready',
+		);
+	});
+
 	test('a link to an unknown proposal shows an error', async ({
 		createActor,
 	}) => {

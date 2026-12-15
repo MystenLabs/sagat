@@ -695,7 +695,10 @@ export const content = {
 		overMax: (amount: string, symbol: string) =>
 			`One transfer can send up to ${amount} ${symbol} from this pod. Use Max for the most it can send.`,
 		simulationFailed: (reason: string) =>
-			`Simulation failed: ${reason}. If executed, it would fail and the pod would still pay gas.`,
+			`Simulation failed: ${reason}. If it fails on chain, the pod still pays gas.`,
+		/** In place of `simulationFailed` when the node refused the transaction before running it. */
+		simulationRefused: (reason: string) =>
+			`Simulation failed: ${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
 		/** The reason in `simulationFailed` when the simulation gives none. */
 		simulationFailedFallback:
 			'the transaction would fail on-chain',
@@ -837,7 +840,7 @@ export const content = {
 				id: 'expiry',
 				question: 'When does a proposal expire?',
 				answer:
-					'Only when its transaction uses address balances. The network sets the expiry at up to two epochs, about two days, and the proposal shows it. Other proposals don’t expire.',
+					'A transfer expires at the end of the epoch after the one it was proposed in, so it has up to about two days. Transaction bytes expire when they carry an expiry. The proposal shows when.',
 			},
 			{
 				id: 'change',
@@ -1129,7 +1132,10 @@ export const content = {
 			switchTo: (network: string) => `Switch to ${network}`,
 			/** `reason` from `withReason`: ": why", or nothing. */
 			simulationFailed: (reason: string) =>
-				`Simulation failed${reason}. If executed, it would fail and the pod would still pay gas.`,
+				`Simulation failed${reason}. If it fails on chain, the pod still pays gas.`,
+			/** In place of `simulationFailed` when the node refused the transaction before running it. */
+			simulationRefused: (reason: string) =>
+				`Simulation failed${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
 			executionFailed: (reason: string) =>
 				`Execution failed${reason}. No funds moved, but the pod paid gas.`,
 		},
@@ -1241,7 +1247,10 @@ export const content = {
 			executeAnyway: {
 				/** `recheck`: the recheck's message, which leads the body. */
 				body: (recheck: string, gas: string | null) =>
-					`${recheck} If you execute, the proposal closes and can’t be retried, and the pod still pays gas${gas ? ` (about ${gas})` : ''}.`,
+					`${recheck} If it fails on chain, the proposal closes and can’t be retried, and the pod still pays gas${gas ? ` (about ${gas})` : ''}.`,
+				/** In place of `body` when the node refused the transaction before running it. */
+				refused: (recheck: string) =>
+					`${recheck} If the network refuses it again, nothing runs and no gas is paid.`,
 				confirm: 'Execute anyway',
 			},
 		},

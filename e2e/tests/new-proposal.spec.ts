@@ -502,7 +502,7 @@ test.describe('new proposal: transfer', () => {
 
 		await reviewTransfer(page);
 		await expectSimulation(page, 'success');
-		// Spending an address balance makes the transaction expire.
+		// Every transfer the app builds expires.
 		const expiry = page.getByTestId('review-expiry');
 		await expect(expiry).toBeVisible();
 		await expect(

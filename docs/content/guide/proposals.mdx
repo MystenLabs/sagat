@@ -27,7 +27,7 @@ When the pod has more than one [signer set](/guide/how-a-multisig-works#signer-s
 
 If the pod’s signers change on chain after the proposal became ready, the Sui full node refuses the execution: nothing runs and no gas is paid. Check whether the proposal still reaches the threshold of a signer set that controls the pod now; if not, it needs signatures from that set’s signers.
 
-A transaction can carry an expiry epoch. If it has one, the proposal shows how long it has left, and after that it cannot execute: cancel it and propose it again.
+A transfer made in the app expires at the end of the epoch after the one it was proposed in, so it has up to about two days. Pasted transaction bytes expire if they carry an expiry epoch. The proposal shows how long it has left, and after that it cannot execute: cancel it and propose it again.
 
 ## Cancelling
 

@@ -41,6 +41,7 @@ import { chainIdentifierQuery } from '@/hooks/useAliasSets';
 import { useCancelProposal } from '@/hooks/useCancelProposal';
 import {
 	couldNotSimulate,
+	refusedByNode,
 	useDryRun,
 } from '@/hooks/useDryRun';
 import { useExecuteOrVerify } from '@/hooks/useExecuteProposal';
@@ -168,11 +169,13 @@ export function ApprovalsCard({
 	// closed instead of flashing back to Execute in between.
 	const [settling, setSettling] = useState(false);
 	// Why the second simulation didn't clear it: the execute-anyway
-	// dialog's title and first sentence. Kept after the dialog closes, so
-	// it doesn't empty while it animates out.
+	// dialog's title and first sentence, and whether the node refused it.
+	// Kept after the dialog closes, so it doesn't empty while it animates
+	// out.
 	const [stillFails, setStillFails] = useState<{
 		title: string;
 		message: string;
+		refused: boolean;
 	} | null>(null);
 	const [askingToExecute, setAskingToExecute] =
 		useState(false);
@@ -423,10 +426,12 @@ export function ApprovalsCard({
 						? {
 								title: COPY.recheck.couldNotRunTitle,
 								message: COPY.recheck.couldNotRun(reason),
+								refused: false,
 							}
 						: {
 								title: COPY.recheck.stillFailsTitle,
 								message: COPY.recheck.stillFails(reason),
+								refused: refusedByNode(error),
 							},
 				);
 			},
@@ -740,10 +745,14 @@ export function ApprovalsCard({
 				<ModalContent>
 					<p>
 						{stillFails &&
-							COPY.executeAnyway.body(
-								stillFails.message,
-								gas,
-							)}
+							(stillFails.refused
+								? COPY.executeAnyway.refused(
+										stillFails.message,
+									)
+								: COPY.executeAnyway.body(
+										stillFails.message,
+										gas,
+									))}
 					</p>
 				</ModalContent>
 				<ModalActions>
