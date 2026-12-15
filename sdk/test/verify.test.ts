@@ -3,6 +3,7 @@
 
 import { type Keypair } from '@mysten/sui/cryptography';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { Secp256k1Keypair } from '@mysten/sui/keypairs/secp256k1';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
 import {
@@ -313,43 +314,53 @@ describe('verifyAccountEvent', () => {
 		expect(status).toBe('invalid');
 	});
 	test('verifies an account accept and reject signed by a key in no set', async () => {
-		for (const action of [
-			'account.accepted',
-			'account.rejected',
-		] as const) {
-			const event = await signAnswer(outsider, action);
-			expect(
-				await verifyAccountEvent(event, context),
-			).toEqual({
-				status: 'verified',
-				signer: outsider.toSuiAddress(),
-				createdAt,
-			});
+		for (const key of [
+			outsider,
+			MLDSA65Keypair.generate(),
+		]) {
+			for (const action of [
+				'account.accepted',
+				'account.rejected',
+			] as const) {
+				const event = await signAnswer(key, action);
+				expect(
+					await verifyAccountEvent(event, context),
+				).toEqual({
+					status: 'verified',
+					signer: key.toSuiAddress(),
+					createdAt,
+				});
+			}
 		}
 	});
 
 	test('is invalid when the answer was signed for another account, or as an accept for a rejection', async () => {
-		const event = await signAnswer(
+		for (const key of [
 			outsider,
-			'account.accepted',
-		);
-		expect(
-			(
-				await verifyAccountEvent(event, {
-					...context,
-					accountAddress: `0x${'cd'.repeat(32)}`,
-				})
-			).status,
-		).toBe('invalid');
+			MLDSA65Keypair.generate(),
+		]) {
+			const event = await signAnswer(
+				key,
+				'account.accepted',
+			);
+			expect(
+				(
+					await verifyAccountEvent(event, {
+						...context,
+						accountAddress: `0x${'cd'.repeat(32)}`,
+					})
+				).status,
+			).toBe('invalid');
 
-		event.action = 'account.rejected';
-		event.proof = {
-			...event.proof,
-			kind: 'account.reject',
-		};
-		expect(
-			(await verifyAccountEvent(event, context)).status,
-		).toBe('invalid');
+			event.action = 'account.rejected';
+			event.proof = {
+				...event.proof,
+				kind: 'account.reject',
+			};
+			expect(
+				(await verifyAccountEvent(event, context)).status,
+			).toBe('invalid');
+		}
 	});
 });
 
