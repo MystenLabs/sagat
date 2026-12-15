@@ -101,6 +101,7 @@ const OFFLINE_SCHEMES = new Set([
 	'ED25519',
 	'Secp256k1',
 	'Secp256r1',
+	'MLDSA65',
 ]);
 
 const RANK: Record<ProofStatus, number> = {

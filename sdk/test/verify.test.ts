@@ -3,6 +3,7 @@
 
 import { type Keypair } from '@mysten/sui/cryptography';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { Secp256k1Keypair } from '@mysten/sui/keypairs/secp256k1';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
 import {
@@ -326,6 +327,33 @@ describe('verifyAccountEvent', () => {
 				createdAt,
 			});
 		}
+	});
+
+	test('verifies an answer signed by an ML-DSA key', async () => {
+		const pq = MLDSA65Keypair.generate();
+		const event = await signAnswer(pq, 'account.accepted');
+		expect(
+			await verifyAccountEvent(event, context),
+		).toEqual({
+			status: 'verified',
+			signer: pq.toSuiAddress(),
+			createdAt,
+		});
+	});
+
+	test('is invalid when an ML-DSA answer was signed for another account', async () => {
+		const event = await signAnswer(
+			MLDSA65Keypair.generate(),
+			'account.accepted',
+		);
+		expect(
+			(
+				await verifyAccountEvent(event, {
+					...context,
+					accountAddress: `0x${'cd'.repeat(32)}`,
+				})
+			).status,
+		).toBe('invalid');
 	});
 
 	test('is invalid when the answer was signed for another account, or as an accept for a rejection', async () => {
