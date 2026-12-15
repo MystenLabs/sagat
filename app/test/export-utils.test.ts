@@ -76,10 +76,6 @@ describe('export utils', () => {
 					{
 						address: '0xrecovery',
 						isOriginal: false,
-						pod: {
-							address: '0xrecovery',
-							name: 'Recovery',
-						},
 						set: {
 							threshold: 1,
 							members: [
@@ -94,7 +90,6 @@ describe('export utils', () => {
 					{
 						address: '0xmultisig',
 						isOriginal: true,
-						pod: null,
 						set: original,
 					},
 				],
