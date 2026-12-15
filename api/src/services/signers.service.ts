@@ -7,6 +7,7 @@
  * The only reader of `account_aliases` for that question.
  */
 
+import { SIGNATURE_SCHEME_TO_FLAG } from '@mysten/sui/cryptography';
 import {
 	and,
 	desc,
@@ -938,6 +939,34 @@ export const changedAccounts = async (
 					SchemaAccountAliases.aliasAddress,
 					SchemaAccountAliases.accountAddress,
 				),
+			),
+		);
+	return new Set(rows.map((row) => row.account));
+};
+
+// The accounts with an ML-DSA-65 key in any of their signer sets; a stored key is base64 and starts with its flag byte.
+export const accountsWithMldsaSigners = async (
+	accountAddresses: string[],
+): Promise<Set<string>> => {
+	const rows = await db
+		.selectDistinct({
+			account: SchemaAccountSignerSets.accountAddress,
+		})
+		.from(SchemaAccountSignerSets)
+		.innerJoin(
+			SchemaSignerSetMembers,
+			eq(
+				SchemaSignerSetMembers.signerSetAddress,
+				SchemaAccountSignerSets.signerSetAddress,
+			),
+		)
+		.where(
+			and(
+				inArray(
+					SchemaAccountSignerSets.accountAddress,
+					accountAddresses,
+				),
+				sql`get_byte(decode(${SchemaSignerSetMembers.publicKey}, 'base64'), 0) = ${SIGNATURE_SCHEME_TO_FLAG.MLDSA65}`,
 			),
 		);
 	return new Set(rows.map((row) => row.account));
