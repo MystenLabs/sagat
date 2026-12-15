@@ -271,8 +271,8 @@ export function ProposalView({
 				)
 			: null;
 	const simulationNotice = refusedByNode(dryRun.error)
-		? COPY.simulationRefused
-		: COPY.simulationFailed;
+		? content.common.simulationRefused
+		: content.common.simulationFailed;
 	const executionError =
 		chainResult?.status.error?.message ?? null;
 

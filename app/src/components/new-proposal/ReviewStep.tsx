@@ -34,7 +34,7 @@ import {
 } from '@/hooks/useDryRun';
 import { type useTransactionAnalysis } from '@/hooks/useTransactionAnalysis';
 import { titleError } from '@/lib/new-proposal';
-import { trimPeriod } from '@/lib/proposal-page';
+import { withReason } from '@/lib/proposal-page';
 import { type NamedAccount } from '@/lib/transaction-preview';
 import { cn, safeDecode } from '@/lib/utils';
 
@@ -151,12 +151,12 @@ export function SimulationFailedNotice({
 	dryRun: ReturnType<typeof useDryRun>;
 }) {
 	const notice = refusedByNode(dryRun.error)
-		? COPY.simulationRefused
-		: COPY.simulationFailed;
+		? content.common.simulationRefused
+		: content.common.simulationFailed;
 	return (
 		<Notice tone="error" testId="review-simulation-error">
 			{notice(
-				trimPeriod(
+				withReason(
 					safeDecode(
 						dryRun.error?.message ||
 							COPY.simulationFailedFallback,

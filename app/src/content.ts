@@ -137,6 +137,12 @@ export const content = {
 			/** A failed transaction's fallback when the chain gives no reason. */
 			failedOnChain: 'The transaction failed on chain.',
 		},
+		/** `reason` from `withReason`: ": why", or nothing. */
+		simulationFailed: (reason: string) =>
+			`Simulation failed${reason}. If it fails on chain, the pod still pays gas.`,
+		/** In place of `simulationFailed` when the node refused the transaction before running it; `reason` from `withReason`. */
+		simulationRefused: (reason: string) =>
+			`Simulation failed${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
 		unknownKey: 'Unknown key',
 		/** A pod's transaction can't build without SUI for gas. */
 		noGas:
@@ -694,12 +700,7 @@ export const content = {
 			`One transfer sends up to ${amount} ${symbol} from this pod: it holds its ${symbol} in more coins than one transfer can spend. Max fills that amount; the rest needs more transfers.`,
 		overMax: (amount: string, symbol: string) =>
 			`One transfer can send up to ${amount} ${symbol} from this pod. Use Max for the most it can send.`,
-		simulationFailed: (reason: string) =>
-			`Simulation failed: ${reason}. If it fails on chain, the pod still pays gas.`,
-		/** In place of `simulationFailed` when the node refused the transaction before running it. */
-		simulationRefused: (reason: string) =>
-			`Simulation failed: ${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
-		/** The reason in `simulationFailed` when the simulation gives none. */
+		/** The reason in `common.simulationFailed` when the simulation gives none. */
 		simulationFailedFallback:
 			'the transaction would fail on-chain',
 		simulationUnreachable:
@@ -840,7 +841,7 @@ export const content = {
 				id: 'expiry',
 				question: 'When does a proposal expire?',
 				answer:
-					'A transfer expires at the end of the epoch after the one it was proposed in, so it has up to about two days. Transaction bytes expire when they carry an expiry. The proposal shows when.',
+					'The network usually gives a transfer an expiry at the end of the epoch after the one it was proposed in, so it has up to about two days. Transaction bytes expire when they carry an expiry. The proposal shows when.',
 			},
 			{
 				id: 'change',
@@ -1130,12 +1131,6 @@ export const content = {
 			) =>
 				`This proposal is on ${proposalNetwork}, but you’re on ${network}.`,
 			switchTo: (network: string) => `Switch to ${network}`,
-			/** `reason` from `withReason`: ": why", or nothing. */
-			simulationFailed: (reason: string) =>
-				`Simulation failed${reason}. If it fails on chain, the pod still pays gas.`,
-			/** In place of `simulationFailed` when the node refused the transaction before running it. */
-			simulationRefused: (reason: string) =>
-				`Simulation failed${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
 			executionFailed: (reason: string) =>
 				`Execution failed${reason}. No funds moved, but the pod paid gas.`,
 		},

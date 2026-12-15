@@ -502,7 +502,7 @@ test.describe('new proposal: transfer', () => {
 
 		await reviewTransfer(page);
 		await expectSimulation(page, 'success');
-		// Every transfer the app builds expires.
+		// The node gives the transfer an expiry.
 		const expiry = page.getByTestId('review-expiry');
 		await expect(expiry).toBeVisible();
 		await expect(

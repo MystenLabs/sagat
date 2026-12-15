@@ -168,6 +168,8 @@ test.describe('errors', () => {
 		// TODO: it can never execute now, so it should move to a new terminal
 		// status (see lookupAndVerifyProposal in the API) instead of staying
 		// ready.
+		await alice.page.reload();
+		await expect(page).toBeVisible();
 		await expect(page).toHaveAttribute(
 			'data-status',
 			'ready',
@@ -269,6 +271,10 @@ test.describe('errors', () => {
 				amount: 250n * MIST_PER_SUI,
 			}),
 		});
+		// Address balances settle a little after the transaction.
+		await expect
+			.poll(() => chain.addressBalance(multisig.address))
+			.toBeLessThan(100n * MIST_PER_SUI);
 
 		await alice.signIn();
 		await alice.page.goto(
@@ -278,7 +284,7 @@ test.describe('errors', () => {
 		await expect(
 			page.getByTestId('proposal-simulation-failed'),
 		).toContainText(
-			content.proposal.detail
+			content.common
 				.simulationRefused('')
 				.replace('Simulation failed. ', ''),
 		);
@@ -302,6 +308,8 @@ test.describe('errors', () => {
 				hasText: content.toasts.proposalExecuteFailed,
 			}),
 		).toBeVisible();
+		await alice.page.reload();
+		await expect(page).toBeVisible();
 		await expect(page).toHaveAttribute(
 			'data-status',
 			'ready',
