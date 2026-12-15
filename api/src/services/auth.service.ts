@@ -9,7 +9,7 @@ import {
 	getCookie,
 	setCookie,
 } from 'hono/cookie';
-import { jwtVerify, SignJWT, type JWTPayload } from 'jose';
+import { jwtVerify, SignJWT } from 'jose';
 
 import { JWT_SECRET } from '../db/api-env';
 import { CommonError, ValidationError } from '../errors';
@@ -99,13 +99,11 @@ export const connectToPublicKey: Handler = async (c) => {
 
 		// An unreadable cookie starts a fresh session.
 		const addresses = cookie
-			? await readCookieAddresses(cookie).catch(() => null)
-			: null;
-		const existingKeys = addresses
-			? await resolveCookieAddresses(addresses)
-			: null;
-		const pubKeys: PublicKey[] = existingKeys ?? [];
-		const isNewToken = !existingKeys;
+			? await readCookieAddresses(cookie).catch(() => [])
+			: [];
+		const pubKeys =
+			await getRegisteredPublicKeys(addresses);
+		const isNewToken = pubKeys.length === 0;
 
 		if (pubKeys.length >= MAX_SESSION_KEYS) {
 			throw new ValidationError(
@@ -207,7 +205,6 @@ export const authMiddleware = async (
 			const keys = await getPublicKeysFromScriptToken(
 				parts[1],
 			);
-			if (!keys) return c.text('Unauthorized', 401);
 			// We only accept single-key jwt from Authorization.
 			if (keys.length !== 1)
 				return c.text('Unauthorized', 401);
@@ -230,8 +227,8 @@ export const authMiddleware = async (
 	}
 
 	// Outside the catch, so a failed lookup is a 500, not a sign-out.
-	const keys = await resolveCookieAddresses(addresses);
-	if (!keys) return c.text('Unauthorized', 401);
+	const keys = await getRegisteredPublicKeys(addresses);
+	if (keys.length === 0) return c.text('Unauthorized', 401);
 
 	c.set('publicKeys', keys);
 	return await next();
@@ -244,41 +241,28 @@ const verifyJwt = async (
 	(await jwtVerify(jwt, getJwtSecret(), { subject }))
 		.payload;
 
-const isStringList = (value: unknown): value is string[] =>
-	Array.isArray(value) &&
-	value.every((entry) => typeof entry === 'string');
-
-// The addresses a cookie names. Cookies issued before addresses hold keys.
-const cookieAddresses = (payload: JWTPayload): string[] => {
-	if (isStringList(payload.addresses))
-		return payload.addresses;
-	if (isStringList(payload.publicKeys))
-		return payload.publicKeys.map((pubKey) =>
+// Cookies issued before addresses hold keys.
+const readCookieAddresses = async (cookie: string) => {
+	const payload = await verifyJwt(cookie, 'cookie');
+	const addresses =
+		(payload.addresses as string[] | undefined) ??
+		(payload.publicKeys as string[]).map((pubKey) =>
 			parsePublicKey(pubKey).toSuiAddress(),
 		);
-	return [];
-};
-
-// Throws if the cookie cannot be read.
-const readCookieAddresses = async (cookie: string) =>
-	cookieAddresses(await verifyJwt(cookie, 'cookie'));
-
-// The registered keys of the cookie's addresses, or null if none are left.
-const resolveCookieAddresses = async (
-	addresses: string[],
-) => {
-	if (addresses.length > MAX_SESSION_KEYS) return null;
-
-	const keys = await getRegisteredPublicKeys(addresses);
-	return keys.length > 0 ? keys : null;
+	if (addresses.length > MAX_SESSION_KEYS)
+		throw new ValidationError(
+			'The session cookie names too many addresses.',
+		);
+	return addresses;
 };
 
 const getPublicKeysFromScriptToken = async (
 	token: string,
 ) => {
 	const { publicKeys } = await verifyJwt(token, 'script');
-	if (!isStringList(publicKeys)) return null;
-	return publicKeys.map((pubKey) => parsePublicKey(pubKey));
+	return (publicKeys as string[]).map((pubKey) =>
+		parsePublicKey(pubKey),
+	);
 };
 
 export const disconnect: Handler = async (c) => {

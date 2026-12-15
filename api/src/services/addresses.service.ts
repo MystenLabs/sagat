@@ -134,20 +134,14 @@ export async function getRegisteredPublicKeys(
 		.from(SchemaAddresses)
 		.where(inArray(SchemaAddresses.address, addresses));
 
-	const keys = new Map<string, PublicKey>();
-	for (const row of rows) {
-		try {
-			const key = parsePublicKey(row.publicKey);
-			if (key.toSuiAddress() === row.address)
-				keys.set(row.address, key);
-		} catch {
-			// A key we cannot read does not sign in.
-		}
-	}
-
+	const keys = new Map(
+		rows.map((row) => [row.address, row.publicKey]),
+	);
 	return addresses.flatMap((address) => {
-		const key = keys.get(address);
-		return key ? [key] : [];
+		const publicKey = keys.get(address);
+		if (!publicKey) return [];
+		const key = parsePublicKey(publicKey);
+		return key.toSuiAddress() === address ? [key] : [];
 	});
 }
 
