@@ -1,8 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-// Recording, normalizing and comparing API responses with a committed JSON
-// fixture, for the contract tests.
+// Records API responses and compares them, normalized, with a committed fixture.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { bcs } from '@mysten/sui/bcs';
 import {
@@ -68,8 +67,7 @@ const FIELD_KINDS: Record<string, Kind> = {
 	eventId: 'eventId',
 };
 
-// Audit log events in a response. Their ids and proof signatures are
-// numbered apart, so the placeholders of the older fields do not shift.
+// Audit log events are numbered apart so older fields' placeholders don't shift.
 const EVENT_FIELDS = new Set(['event', 'events']);
 
 const OPAQUE = /^[A-Za-z0-9+/=_-]{32,}$/;
@@ -152,20 +150,13 @@ const FORMATS: Partial<
 };
 
 export interface NormalizerOptions {
-	/** Values that are the same on every run (seeded keys, the addresses built from them, constants): kept as they are. */
+	/** Values that are the same on every run: kept as they are. */
 	literal?: Iterable<string>;
-	/** Puts the signature scheme into signature placeholders: `<signature:ed25519:n>`. */
+	/** Adds the scheme to signature placeholders: `<signature:ed25519:n>`. */
 	signatureSchemes?: boolean;
 }
 
-/**
- * Replaces random values with `<kind:n>` placeholders, numbered per kind in
- * order of first appearance. The same raw value always gets the same
- * placeholder, so references between responses stay visible. Ids keep their
- * JSON type: a numeric id becomes `<id:n>`, an id sent as a string becomes
- * `<id:n:string>`. Every value is checked to have its kind's format first; a
- * value that does not throws.
- */
+// `<kind:n>` is numbered per kind by first appearance; a repeated value keeps its placeholder.
 export class Normalizer {
 	#placeholders = new Map<string, string>();
 	#ids = new Map<string, number>();
@@ -381,10 +372,7 @@ export function recordingApp(
 	return { request } as unknown as Hono;
 }
 
-/**
- * Normalizes the calls and compares them with the fixture at `file`, or
- * rewrites the fixture when the env var `update` is `1`.
- */
+/** Compares the normalized calls with `file`, or rewrites it when env var `update` is `1`. */
 export function expectContract(
 	calls: RecordedCall[],
 	file: string,

@@ -1,15 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-/**
- * Contract test for the `/v1` routes.
- *
- * Drives every `/v1` route, records each response, and compares the
- * normalized recording with `contract/v1-contract.json`, as the legacy
- * contract test does. `/v1` is not frozen: a change to a response is meant
- * to show up here. Regenerate with `UPDATE_CONTRACT=1 bun test
- * test/v1-contract` and commit the fixture diff. See contract/README.md.
- */
+// Records every /v1 response and compares it with contract/v1-contract.json (UPDATE_CONTRACT=1 rewrites it).
 import { join } from 'node:path';
 import { toBase58 } from '@mysten/sui/utils';
 import { setDefaultTimeout, test } from 'bun:test';
@@ -56,16 +48,13 @@ const CONTRACT_FILE = join(
 // A digest no proposal has.
 const UNKNOWN = toBase58(new Uint8Array(32).fill(1));
 
-/**
- * The `/v1` flow. Keep the order stable: placeholders depend on it. Returns
- * the values that are the same on every run, which the fixture keeps as they are.
- */
+// Keep the order stable: placeholders depend on it. Returns the values kept literal.
 async function driveV1Routes(app: Hono) {
 	const framework = new ApiTestFramework(app);
 	const [k1, k2, k4, k5, k6, bot, outsider] = [
 		1, 2, 4, 5, 6, 7, 8,
 	].map(seededUser);
-	// Random, so the treasury is a new address on every run: its signer change stays on chain.
+	// Random: each run needs a new treasury, its signer change stays on chain.
 	const k3 = newUser();
 
 	// Treasury: 2-of-3 of k1, k2, k3, funded; k3 has not answered yet.
@@ -99,7 +88,7 @@ async function driveV1Routes(app: Hono) {
 	// An executed proposal: enabling signer changes.
 	await enableSignerChanges(session, A, [k1, k2], coins[0]);
 
-	// A proposer's transfer, a member's transfer and a signer change, pending together.
+	// A proposer's transfer, a member's transfer and a signer change, all pending.
 	await changeProposer(
 		framework,
 		'add',
