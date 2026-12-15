@@ -57,6 +57,16 @@ UPDATE_GOLDEN=1 bun test ./test/legacy-contract.test.ts
 
 See `golden/README.md` for what is normalized and when not to regenerate.
 
+## `/v1` contract test (`v1-contract.test.ts`)
+
+Drives every `/v1` route and compares the normalized responses with `contract/v1-contract.json`. `/v1` is not frozen, so a failure means a `/v1` response changed. If the change is intended, regenerate the fixture and commit the diff with the change:
+
+```bash
+UPDATE_CONTRACT=1 bun test ./test/v1-contract.test.ts
+```
+
+See `contract/README.md` for what is normalized.
+
 ## OpenAPI spec snapshot (`openapi/`)
 
 `openapi/v1-spec.test.ts` generates the `/v1` spec from the routes and compares it with `api/openapi/v1.json`. It needs neither Postgres nor the Sui network, but it reads the schemas from the built SDK, so run `bun run build:sdk` from the root first; CI runs it in the `openapi-check` job. A failure means a `/v1` route or schema changed. If the change is intended, regenerate the snapshot and commit the diff with the change:

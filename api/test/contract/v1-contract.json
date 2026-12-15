@@ -1,0 +1,1688 @@
+[
+	{
+		"route": "GET /v1/invitations?network=localnet",
+		"status": 200,
+		"body": {
+			"network": "localnet",
+			"invitations": [
+				{
+					"address": "<address:0>",
+					"name": "Treasury",
+					"createdBy": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"createdAt": "<timestamp>",
+					"signerSets": [
+						{
+							"kind": "signer_set",
+							"address": "<address:0>",
+							"threshold": 2,
+							"members": [
+								{
+									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"weight": 1,
+									"order": 0,
+									"answer": "accepted",
+									"label": "Ops key"
+								},
+								{
+									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"weight": 1,
+									"order": 1,
+									"answer": "accepted",
+									"label": null
+								},
+								{
+									"publicKey": "<publicKey:0>",
+									"weight": 1,
+									"order": 2,
+									"answer": "invited",
+									"label": "Cold key"
+								}
+							],
+							"acting": true,
+							"original": true
+						}
+					],
+					"signerSetsStale": false
+				}
+			]
+		}
+	},
+	{
+		"route": "POST /v1/accounts/<address:0>/accept?network=localnet",
+		"status": 200,
+		"body": {
+			"accountAddress": "<address:0>",
+			"publicKey": "<publicKey:0>",
+			"answer": "accepted"
+		}
+	},
+	{
+		"route": "POST /v1/accounts/0xae001d19d7458451ebc5027347eb77fe411ce37cf0f818fb07330f02288bdbc3/reject?network=localnet",
+		"status": 200,
+		"body": {
+			"accountAddress": "0xae001d19d7458451ebc5027347eb77fe411ce37cf0f818fb07330f02288bdbc3",
+			"publicKey": "AG56HN0psLeP0Tr0xVmP7/TvKpcWbjym8uT7/M2AUFvx",
+			"answer": "rejected"
+		}
+	},
+	{
+		"route": "GET /v1/invitations?network=localnet&showRejected=true",
+		"status": 200,
+		"body": {
+			"network": "localnet",
+			"invitations": [
+				{
+					"address": "0xae001d19d7458451ebc5027347eb77fe411ce37cf0f818fb07330f02288bdbc3",
+					"name": null,
+					"createdBy": "0x796ce537f6cffdfa8dbbc1bc6b009fed955c401fa9472497032b9b89dddc09b7",
+					"createdAt": "<timestamp>",
+					"signerSets": [
+						{
+							"kind": "signer_set",
+							"address": "0xae001d19d7458451ebc5027347eb77fe411ce37cf0f818fb07330f02288bdbc3",
+							"threshold": 2,
+							"members": [
+								{
+									"publicKey": "AIqHX/8es4RRV3rNWv7kBUVlaN18ieCQhjoFV7x69J8X",
+									"weight": 1,
+									"order": 0,
+									"answer": "accepted",
+									"label": null
+								},
+								{
+									"publicKey": "AG56HN0psLeP0Tr0xVmP7/TvKpcWbjym8uT7/M2AUFvx",
+									"weight": 1,
+									"order": 1,
+									"answer": "rejected",
+									"label": null
+								}
+							],
+							"acting": true,
+							"original": true
+						}
+					],
+					"signerSetsStale": false
+				}
+			]
+		}
+	},
+	{
+		"route": "GET /v1/accounts?network=localnet",
+		"status": 200,
+		"body": {
+			"network": "localnet",
+			"accounts": [
+				{
+					"address": "<address:0>",
+					"name": "Treasury",
+					"createdBy": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"createdAt": "<timestamp>",
+					"signerSets": [
+						{
+							"kind": "signer_set",
+							"address": "<address:0>",
+							"threshold": 2,
+							"members": [
+								{
+									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"weight": 1,
+									"order": 0,
+									"answer": "accepted",
+									"label": "Ops key"
+								},
+								{
+									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"weight": 1,
+									"order": 1,
+									"answer": "accepted",
+									"label": null
+								},
+								{
+									"publicKey": "<publicKey:0>",
+									"weight": 1,
+									"order": 2,
+									"answer": "accepted",
+									"label": "Cold key"
+								}
+							],
+							"acting": true,
+							"original": true
+						}
+					],
+					"signerSetsStale": false
+				}
+			],
+			"removed": []
+		}
+	},
+	{
+		"route": "POST /v1/proposals?network=localnet",
+		"status": 201,
+		"body": {
+			"digest": "<digest:0>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "alias_call",
+			"status": "PENDING",
+			"ready": false,
+			"transactionBytes": "<txBytes:0>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 1,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:0>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:0>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:0>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "GET /v1/proposals/<digest:0>",
+		"status": 200,
+		"body": {
+			"digest": "<digest:0>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "alias_call",
+			"status": "PENDING",
+			"ready": false,
+			"transactionBytes": "<txBytes:0>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 1,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:0>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:0>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:0>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/proposals/<digest:0>/vote",
+		"status": 200,
+		"body": {
+			"digest": "<digest:0>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "alias_call",
+			"status": "PENDING",
+			"ready": true,
+			"transactionBytes": "<txBytes:0>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+					"signature": "<signature:ed25519:1>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:0>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:0>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:0>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "GET /v1/proposals/<digest:0>",
+		"status": 200,
+		"body": {
+			"digest": "<digest:0>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "alias_call",
+			"status": "PENDING",
+			"ready": true,
+			"transactionBytes": "<txBytes:0>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+					"signature": "<signature:ed25519:1>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:0>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:0>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:0>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/proposals/<digest:0>/verify",
+		"status": 200,
+		"body": {
+			"digest": "<digest:0>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "alias_call",
+			"status": "SUCCESS",
+			"ready": true,
+			"transactionBytes": "<txBytes:0>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+					"signature": "<signature:ed25519:1>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:0>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:0>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:0>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": "<address:0>",
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/accounts/<address:0>/proposers?network=localnet",
+		"status": 200,
+		"body": {
+			"success": true
+		}
+	},
+	{
+		"route": "POST /v1/proposals?network=localnet",
+		"status": 201,
+		"body": {
+			"digest": "<digest:1>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "transaction",
+			"status": "PENDING",
+			"ready": false,
+			"transactionBytes": "<txBytes:1>",
+			"proposerAddress": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+			"description": "Pay vendor",
+			"createdAt": "<timestamp>",
+			"signatures": [],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 0,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:1>",
+					"action": "proposal.created",
+					"actor": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+					"subject": "<digest:1>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<proofSignature:ed25519:0>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": {
+					"id": "<eventId:2>",
+					"action": "proposer.added",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+					"proof": {
+						"kind": "proposer.add",
+						"expiry": "<timestamp>",
+						"version": 1,
+						"signature": "<proofSignature:ed25519:1>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/proposals?network=localnet",
+		"status": 201,
+		"body": {
+			"digest": "<digest:2>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "transaction",
+			"status": "PENDING",
+			"ready": false,
+			"transactionBytes": "<txBytes:2>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": "Pay rent",
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:2>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 1,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:3>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:2>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:2>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/proposals?network=localnet",
+		"status": 201,
+		"body": {
+			"digest": "<digest:3>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "signer_change",
+			"status": "PENDING",
+			"ready": false,
+			"transactionBytes": "<txBytes:3>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 1,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": {
+				"removes": "<address:0>",
+				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
+				"labels": [
+					{
+						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"label": "New key"
+					}
+				]
+			},
+			"events": {
+				"created": {
+					"id": "<eventId:4>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:3>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:3>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "GET /v1/accounts/<address:0>?network=localnet",
+		"status": 200,
+		"body": {
+			"address": "<address:0>",
+			"name": "Treasury",
+			"createdBy": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"createdAt": "<timestamp>",
+			"signerSets": [
+				{
+					"kind": "signer_set",
+					"address": "<address:0>",
+					"threshold": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0,
+							"answer": "accepted",
+							"label": "Ops key"
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1,
+							"answer": "accepted",
+							"label": null
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2,
+							"answer": "accepted",
+							"label": "Cold key"
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerSetsStale": false,
+			"network": "localnet",
+			"signerChangesEnabled": true,
+			"networksWithDifferentSigners": [],
+			"proposers": [
+				{
+					"address": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+					"addedBy": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"addedAt": "<timestamp>",
+					"event": {
+						"id": "<eventId:2>",
+						"action": "proposer.added",
+						"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+						"subject": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+						"proof": {
+							"kind": "proposer.add",
+							"expiry": "<timestamp>",
+							"version": 1,
+							"signature": "<proofSignature:ed25519:1>"
+						},
+						"createdAt": "<timestamp>"
+					}
+				}
+			],
+			"openSignerChange": {
+				"digest": "<digest:3>"
+			}
+		}
+	},
+	{
+		"route": "GET /v1/proposals?accountAddress=<address:0>&network=localnet&perPage=2",
+		"status": 200,
+		"body": {
+			"network": "localnet",
+			"accountAddress": "<address:0>",
+			"proposals": [
+				{
+					"digest": "<digest:3>",
+					"accountAddress": "<address:0>",
+					"accountName": "Treasury",
+					"network": "localnet",
+					"kind": "signer_change",
+					"status": "PENDING",
+					"ready": false,
+					"transactionBytes": "<txBytes:3>",
+					"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"description": null,
+					"createdAt": "<timestamp>",
+					"signatures": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"signature": "<signature:ed25519:3>",
+							"signedAt": "<timestamp>"
+						}
+					],
+					"signerSets": [
+						{
+							"address": "<address:0>",
+							"threshold": 2,
+							"currentWeight": 1,
+							"members": [
+								{
+									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"weight": 1,
+									"order": 0
+								},
+								{
+									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"weight": 1,
+									"order": 1
+								},
+								{
+									"publicKey": "<publicKey:0>",
+									"weight": 1,
+									"order": 2
+								}
+							],
+							"acting": true,
+							"original": true
+						}
+					],
+					"signerChange": {
+						"removes": "<address:0>",
+						"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
+						"labels": [
+							{
+								"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+								"label": "New key"
+							}
+						]
+					},
+					"events": {
+						"created": {
+							"id": "<eventId:4>",
+							"action": "proposal.created",
+							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+							"subject": "<digest:3>",
+							"proof": {
+								"kind": "proposal.create",
+								"version": 1,
+								"signature": "<signature:ed25519:3>"
+							},
+							"createdAt": "<timestamp>"
+						},
+						"proposer": null,
+						"cancelled": null
+					},
+					"executedVia": null,
+					"signerSetsStale": false
+				},
+				{
+					"digest": "<digest:2>",
+					"accountAddress": "<address:0>",
+					"accountName": "Treasury",
+					"network": "localnet",
+					"kind": "transaction",
+					"status": "PENDING",
+					"ready": false,
+					"transactionBytes": "<txBytes:2>",
+					"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"description": "Pay rent",
+					"createdAt": "<timestamp>",
+					"signatures": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"signature": "<signature:ed25519:2>",
+							"signedAt": "<timestamp>"
+						}
+					],
+					"signerSets": [
+						{
+							"address": "<address:0>",
+							"threshold": 2,
+							"currentWeight": 1,
+							"members": [
+								{
+									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"weight": 1,
+									"order": 0
+								},
+								{
+									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"weight": 1,
+									"order": 1
+								},
+								{
+									"publicKey": "<publicKey:0>",
+									"weight": 1,
+									"order": 2
+								}
+							],
+							"acting": true,
+							"original": true
+						}
+					],
+					"signerChange": null,
+					"events": {
+						"created": {
+							"id": "<eventId:3>",
+							"action": "proposal.created",
+							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+							"subject": "<digest:2>",
+							"proof": {
+								"kind": "proposal.create",
+								"version": 1,
+								"signature": "<signature:ed25519:2>"
+							},
+							"createdAt": "<timestamp>"
+						},
+						"proposer": null,
+						"cancelled": null
+					},
+					"executedVia": null,
+					"signerSetsStale": false
+				}
+			],
+			"hasNextPage": true,
+			"nextCursor": "<id:0:string>",
+			"perPage": 2
+		}
+	},
+	{
+		"route": "GET /v1/proposals?accountAddress=<address:0>&network=localnet&nextCursor=<id:0:string>&perPage=2",
+		"status": 200,
+		"body": {
+			"network": "localnet",
+			"accountAddress": "<address:0>",
+			"proposals": [
+				{
+					"digest": "<digest:1>",
+					"accountAddress": "<address:0>",
+					"accountName": "Treasury",
+					"network": "localnet",
+					"kind": "transaction",
+					"status": "PENDING",
+					"ready": false,
+					"transactionBytes": "<txBytes:1>",
+					"proposerAddress": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+					"description": "Pay vendor",
+					"createdAt": "<timestamp>",
+					"signatures": [],
+					"signerSets": [
+						{
+							"address": "<address:0>",
+							"threshold": 2,
+							"currentWeight": 0,
+							"members": [
+								{
+									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"weight": 1,
+									"order": 0
+								},
+								{
+									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"weight": 1,
+									"order": 1
+								},
+								{
+									"publicKey": "<publicKey:0>",
+									"weight": 1,
+									"order": 2
+								}
+							],
+							"acting": true,
+							"original": true
+						}
+					],
+					"signerChange": null,
+					"events": {
+						"created": {
+							"id": "<eventId:1>",
+							"action": "proposal.created",
+							"actor": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+							"subject": "<digest:1>",
+							"proof": {
+								"kind": "proposal.create",
+								"version": 1,
+								"signature": "<proofSignature:ed25519:0>"
+							},
+							"createdAt": "<timestamp>"
+						},
+						"proposer": {
+							"id": "<eventId:2>",
+							"action": "proposer.added",
+							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+							"subject": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+							"proof": {
+								"kind": "proposer.add",
+								"expiry": "<timestamp>",
+								"version": 1,
+								"signature": "<proofSignature:ed25519:1>"
+							},
+							"createdAt": "<timestamp>"
+						},
+						"cancelled": null
+					},
+					"executedVia": null,
+					"signerSetsStale": false
+				},
+				{
+					"digest": "<digest:0>",
+					"accountAddress": "<address:0>",
+					"accountName": "Treasury",
+					"network": "localnet",
+					"kind": "alias_call",
+					"status": "SUCCESS",
+					"ready": true,
+					"transactionBytes": "<txBytes:0>",
+					"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"description": null,
+					"createdAt": "<timestamp>",
+					"signatures": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"signature": "<signature:ed25519:0>",
+							"signedAt": "<timestamp>"
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"signature": "<signature:ed25519:1>",
+							"signedAt": "<timestamp>"
+						}
+					],
+					"signerSets": [
+						{
+							"address": "<address:0>",
+							"threshold": 2,
+							"currentWeight": 2,
+							"members": [
+								{
+									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"weight": 1,
+									"order": 0
+								},
+								{
+									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"weight": 1,
+									"order": 1
+								},
+								{
+									"publicKey": "<publicKey:0>",
+									"weight": 1,
+									"order": 2
+								}
+							],
+							"acting": true,
+							"original": true
+						}
+					],
+					"signerChange": null,
+					"events": {
+						"created": {
+							"id": "<eventId:0>",
+							"action": "proposal.created",
+							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+							"subject": "<digest:0>",
+							"proof": {
+								"kind": "proposal.create",
+								"version": 1,
+								"signature": "<signature:ed25519:0>"
+							},
+							"createdAt": "<timestamp>"
+						},
+						"proposer": null,
+						"cancelled": null
+					},
+					"executedVia": "<address:0>",
+					"signerSetsStale": false
+				}
+			],
+			"hasNextPage": false,
+			"nextCursor": "<id:1:string>",
+			"perPage": 2
+		}
+	},
+	{
+		"route": "POST /v1/proposals/<digest:2>/cancel",
+		"status": 200,
+		"body": {
+			"digest": "<digest:2>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "transaction",
+			"status": "CANCELLED",
+			"ready": false,
+			"transactionBytes": "<txBytes:2>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": "Pay rent",
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:2>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 1,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:3>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:2>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:2>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": {
+					"id": "<eventId:5>",
+					"action": "proposal.cancelled",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:2>",
+					"proof": {
+						"kind": "proposal.cancel",
+						"version": 2,
+						"signature": "<proofSignature:ed25519:2>"
+					},
+					"createdAt": "<timestamp>"
+				}
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "DELETE /v1/accounts/<address:0>/proposers?network=localnet",
+		"status": 200,
+		"body": {
+			"removed": true,
+			"cancelledProposals": [
+				"<digest:1>"
+			]
+		}
+	},
+	{
+		"route": "GET /v1/proposals/<digest:1>",
+		"status": 200,
+		"body": {
+			"digest": "<digest:1>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "transaction",
+			"status": "CANCELLED",
+			"ready": false,
+			"transactionBytes": "<txBytes:1>",
+			"proposerAddress": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+			"description": "Pay vendor",
+			"createdAt": "<timestamp>",
+			"signatures": [],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 0,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": null,
+			"events": {
+				"created": {
+					"id": "<eventId:1>",
+					"action": "proposal.created",
+					"actor": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+					"subject": "<digest:1>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<proofSignature:ed25519:0>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": {
+					"id": "<eventId:6>",
+					"action": "proposer.removed",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+					"proof": {
+						"kind": "proposer.remove",
+						"expiry": "<timestamp>",
+						"version": 1,
+						"signature": "<proofSignature:ed25519:3>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"cancelled": {
+					"id": "<eventId:7>",
+					"action": "proposal.cancelled",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:1>",
+					"proof": {
+						"kind": "caused_by",
+						"eventId": "<eventId:6>"
+					},
+					"createdAt": "<timestamp>"
+				}
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/proposals/<digest:3>/vote",
+		"status": 200,
+		"body": {
+			"digest": "<digest:3>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "signer_change",
+			"status": "PENDING",
+			"ready": false,
+			"transactionBytes": "<txBytes:3>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+					"signature": "<signature:ed25519:4>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 1,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": {
+				"removes": "<address:0>",
+				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
+				"labels": [
+					{
+						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"label": "New key"
+					}
+				]
+			},
+			"events": {
+				"created": {
+					"id": "<eventId:4>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:3>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:3>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/proposals/<digest:3>/vote",
+		"status": 200,
+		"body": {
+			"digest": "<digest:3>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "signer_change",
+			"status": "PENDING",
+			"ready": true,
+			"transactionBytes": "<txBytes:3>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+					"signature": "<signature:ed25519:4>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+					"signature": "<signature:ed25519:5>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": {
+				"removes": "<address:0>",
+				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
+				"labels": [
+					{
+						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"label": "New key"
+					}
+				]
+			},
+			"events": {
+				"created": {
+					"id": "<eventId:4>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:3>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:3>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": null,
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "POST /v1/proposals/<digest:3>/verify",
+		"status": 200,
+		"body": {
+			"digest": "<digest:3>",
+			"accountAddress": "<address:0>",
+			"accountName": "Treasury",
+			"network": "localnet",
+			"kind": "signer_change",
+			"status": "SUCCESS",
+			"ready": true,
+			"transactionBytes": "<txBytes:3>",
+			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"description": null,
+			"createdAt": "<timestamp>",
+			"signatures": [
+				{
+					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+					"signature": "<signature:ed25519:4>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+					"signature": "<signature:ed25519:5>",
+					"signedAt": "<timestamp>"
+				}
+			],
+			"signerSets": [
+				{
+					"address": "<address:0>",
+					"threshold": 2,
+					"currentWeight": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2
+						}
+					],
+					"acting": true,
+					"original": true
+				}
+			],
+			"signerChange": {
+				"removes": "<address:0>",
+				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
+				"labels": [
+					{
+						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"label": "New key"
+					}
+				]
+			},
+			"events": {
+				"created": {
+					"id": "<eventId:4>",
+					"action": "proposal.created",
+					"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+					"subject": "<digest:3>",
+					"proof": {
+						"kind": "proposal.create",
+						"version": 1,
+						"signature": "<signature:ed25519:3>"
+					},
+					"createdAt": "<timestamp>"
+				},
+				"proposer": null,
+				"cancelled": null
+			},
+			"executedVia": "<address:0>",
+			"signerSetsStale": false
+		}
+	},
+	{
+		"route": "GET /v1/accounts/<address:0>?network=localnet",
+		"status": 200,
+		"body": {
+			"address": "<address:0>",
+			"name": "Treasury",
+			"createdBy": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+			"createdAt": "<timestamp>",
+			"signerSets": [
+				{
+					"kind": "signer_set",
+					"address": "<address:0>",
+					"threshold": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0,
+							"answer": "accepted",
+							"label": "Ops key"
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1,
+							"answer": "accepted",
+							"label": null
+						},
+						{
+							"publicKey": "<publicKey:0>",
+							"weight": 1,
+							"order": 2,
+							"answer": "accepted",
+							"label": "Cold key"
+						}
+					],
+					"acting": false,
+					"original": true
+				},
+				{
+					"kind": "signer_set",
+					"address": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
+					"threshold": 2,
+					"members": [
+						{
+							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"weight": 1,
+							"order": 0,
+							"answer": "accepted",
+							"label": "Ops key"
+						},
+						{
+							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"weight": 1,
+							"order": 1,
+							"answer": "accepted",
+							"label": null
+						},
+						{
+							"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+							"weight": 1,
+							"order": 2,
+							"answer": "accepted",
+							"label": "New key"
+						}
+					],
+					"acting": true,
+					"original": false
+				}
+			],
+			"signerSetsStale": false,
+			"network": "localnet",
+			"signerChangesEnabled": true,
+			"networksWithDifferentSigners": [],
+			"proposers": [],
+			"openSignerChange": null
+		}
+	},
+	{
+		"route": "GET /v1/accounts?network=localnet",
+		"status": 200,
+		"body": {
+			"network": "localnet",
+			"accounts": [],
+			"removed": [
+				{
+					"address": "<address:0>",
+					"name": "Treasury",
+					"publicKey": "<publicKey:0>",
+					"signerSetAddress": "<address:0>",
+					"eventId": "<eventId:8>",
+					"removedAt": "<timestamp>",
+					"transactionDigest": "<digest:3>"
+				}
+			]
+		}
+	},
+	{
+		"route": "GET /v1/accounts?network=localnet",
+		"status": 401,
+		"body": {
+			"error": "Unauthorized"
+		}
+	},
+	{
+		"route": "GET /v1/accounts/not-an-address?network=localnet",
+		"status": 400,
+		"body": {
+			"error": "address: Invalid address. Must be a valid Sui address."
+		}
+	},
+	{
+		"route": "GET /v1/accounts/<address:0>?network=localnet",
+		"status": 403,
+		"body": {
+			"error": "You are not a signer of this account on this network."
+		}
+	},
+	{
+		"route": "GET /v1/proposals/4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
+		"status": 404,
+		"body": {
+			"error": "The requested resource was not found."
+		}
+	},
+	{
+		"route": "POST /v1/proposals",
+		"status": 413,
+		"body": {
+			"error": "Payload Too Large"
+		}
+	}
+]

@@ -52,6 +52,18 @@ export const newUser = (): TestUser => {
 	};
 };
 
+// The same user on every run: its secret key is 32 bytes of `n`. Test only.
+export const seededUser = (n: number): TestUser => {
+	const keypair = Ed25519Keypair.fromSecretKey(
+		new Uint8Array(32).fill(n),
+	);
+	return {
+		keypair,
+		publicKey: keypair.getPublicKey().toSuiPublicKey(),
+		address: keypair.toSuiAddress(),
+	};
+};
+
 export const sign = async (
 	user: TestUser,
 	message: string,
