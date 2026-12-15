@@ -322,6 +322,15 @@ describe('Auth API', () => {
 		expect(response.status).toBe(401);
 	});
 
+	test('a failed address lookup is a 500, not a sign-out', async () => {
+		// Postgres rejects a NUL byte in text, so the lookup query fails.
+		const response = await checkAs(
+			await cookieWith({ addresses: ['\0'] }),
+		);
+
+		expect(response.status).toBe(500);
+	});
+
 	test('a signature that cannot be read gets a 400', async () => {
 		const session = framework.createSession();
 
