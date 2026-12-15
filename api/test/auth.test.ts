@@ -13,7 +13,11 @@ import {
 	expect,
 	test,
 } from 'bun:test';
+import { decodeJwt, SignJWT, type JWTPayload } from 'jose';
 
+import { db } from '../src/db';
+import { JWT_SECRET } from '../src/db/api-env';
+import { SchemaAddresses } from '../src/db/schema';
 import { CommonErrors } from '../src/errors';
 import {
 	ApiTestFramework,
@@ -60,6 +64,14 @@ describe('Auth API', () => {
 		((await response.json()) as AuthCheckResponse).addresses
 			.map((a) => a.address)
 			.sort();
+
+	// A session cookie with `payload`, signed like the API signs one.
+	const cookieWith = async (payload: JWTPayload) =>
+		`__Host-connected-wallet=${await new SignJWT(payload)
+			.setSubject('cookie')
+			.setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+			.setExpirationTime('1h')
+			.sign(new TextEncoder().encode(JWT_SECRET))}`;
 
 	test('connecting adds each user to the session once', async () => {
 		const session = framework.createSession();
@@ -247,6 +259,76 @@ describe('Auth API', () => {
 		expect(cookies[1]).toStartWith('connected-wallet=;');
 		for (const cookie of cookies)
 			expect(cookie).toContain('Max-Age=0');
+	});
+
+	test('a session cookie names the connected addresses, not their keys', async () => {
+		const users = [newUser(), newUser(), newUser()];
+		const session = await framework.connectedSession(
+			...users,
+		);
+		const pod = await session.createMultisig(users, 2);
+
+		const response = await session.request(
+			'/v1/accounts?network=localnet',
+		);
+		expect(response.status).toBe(200);
+		const { accounts } = (await response.json()) as {
+			accounts: { address: string }[];
+		};
+		expect(accounts.map((a) => a.address)).toEqual([
+			pod.address,
+		]);
+
+		const payload = decodeJwt(session.cookie.split('=')[1]);
+		expect(payload.addresses).toEqual(
+			users.map((u) => u.address),
+		);
+		expect(payload).not.toHaveProperty('publicKeys');
+	});
+
+	test('a session cookie that holds keys still authenticates', async () => {
+		const user = newUser();
+		await framework.connectedSession(user);
+
+		const response = await checkAs(
+			await cookieWith({ publicKeys: [user.publicKey] }),
+		);
+
+		expect(response.status).toBe(200);
+		expect(await addressesOf(response)).toEqual([
+			user.address,
+		]);
+	});
+
+	test('a session cookie naming an unregistered address is signed out', async () => {
+		const response = await checkAs(
+			await cookieWith({ addresses: [newUser().address] }),
+		);
+
+		expect(response.status).toBe(401);
+	});
+
+	test('a session cookie naming an address whose stored key does not derive it is signed out', async () => {
+		const [alice, bob] = [newUser(), newUser()];
+		await db.insert(SchemaAddresses).values({
+			publicKey: bob.publicKey,
+			address: alice.address,
+		});
+
+		const response = await checkAs(
+			await cookieWith({ addresses: [alice.address] }),
+		);
+
+		expect(response.status).toBe(401);
+	});
+
+	test('a failed address lookup is a 500, not a sign-out', async () => {
+		// Postgres rejects a NUL byte in text, so the lookup query fails.
+		const response = await checkAs(
+			await cookieWith({ addresses: ['\0'] }),
+		);
+
+		expect(response.status).toBe(500);
 	});
 
 	test('a signature that cannot be read gets a 400', async () => {
