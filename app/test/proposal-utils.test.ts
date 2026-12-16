@@ -12,6 +12,7 @@ import {
 	fromBase64,
 	toBase64,
 } from '@mysten/sui/utils';
+import { publicKeyFromSuiBytes } from '@mysten/sui/verify';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -254,12 +255,7 @@ describe('pendingFilter', () => {
 		threshold: 1,
 		members: [{ publicKey: 'signer', weight: 1, order: 0 }],
 	};
-	const signatures = [
-		{
-			publicKey: 'signer',
-			signature: 'sig',
-		},
-	];
+	const signedBy = [{ publicKey: 'signer' }];
 
 	it('files a proposal past its last epoch as expired, even at the threshold', async () => {
 		const proposal = (lastEpoch: number) =>
@@ -267,9 +263,9 @@ describe('pendingFilter', () => {
 				(transactionBytes) => ({
 					status: 'PENDING' as const,
 					transactionBytes,
-					signatures,
+					signedBy,
 					checkedSignerSets: countSignerSets(
-						{ signatures, accountAddress: '0x1' },
+						{ signedBy, accountAddress: '0x1' },
 						[{ set: multisig, address: '0x1' }],
 						null,
 					),
@@ -300,9 +296,9 @@ describe('pendingFilter', () => {
 		const atThreshold = {
 			status: 'PENDING' as const,
 			transactionBytes: await transfer({ Epoch: 10 }),
-			signatures,
+			signedBy,
 			checkedSignerSets: countSignerSets(
-				{ signatures, accountAddress: '0x1' },
+				{ signedBy, accountAddress: '0x1' },
 				[{ set: multisig, address: '0x1' }],
 				null,
 			),
@@ -342,14 +338,11 @@ describe('countSignerSets', () => {
 			threshold: 2,
 			members: [shared, key(1, 1)],
 		};
-		const signature = {
-			publicKey: shared.publicKey,
-			signature: 'sig',
-		};
+		const signer = { publicKey: shared.publicKey };
 
 		const counted = countSignerSets(
 			{
-				signatures: [signature, signature],
+				signedBy: [signer, signer],
 				accountAddress: '0x1',
 			},
 			[
@@ -387,7 +380,7 @@ describe('countSignerSets', () => {
 		});
 		const order = (signerAddress: string | null) =>
 			countSignerSets(
-				{ signatures: [], accountAddress: '0x1' },
+				{ signedBy: [], accountAddress: '0x1' },
 				[
 					set('0x2', false),
 					set('0x3', true),
@@ -414,10 +407,10 @@ describe('countSignerSets', () => {
 			digest: DIGEST,
 			ready: true,
 			proposerAddress: proposer.toSuiAddress(),
-			signatures: [
+			signedBy: [
 				{
+					address: proposer.toSuiAddress(),
 					publicKey: stranger.members[0].publicKey,
-					signature: 'sig',
 				},
 			],
 			signerSets: [current, stranger],
@@ -432,6 +425,33 @@ describe('countSignerSets', () => {
 			counted.checkedSignerSets.map((set) => set.address),
 		).toEqual([current.address]);
 		expect(proposalStatusKey(counted)).toBe('pending');
+	});
+
+	it('counts the weight of a signer of the pod’s set', () => {
+		const member = new Ed25519Keypair();
+		const current = listedSet(signerSet([member]));
+		const proposal = v1Proposal({
+			digest: DIGEST,
+			signedBy: [
+				{
+					address: member.toSuiAddress(),
+					publicKey: current.members[0].publicKey,
+				},
+			],
+			signerSets: [current],
+		});
+
+		const counted = toProposalCardInput(
+			proposal,
+			{ kind: 'read', aliases: [current.address] },
+			null,
+		);
+		expect(
+			counted.checkedSignerSets.map(
+				(set) => set.currentWeight,
+			),
+		).toEqual([1]);
+		expect(proposalStatusKey(counted)).toBe('ready');
 	});
 
 	it('counts an executed change against the set its bytes removed, which is no alias any more, and a cancelled one not', async () => {
@@ -488,10 +508,12 @@ describe('countSignerSets', () => {
 				kind: 'signer_change',
 				transactionBytes: bytes,
 				proposerAddress: pod,
-				signatures: [
+				signedBy: [
 					{
+						address: publicKeyFromSuiBytes(
+							second.members[0].publicKey,
+						).toSuiAddress(),
 						publicKey: second.members[0].publicKey,
-						signature: 'sig',
 					},
 				],
 				signerSets: [
@@ -527,9 +549,7 @@ describe('rowExecuteSet', () => {
 		};
 		const checkedSignerSets = countSignerSets(
 			{
-				signatures: [
-					{ publicKey: member.publicKey, signature: 'sig' },
-				],
+				signedBy: [{ publicKey: member.publicKey }],
 				accountAddress: '0x1',
 			},
 			[

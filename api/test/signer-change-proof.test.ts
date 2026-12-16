@@ -162,8 +162,10 @@ describe('signing and cancelling a signer change', () => {
 			adds: addressOf(S2),
 			labels: [],
 		});
+		const readBack =
+			await session.v1.getProposalByDigest(digest);
 		expect(
-			sorted(voted.signatures.map((s) => s.publicKey)),
+			sorted(readBack.signatures.map((s) => s.publicKey)),
 		).toEqual(
 			sorted([k1.publicKey, k3.publicKey, k4.publicKey]),
 		);
@@ -185,10 +187,20 @@ describe('signing and cancelling a signer change', () => {
 		for (const read of reads) {
 			expect(read.status).toBe(200);
 			expect(read.text).toContain(digest);
-			expect(sorted(returned(read.text))).toEqual(
-				sorted([sig1, sig3, sig4]),
-			);
 		}
+		const [read, list] = reads;
+		expect(sorted(returned(read.text))).toEqual(
+			sorted([sig1, sig3, sig4]),
+		);
+		expect(returned(list.text)).toEqual([]);
+		expect(
+			sorted(
+				JSON.parse(list.text).proposals.find(
+					(proposal: Proposal) =>
+						proposal.digest === digest,
+				).signedBy,
+			),
+		).toEqual(sorted([k1.address, k3.address, k4.address]));
 
 		const legacyList = await raw(
 			`/proposals?multisigAddress=${A}&network=localnet`,
@@ -236,8 +248,8 @@ describe('signing and cancelling a signer change', () => {
 			}).toEqual(SERVED_BY_V1);
 
 		const executed = await executeProposal(
-			voted,
-			voted.signerSets[0],
+			readBack,
+			readBack.signerSets[0],
 		);
 		expect(executed.effects.status.success).toBe(true);
 		for (const path of [

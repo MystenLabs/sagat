@@ -17,21 +17,21 @@
 							"threshold": 2,
 							"members": [
 								{
-									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 									"weight": 1,
 									"order": 0,
 									"answer": "accepted",
 									"label": "Ops key"
 								},
 								{
-									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 									"weight": 1,
 									"order": 1,
 									"answer": "accepted",
 									"label": null
 								},
 								{
-									"publicKey": "<publicKey:0>",
+									"address": "<address:1>",
 									"weight": 1,
 									"order": 2,
 									"answer": "invited",
@@ -44,7 +44,12 @@
 					],
 					"signerSetsStale": false
 				}
-			]
+			],
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -83,14 +88,14 @@
 							"threshold": 2,
 							"members": [
 								{
-									"publicKey": "AIqHX/8es4RRV3rNWv7kBUVlaN18ieCQhjoFV7x69J8X",
+									"address": "0x796ce537f6cffdfa8dbbc1bc6b009fed955c401fa9472497032b9b89dddc09b7",
 									"weight": 1,
 									"order": 0,
 									"answer": "accepted",
 									"label": null
 								},
 								{
-									"publicKey": "AG56HN0psLeP0Tr0xVmP7/TvKpcWbjym8uT7/M2AUFvx",
+									"address": "0x6175cba7af214aa32a597319278e85f88bc5e78390525e8f064d6650c85795c7",
 									"weight": 1,
 									"order": 1,
 									"answer": "rejected",
@@ -103,7 +108,11 @@
 					],
 					"signerSetsStale": false
 				}
-			]
+			],
+			"publicKeys": {
+				"0x796ce537f6cffdfa8dbbc1bc6b009fed955c401fa9472497032b9b89dddc09b7": "AIqHX/8es4RRV3rNWv7kBUVlaN18ieCQhjoFV7x69J8X",
+				"0x6175cba7af214aa32a597319278e85f88bc5e78390525e8f064d6650c85795c7": "AG56HN0psLeP0Tr0xVmP7/TvKpcWbjym8uT7/M2AUFvx"
+			}
 		}
 	},
 	{
@@ -124,21 +133,21 @@
 							"threshold": 2,
 							"members": [
 								{
-									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 									"weight": 1,
 									"order": 0,
 									"answer": "accepted",
 									"label": "Ops key"
 								},
 								{
-									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 									"weight": 1,
 									"order": 1,
 									"answer": "accepted",
 									"label": null
 								},
 								{
-									"publicKey": "<publicKey:0>",
+									"address": "<address:1>",
 									"weight": 1,
 									"order": 2,
 									"answer": "accepted",
@@ -152,7 +161,12 @@
 					"signerSetsStale": false
 				}
 			],
-			"removed": []
+			"removed": [],
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -170,13 +184,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:0>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -184,17 +191,17 @@
 					"currentWeight": 1,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -204,6 +211,14 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:0>",
@@ -220,8 +235,11 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -239,13 +257,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:0>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -253,17 +264,17 @@
 					"currentWeight": 1,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -273,6 +284,14 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:0>",
@@ -289,8 +308,11 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -308,18 +330,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:0>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
-					"signature": "<signature:ed25519:1>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -327,17 +337,17 @@
 					"currentWeight": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -347,6 +357,18 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:1>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:0>",
@@ -363,8 +385,11 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -382,18 +407,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:0>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
-					"signature": "<signature:ed25519:1>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -401,17 +414,17 @@
 					"currentWeight": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -421,6 +434,18 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:1>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:0>",
@@ -437,8 +462,11 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -456,18 +484,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:0>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
-					"signature": "<signature:ed25519:1>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -475,17 +491,17 @@
 					"currentWeight": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -495,6 +511,18 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": "<address:0>",
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:0>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:1>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:0>",
@@ -511,8 +539,11 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": "<address:0>",
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -537,7 +568,6 @@
 			"proposerAddress": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
 			"description": "Pay vendor",
 			"createdAt": "<timestamp>",
-			"signatures": [],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -545,17 +575,17 @@
 					"currentWeight": 0,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -565,6 +595,9 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [],
 			"events": {
 				"created": {
 					"id": "<eventId:1>",
@@ -593,8 +626,11 @@
 				},
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -612,13 +648,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": "Pay rent",
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:2>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -626,17 +655,17 @@
 					"currentWeight": 1,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -646,6 +675,14 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:2>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:3>",
@@ -662,8 +699,11 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -681,13 +721,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:3>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -695,17 +728,17 @@
 					"currentWeight": 1,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -719,11 +752,19 @@
 				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
 				"labels": [
 					{
-						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"address": "0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7",
 						"label": "New key"
 					}
 				]
 			},
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:4>",
@@ -740,8 +781,12 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>",
+				"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"
+			}
 		}
 	},
 	{
@@ -759,21 +804,21 @@
 					"threshold": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0,
 							"answer": "accepted",
 							"label": "Ops key"
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1,
 							"answer": "accepted",
 							"label": null
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2,
 							"answer": "accepted",
@@ -810,6 +855,11 @@
 			],
 			"openSignerChange": {
 				"digest": "<digest:3>"
+			},
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
 			}
 		}
 	},
@@ -832,13 +882,6 @@
 					"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 					"description": null,
 					"createdAt": "<timestamp>",
-					"signatures": [
-						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-							"signature": "<signature:ed25519:3>",
-							"signedAt": "<timestamp>"
-						}
-					],
 					"signerSets": [
 						{
 							"address": "<address:0>",
@@ -846,17 +889,17 @@
 							"currentWeight": 1,
 							"members": [
 								{
-									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 									"weight": 1,
 									"order": 0
 								},
 								{
-									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 									"weight": 1,
 									"order": 1
 								},
 								{
-									"publicKey": "<publicKey:0>",
+									"address": "<address:1>",
 									"weight": 1,
 									"order": 2
 								}
@@ -870,29 +913,16 @@
 						"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
 						"labels": [
 							{
-								"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+								"address": "0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7",
 								"label": "New key"
 							}
 						]
 					},
-					"events": {
-						"created": {
-							"id": "<eventId:4>",
-							"action": "proposal.created",
-							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
-							"subject": "<digest:3>",
-							"proof": {
-								"kind": "proposal.create",
-								"version": 1,
-								"signature": "<signature:ed25519:3>"
-							},
-							"createdAt": "<timestamp>"
-						},
-						"proposer": null,
-						"cancelled": null
-					},
 					"executedVia": null,
-					"signerSetsStale": false
+					"signerSetsStale": false,
+					"signedBy": [
+						"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f"
+					]
 				},
 				{
 					"digest": "<digest:2>",
@@ -906,13 +936,6 @@
 					"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 					"description": "Pay rent",
 					"createdAt": "<timestamp>",
-					"signatures": [
-						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-							"signature": "<signature:ed25519:2>",
-							"signedAt": "<timestamp>"
-						}
-					],
 					"signerSets": [
 						{
 							"address": "<address:0>",
@@ -920,17 +943,17 @@
 							"currentWeight": 1,
 							"members": [
 								{
-									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 									"weight": 1,
 									"order": 0
 								},
 								{
-									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 									"weight": 1,
 									"order": 1
 								},
 								{
-									"publicKey": "<publicKey:0>",
+									"address": "<address:1>",
 									"weight": 1,
 									"order": 2
 								}
@@ -940,29 +963,22 @@
 						}
 					],
 					"signerChange": null,
-					"events": {
-						"created": {
-							"id": "<eventId:3>",
-							"action": "proposal.created",
-							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
-							"subject": "<digest:2>",
-							"proof": {
-								"kind": "proposal.create",
-								"version": 1,
-								"signature": "<signature:ed25519:2>"
-							},
-							"createdAt": "<timestamp>"
-						},
-						"proposer": null,
-						"cancelled": null
-					},
 					"executedVia": null,
-					"signerSetsStale": false
+					"signerSetsStale": false,
+					"signedBy": [
+						"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f"
+					]
 				}
 			],
 			"hasNextPage": true,
 			"nextCursor": "<id:0:string>",
-			"perPage": 2
+			"perPage": 2,
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>",
+				"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"
+			}
 		}
 	},
 	{
@@ -984,7 +1000,6 @@
 					"proposerAddress": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
 					"description": "Pay vendor",
 					"createdAt": "<timestamp>",
-					"signatures": [],
 					"signerSets": [
 						{
 							"address": "<address:0>",
@@ -992,17 +1007,17 @@
 							"currentWeight": 0,
 							"members": [
 								{
-									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 									"weight": 1,
 									"order": 0
 								},
 								{
-									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 									"weight": 1,
 									"order": 1
 								},
 								{
-									"publicKey": "<publicKey:0>",
+									"address": "<address:1>",
 									"weight": 1,
 									"order": 2
 								}
@@ -1012,36 +1027,9 @@
 						}
 					],
 					"signerChange": null,
-					"events": {
-						"created": {
-							"id": "<eventId:1>",
-							"action": "proposal.created",
-							"actor": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
-							"subject": "<digest:1>",
-							"proof": {
-								"kind": "proposal.create",
-								"version": 1,
-								"signature": "<proofSignature:ed25519:0>"
-							},
-							"createdAt": "<timestamp>"
-						},
-						"proposer": {
-							"id": "<eventId:2>",
-							"action": "proposer.added",
-							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
-							"subject": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
-							"proof": {
-								"kind": "proposer.add",
-								"expiry": "<timestamp>",
-								"version": 1,
-								"signature": "<proofSignature:ed25519:1>"
-							},
-							"createdAt": "<timestamp>"
-						},
-						"cancelled": null
-					},
 					"executedVia": null,
-					"signerSetsStale": false
+					"signerSetsStale": false,
+					"signedBy": []
 				},
 				{
 					"digest": "<digest:0>",
@@ -1055,18 +1043,6 @@
 					"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 					"description": null,
 					"createdAt": "<timestamp>",
-					"signatures": [
-						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-							"signature": "<signature:ed25519:0>",
-							"signedAt": "<timestamp>"
-						},
-						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
-							"signature": "<signature:ed25519:1>",
-							"signedAt": "<timestamp>"
-						}
-					],
 					"signerSets": [
 						{
 							"address": "<address:0>",
@@ -1074,17 +1050,17 @@
 							"currentWeight": 2,
 							"members": [
 								{
-									"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+									"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 									"weight": 1,
 									"order": 0
 								},
 								{
-									"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+									"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 									"weight": 1,
 									"order": 1
 								},
 								{
-									"publicKey": "<publicKey:0>",
+									"address": "<address:1>",
 									"weight": 1,
 									"order": 2
 								}
@@ -1094,29 +1070,22 @@
 						}
 					],
 					"signerChange": null,
-					"events": {
-						"created": {
-							"id": "<eventId:0>",
-							"action": "proposal.created",
-							"actor": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
-							"subject": "<digest:0>",
-							"proof": {
-								"kind": "proposal.create",
-								"version": 1,
-								"signature": "<signature:ed25519:0>"
-							},
-							"createdAt": "<timestamp>"
-						},
-						"proposer": null,
-						"cancelled": null
-					},
 					"executedVia": "<address:0>",
-					"signerSetsStale": false
+					"signerSetsStale": false,
+					"signedBy": [
+						"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
+						"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c"
+					]
 				}
 			],
 			"hasNextPage": false,
 			"nextCursor": "<id:1:string>",
-			"perPage": 2
+			"perPage": 2,
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -1134,13 +1103,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": "Pay rent",
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:2>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -1148,17 +1110,17 @@
 					"currentWeight": 1,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -1168,6 +1130,14 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:2>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:3>",
@@ -1195,8 +1165,11 @@
 					"createdAt": "<timestamp>"
 				}
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -1224,7 +1197,6 @@
 			"proposerAddress": "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
 			"description": "Pay vendor",
 			"createdAt": "<timestamp>",
-			"signatures": [],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -1232,17 +1204,17 @@
 					"currentWeight": 0,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -1252,6 +1224,9 @@
 				}
 			],
 			"signerChange": null,
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [],
 			"events": {
 				"created": {
 					"id": "<eventId:1>",
@@ -1290,8 +1265,11 @@
 					"createdAt": "<timestamp>"
 				}
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{
@@ -1309,18 +1287,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:3>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
-					"signature": "<signature:ed25519:4>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -1328,17 +1294,17 @@
 					"currentWeight": 1,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -1352,11 +1318,23 @@
 				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
 				"labels": [
 					{
-						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"address": "0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7",
 						"label": "New key"
 					}
 				]
 			},
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:4>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:4>",
@@ -1373,8 +1351,12 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>",
+				"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"
+			}
 		}
 	},
 	{
@@ -1392,23 +1374,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:3>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
-					"signature": "<signature:ed25519:4>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
-					"signature": "<signature:ed25519:5>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -1416,17 +1381,17 @@
 					"currentWeight": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -1440,11 +1405,27 @@
 				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
 				"labels": [
 					{
-						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"address": "0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7",
 						"label": "New key"
 					}
 				]
 			},
+			"executedVia": null,
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:4>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:5>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:4>",
@@ -1461,8 +1442,12 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": null,
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>",
+				"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"
+			}
 		}
 	},
 	{
@@ -1480,23 +1465,6 @@
 			"proposerAddress": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 			"description": null,
 			"createdAt": "<timestamp>",
-			"signatures": [
-				{
-					"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
-					"signature": "<signature:ed25519:3>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
-					"signature": "<signature:ed25519:4>",
-					"signedAt": "<timestamp>"
-				},
-				{
-					"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
-					"signature": "<signature:ed25519:5>",
-					"signedAt": "<timestamp>"
-				}
-			],
 			"signerSets": [
 				{
 					"address": "<address:0>",
@@ -1504,17 +1472,17 @@
 					"currentWeight": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2
 						}
@@ -1528,11 +1496,27 @@
 				"adds": "0xa01067884859282178b4fd175ac7a99bc03fa305f26e89091d6fd3672cbac446",
 				"labels": [
 					{
-						"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+						"address": "0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7",
 						"label": "New key"
 					}
 				]
 			},
+			"executedVia": "<address:0>",
+			"signerSetsStale": false,
+			"signatures": [
+				{
+					"signature": "<signature:ed25519:3>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:4>",
+					"signedAt": "<timestamp>"
+				},
+				{
+					"signature": "<signature:ed25519:5>",
+					"signedAt": "<timestamp>"
+				}
+			],
 			"events": {
 				"created": {
 					"id": "<eventId:4>",
@@ -1549,8 +1533,12 @@
 				"proposer": null,
 				"cancelled": null
 			},
-			"executedVia": "<address:0>",
-			"signerSetsStale": false
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>",
+				"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"
+			}
 		}
 	},
 	{
@@ -1568,21 +1556,21 @@
 					"threshold": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0,
 							"answer": "accepted",
 							"label": "Ops key"
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1,
 							"answer": "accepted",
 							"label": null
 						},
 						{
-							"publicKey": "<publicKey:0>",
+							"address": "<address:1>",
 							"weight": 1,
 							"order": 2,
 							"answer": "accepted",
@@ -1598,21 +1586,21 @@
 					"threshold": 2,
 					"members": [
 						{
-							"publicKey": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+							"address": "0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f",
 							"weight": 1,
 							"order": 0,
 							"answer": "accepted",
 							"label": "Ops key"
 						},
 						{
-							"publicKey": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+							"address": "0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c",
 							"weight": 1,
 							"order": 1,
 							"answer": "accepted",
 							"label": null
 						},
 						{
-							"publicKey": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58",
+							"address": "0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7",
 							"weight": 1,
 							"order": 2,
 							"answer": "accepted",
@@ -1628,7 +1616,13 @@
 			"signerChangesEnabled": true,
 			"networksWithDifferentSigners": [],
 			"proposers": [],
-			"openSignerChange": null
+			"openSignerChange": null,
+			"publicKeys": {
+				"0x29dfbf688abce7ab43bb8e70cae158ae961196e721440f515482f8ba1684390f": "AIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+				"0x7799ea80594c35644321148485238c7a7a1c6549809e1795e6747c6d4da2504c": "AIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+				"<address:1>": "<publicKey:0>",
+				"0xa6ab0f1337bdb36bfd9733866e28f4aa0eec865a2bd8a4632f25456e5f02f0c7": "AMqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58"
+			}
 		}
 	},
 	{
@@ -1641,13 +1635,16 @@
 				{
 					"address": "<address:0>",
 					"name": "Treasury",
-					"publicKey": "<publicKey:0>",
+					"memberAddress": "<address:1>",
 					"signerSetAddress": "<address:0>",
 					"eventId": "<eventId:8>",
 					"removedAt": "<timestamp>",
 					"transactionDigest": "<digest:3>"
 				}
-			]
+			],
+			"publicKeys": {
+				"<address:1>": "<publicKey:0>"
+			}
 		}
 	},
 	{

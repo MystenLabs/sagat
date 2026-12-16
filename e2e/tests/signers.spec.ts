@@ -785,6 +785,9 @@ test.describe('overview and signers', () => {
 			await expect(
 				row.getByTestId('execute-proposal-button'),
 			).toHaveCount(0);
+			await expect(
+				row.getByTestId('proposal-already-signed'),
+			).toHaveCount(0);
 
 			const other = alice.proposalRow(ready.digest);
 			await expect(other).toHaveAttribute(
@@ -804,6 +807,9 @@ test.describe('overview and signers', () => {
 			await expect(
 				other.getByTestId('proposal-weight'),
 			).toHaveAttribute('data-current-weight', '2');
+			await expect(
+				other.getByTestId('proposal-already-signed'),
+			).toBeVisible();
 		});
 
 		await test.step('executing a ready proposal takes it off the list', async () => {
@@ -1278,7 +1284,11 @@ test.describe('overview and signers', () => {
 				2,
 			),
 			labels: [
-				{ publicKey: dave.publicKey, label: 'Dave' },
+				{
+					address: dave.address,
+					publicKey: dave.publicKey,
+					label: 'Dave',
+				},
 			],
 		});
 

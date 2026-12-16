@@ -38,6 +38,7 @@ import {
 import {
 	ApiTestFramework,
 	newUser,
+	occurrences,
 	refusal,
 	sign,
 } from './framework/api-test-framework';
@@ -95,6 +96,7 @@ describe('GET /v1/accounts', () => {
 				[k3, 'rejected', null],
 			] as const
 		).map(([user, answer, label], order) => ({
+			address: user.address,
 			publicKey: user.publicKey,
 			weight: 1,
 			order,
@@ -126,6 +128,12 @@ describe('GET /v1/accounts', () => {
 				},
 			],
 			removed: [],
+			publicKeys: Object.fromEntries(
+				[k1, k2, k3].map((user) => [
+					user.address,
+					user.publicKey,
+				]),
+			),
 		});
 		expect(
 			await refusal(session.v1.getAccounts('testnet')),
@@ -323,6 +331,7 @@ describe('GET /v1/accounts', () => {
 			{
 				address: account,
 				name: null,
+				memberAddress: users[0].address,
 				publicKey: users[0].publicKey,
 				signerSetAddress: account,
 				eventId: removal.id,
@@ -566,6 +575,7 @@ describe('GET /v1/accounts/:address', () => {
 			threshold: 2,
 			members: [
 				{
+					address: k1.address,
 					publicKey: k1.publicKey,
 					weight: 1,
 					order: 0,
@@ -573,6 +583,7 @@ describe('GET /v1/accounts/:address', () => {
 					label: 'Main',
 				},
 				{
+					address: k2.address,
 					publicKey: k2.publicKey,
 					weight: 1,
 					order: 1,
@@ -612,7 +623,43 @@ describe('GET /v1/accounts/:address', () => {
 					}),
 				},
 			],
+			publicKeys: {
+				[k1.address]: k1.publicKey,
+				[k2.address]: k2.publicKey,
+			},
 		});
+	});
+
+	test('an account read and the list carry each key once, in their tables', async () => {
+		const [k1, k2, k3] = [newUser(), newUser(), newUser()];
+		const session = await framework.connectedSession(k1);
+		const account = (
+			await session.createMultisig([k1, k2], 2)
+		).address;
+		// `k1` is in both sets, and the composition is an account of its own.
+		const composition = (
+			await session.createMultisig([k1, k3], 2)
+		).address;
+		await setAliases(account, 'localnet', [
+			account,
+			composition,
+		]);
+
+		for (const path of [
+			`/v1/accounts/${account}?network=localnet`,
+			'/v1/accounts?network=localnet',
+		]) {
+			const text = await (
+				await session.request(path)
+			).text();
+			expect(JSON.parse(text).publicKeys).toEqual({
+				[k1.address]: k1.publicKey,
+				[k2.address]: k2.publicKey,
+				[k3.address]: k3.publicKey,
+			});
+			for (const { publicKey } of [k1, k2, k3])
+				expect(occurrences(text, publicKey)).toBe(1);
+		}
 	});
 
 	test('names the other networks whose alias set differs, where an account whose set was removed is not listed', async () => {

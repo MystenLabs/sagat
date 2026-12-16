@@ -20,7 +20,6 @@ import {
 	toBase58,
 	toBase64,
 } from '@mysten/sui/utils';
-import { publicKeyFromSuiBytes } from '@mysten/sui/verify';
 import { type Page } from '@playwright/test';
 
 import { docsUrl } from '../../app/src/lib/docs';
@@ -126,10 +125,10 @@ function withBytes(
 	};
 }
 
-/** `account` with `patch` on `publicKey`'s member of the set at its own address. */
+/** `account` with `patch` on `address`'s member of the set at its own address. */
 function withMemberPatched<A extends Account>(
 	account: A,
-	publicKey: string,
+	address: string,
 	patch: Partial<AccountMember>,
 ): A {
 	return {
@@ -140,7 +139,7 @@ function withMemberPatched<A extends Account>(
 				? {
 						...set,
 						members: set.members.map((m) =>
-							m.publicKey === publicKey
+							m.address === address
 								? { ...m, ...patch }
 								: m,
 						),
@@ -375,7 +374,7 @@ test.describe('proposal integrity', () => {
 				signerSets: proposal.signerSets.map((set) => ({
 					...set,
 					members: set.members.map((m) =>
-						m.publicKey === bob.publicKey
+						m.address === bob.address
 							? { ...m, weight: 2 }
 							: m,
 					),
@@ -597,11 +596,10 @@ test.describe('proposal integrity', () => {
 			// Alice named as the proposer, with the external proposer's created event.
 			({ proposal, bob }) => ({
 				...proposal,
-				proposerAddress: publicKeyFromSuiBytes(
+				proposerAddress:
 					proposal.signerSets[0].members.find(
-						(m) => m.publicKey !== bob.publicKey,
-					)!.publicKey,
-				).toSuiAddress(),
+						(m) => m.address !== bob.address,
+					)!.address,
 			}),
 		);
 		await expectRefused(opened, 'proposer');
@@ -640,7 +638,7 @@ test.describe('proposal integrity', () => {
 		// Only the set at the account's address changes, the one set it has.
 		const tamper = <A extends Account>(account: A): A =>
 			account.address === multisig.address
-				? withMemberPatched(account, bob.publicKey, {
+				? withMemberPatched(account, bob.address, {
 						weight: 2,
 					})
 				: account;
@@ -870,9 +868,15 @@ test.describe('proposal integrity', () => {
 					(await response.json()) as AccountDetails;
 				await route.fulfill({
 					response,
-					json: withMemberPatched(account, bob.publicKey, {
-						publicKey: carol.publicKey,
-					}),
+					json: {
+						...withMemberPatched(account, bob.address, {
+							address: carol.address,
+						}),
+						publicKeys: {
+							...account.publicKeys,
+							[carol.address]: carol.publicKey,
+						},
+					},
 				});
 			},
 		);

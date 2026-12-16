@@ -71,7 +71,7 @@ const members = (signers: (typeof maya)[]) =>
 
 // A pending proposal for a 2-of-4 account that Daniel proposed and
 // signed, counted against its one signer set; `signedBy` replaces its
-// signatures.
+// signatures and its signers.
 function proposal({
 	threshold = 2,
 	signedBy = [daniel],
@@ -85,6 +85,10 @@ function proposal({
 		publicKey: s.publicKey,
 		signature: 'sig',
 	}));
+	const signers = signedBy.map((s) => ({
+		address: s.address,
+		publicKey: s.publicKey,
+	}));
 	const set = { threshold, members: members(SIGNERS) };
 	return {
 		...v1Proposal({
@@ -93,10 +97,11 @@ function proposal({
 			description: 'Fund payroll',
 			createdAt: CREATED_AT,
 			signatures,
+			signedBy: signers,
 			signerSets: [listedSet({ ...set, address: '0x1' })],
 		}),
 		checkedSignerSets: countSignerSets(
-			{ signatures, accountAddress: '0x1' },
+			{ signedBy: signers, accountAddress: '0x1' },
 			[{ set, address: '0x1' }],
 			null,
 		),

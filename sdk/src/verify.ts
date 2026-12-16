@@ -28,7 +28,7 @@ import type {
 	ProposalSignature,
 	PublicProposal,
 } from './types.js';
-import type * as v1 from './v1/schemas.js';
+import type * as v1 from './v1/index.js';
 
 /** `unverified`: no proof, or one this SDK can't check; `invalid`: it doesn't match. */
 export type ProofStatus =

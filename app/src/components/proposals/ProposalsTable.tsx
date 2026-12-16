@@ -8,7 +8,7 @@ import { usePodAliasSet } from '@/hooks/useAliasSets';
 import { useEpochInfo } from '@/hooks/useEpochInfo';
 import {
 	isProposalExpired,
-	type CountedProposal,
+	type CountedListItem,
 } from '@/lib/proposalUtils';
 import { podLabels } from '@/lib/signers';
 import { type MultisigWithMembersForPublicKey } from '@/lib/types';
@@ -49,7 +49,7 @@ export function ProposalsTable({
 	testId,
 }: {
 	multisig: MultisigWithMembersForPublicKey;
-	proposals: CountedProposal[];
+	proposals: CountedListItem[];
 	variant: ProposalsTableVariant;
 	loading: boolean;
 	error: unknown;

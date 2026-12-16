@@ -498,6 +498,48 @@ test.describe('proposals', () => {
 		).toHaveCount(0);
 	});
 
+	test('a ready row whose proposal a co-signer has just cancelled refuses to execute', async ({
+		createActor,
+		createIdentity,
+		chain,
+	}) => {
+		const alice = await createActor('alice');
+		const bob = createIdentity('bob');
+		const multisig = await setupMultisig({
+			creator: alice,
+			members: [bob],
+			threshold: 2,
+		});
+		await chain.fund(multisig.address);
+		const recipient = randomAddress();
+		const proposal = await proposeTransfer(chain, alice, {
+			multisigAddress: multisig.address,
+			recipient,
+			amount: MIST_PER_SUI,
+		});
+		await signProposal(bob, proposal);
+
+		await alice.signIn();
+		await alice.openProposalsTab('ready');
+		const row = alice.proposalRow(proposal.digest);
+		await expect(row).toHaveAttribute(
+			'data-status',
+			'ready',
+		);
+		// The list was just read, so its next poll is most of 30 s away.
+		await cancelProposal(bob, proposal);
+
+		await row
+			.getByTestId('execute-proposal-button')
+			.click();
+		await expect(
+			toast(alice.page, 'error').filter({
+				hasText: content.toasts.proposalExecuteFailed,
+			}),
+		).toContainText(content.proposal.execute.notPending);
+		expect(await chain.balance(recipient)).toBe(0n);
+	});
+
 	test('pending proposals show when they expire', async ({
 		createActor,
 		createIdentity,

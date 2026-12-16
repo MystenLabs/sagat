@@ -17,7 +17,7 @@ import {
 	pendingFilter,
 	proposalStatusKey,
 	toProposalCardInput,
-	type CountedProposal,
+	type CountedListItem,
 } from '../lib/proposalUtils';
 import { usePodAliasSet } from './useAliasSets';
 import { useEpochInfo } from './useEpochInfo';
@@ -130,7 +130,7 @@ export function useProposalsQueries({
 	const publicKey = currentAddress?.publicKey;
 	const signerAddress = currentAddress?.address;
 	const classifyPending = useMemo(
-		() => (proposal: CountedProposal) =>
+		() => (proposal: CountedListItem) =>
 			pendingFilter(proposal, {
 				publicKey,
 				epochInfo,

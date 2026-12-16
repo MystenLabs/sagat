@@ -10,14 +10,16 @@ import {
 	type SagatClientOptions,
 } from '../client.js';
 import {
-	AccountDetailsSchema,
-	AccountListSchema,
+	AccountDetailsResponse,
+	AccountListResponse,
+	InvitationListResponse,
+	ProposalListResponse,
+	ProposalResponse,
+} from './public-keys.js';
+import {
 	AccountProposerRemovalSchema,
 	ErrorBodySchema,
 	InvitationAnswerSchema,
-	InvitationListSchema,
-	ProposalListSchema,
-	ProposalSchema,
 	SuccessSchema,
 	type AccountProposerRequest,
 	type CreateProposalRequest,
@@ -65,11 +67,15 @@ export class SagatV1Client {
 		network,
 		...body
 	}: CreateProposalRequest & { network: Network }) {
-		return this.#request(ProposalSchema, '/v1/proposals', {
-			method: 'POST',
-			query: { network },
-			body,
-		});
+		return this.#request(
+			ProposalResponse,
+			'/v1/proposals',
+			{
+				method: 'POST',
+				query: { network },
+				body,
+			},
+		);
 	}
 
 	/** A page of an account's proposals on the network, newest first. */
@@ -87,7 +93,7 @@ export class SagatV1Client {
 		perPage?: number;
 	}) {
 		return this.#request(
-			ProposalListSchema,
+			ProposalListResponse,
 			'/v1/proposals',
 			{
 				query: {
@@ -108,7 +114,7 @@ export class SagatV1Client {
 	/** A proposal by its transaction digest. */
 	getProposalByDigest(digest: string) {
 		return this.#request(
-			ProposalSchema,
+			ProposalResponse,
 			`/v1/proposals/${encodeURIComponent(digest)}`,
 		);
 	}
@@ -116,7 +122,7 @@ export class SagatV1Client {
 	/** Adds a signature over the proposal's transaction. */
 	voteForProposal(digest: string, body: SignatureRequest) {
 		return this.#request(
-			ProposalSchema,
+			ProposalResponse,
 			`/v1/proposals/${encodeURIComponent(digest)}/vote`,
 			{ method: 'POST', body },
 		);
@@ -125,7 +131,7 @@ export class SagatV1Client {
 	/** Cancels a proposal, signed with `PersonalMessages.cancelProposal`. */
 	cancelProposal(digest: string, body: SignatureRequest) {
 		return this.#request(
-			ProposalSchema,
+			ProposalResponse,
 			`/v1/proposals/${encodeURIComponent(digest)}/cancel`,
 			{ method: 'POST', body },
 		);
@@ -134,7 +140,7 @@ export class SagatV1Client {
 	/** Records the on-chain outcome of a proposal's transaction. */
 	verifyProposalByDigest(digest: string) {
 		return this.#request(
-			ProposalSchema,
+			ProposalResponse,
 			`/v1/proposals/${encodeURIComponent(digest)}/verify`,
 			{ method: 'POST' },
 		);
@@ -143,7 +149,7 @@ export class SagatV1Client {
 	/** The accounts the caller's keys have accepted on the network, and the ones a key was removed from. */
 	getAccounts(network: Network) {
 		return this.#request(
-			AccountListSchema,
+			AccountListResponse,
 			'/v1/accounts',
 			{
 				query: { network },
@@ -154,7 +160,7 @@ export class SagatV1Client {
 	/** An account, for a key of one of its acting signer sets on the network. */
 	getAccount(address: string, network: Network) {
 		return this.#request(
-			AccountDetailsSchema,
+			AccountDetailsResponse,
 			`/v1/accounts/${encodeURIComponent(address)}`,
 			{ query: { network } },
 		);
@@ -168,7 +174,7 @@ export class SagatV1Client {
 		}: { showRejected?: boolean } = {},
 	) {
 		return this.#request(
-			InvitationListSchema,
+			InvitationListResponse,
 			'/v1/invitations',
 			{
 				query: showRejected

@@ -184,18 +184,6 @@ const proposalProgress = (
 	};
 };
 
-const checkedProposal = (
-	proposal: ProposalWithSignatures,
-	signers: AccountSigners,
-	events: ProposalEvents,
-	signerSetsStale: boolean,
-	signerChange?: ProposalProgress['signerChange'],
-): CheckedProposal => ({
-	...proposalProgress(proposal, signers, signerChange),
-	events,
-	signerSetsStale,
-});
-
 // No legacy route serves a signer change: it is a `/v1` feature.
 const refuseSignerChangeUnder = (
 	scopeKind: SignerScopeKind,
@@ -1201,7 +1189,9 @@ export type CheckedProposal = ProposalProgress & {
 // A page of an account's proposals under the acting scope, each counted against the sets that act now.
 export const listAccountProposals = async (
 	input: ListInput & { network: SuiNetwork },
-): Promise<PaginatedResponse<CheckedProposal>> => {
+): Promise<
+	PaginatedResponse<Omit<CheckedProposal, 'events'>>
+> => {
 	const signerSetsStale =
 		(await isAccount(input.multisigAddress)) &&
 		!(await refreshForRead(
@@ -1218,19 +1208,12 @@ export const listAccountProposals = async (
 	if (!signers || !signsFor(signers, keys, true))
 		throw notAcceptedSignerError(signers, keys);
 	const page = await getProposalsByAccountAddress(input);
-	const events = await getProposalEvents(
-		page.data.map((p) => p.id),
-	);
 	return {
 		...page,
-		data: page.data.map((proposal) =>
-			checkedProposal(
-				proposal,
-				signers,
-				events.get(proposal.id) ?? NO_EVENTS,
-				signerSetsStale,
-			),
-		),
+		data: page.data.map((proposal) => ({
+			...proposalProgress(proposal, signers),
+			signerSetsStale,
+		})),
 	};
 };
 
@@ -1262,11 +1245,9 @@ export const getProposalByDigest = async (
 		getProposalEvents([proposal.id]),
 	]);
 
-	return checkedProposal(
-		proposal,
-		signers,
-		events.get(proposal.id) ?? NO_EVENTS,
+	return {
+		...proposalProgress(proposal, signers, stored),
+		events: events.get(proposal.id) ?? NO_EVENTS,
 		signerSetsStale,
-		stored,
-	);
+	};
 };

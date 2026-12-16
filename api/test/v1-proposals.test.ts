@@ -32,12 +32,14 @@ import { db } from '../src/db';
 import { SchemaProposals } from '../src/db/schema';
 import { ApiAuthError, CommonErrors } from '../src/errors';
 import { mirroredAliasSet } from '../src/services/signers.service';
+import { parsePublicKey } from '../src/utils/pubKey';
 import {
 	ApiTestFramework,
 	buildTransfer,
 	errorOf,
 	executeProposal,
 	newUser,
+	occurrences,
 	refusal,
 	sendCoins,
 	sign,
@@ -61,6 +63,22 @@ import { insertProposal } from './setup/v1-proposals';
 
 setupSharedTestEnvironment();
 setDefaultTimeout(60_000);
+
+/** A legacy member as the client returns it on a `/v1` signer set. */
+const memberOf = ({
+	publicKey,
+	weight,
+	order,
+}: {
+	publicKey: string;
+	weight: number;
+	order: number;
+}) => ({
+	address: parsePublicKey(publicKey).toSuiAddress(),
+	publicKey,
+	weight,
+	order,
+});
 
 describe('GET /v1/proposals/:digest', () => {
 	let framework: ApiTestFramework;
@@ -121,9 +139,16 @@ describe('GET /v1/proposals/:digest', () => {
 			createdAt: expect.any(String),
 			signatures: [
 				{
+					address: users[0].address,
 					publicKey: users[0].publicKey,
 					signature: expect.any(String),
 					signedAt: expect.any(String),
+				},
+			],
+			signedBy: [
+				{
+					address: users[0].address,
+					publicKey: users[0].publicKey,
 				},
 			],
 			signerSets: [
@@ -131,11 +156,7 @@ describe('GET /v1/proposals/:digest', () => {
 					address: multisig.address,
 					threshold: 2,
 					currentWeight: 1,
-					members: multisig.members.map((member) => ({
-						publicKey: member.publicKey,
-						weight: member.weight,
-						order: member.order,
-					})),
+					members: multisig.members.map(memberOf),
 					acting: true,
 					original: true,
 				},
@@ -148,6 +169,9 @@ describe('GET /v1/proposals/:digest', () => {
 			executedVia: null,
 			signerSetsStale: false,
 			signerChange: null,
+			publicKeys: Object.fromEntries(
+				users.map((user) => [user.address, user.publicKey]),
+			),
 		});
 	});
 
@@ -197,6 +221,41 @@ describe('GET /v1/proposals/:digest', () => {
 		expect(Date.parse(voter ?? '')).toBeGreaterThanOrEqual(
 			Date.parse(voted.createdAt),
 		);
+	});
+
+	test('a proposal carries each key once, in its table', async () => {
+		const { users, multisig, created } =
+			await proposeRent();
+		// `users[0]` is in both acting sets.
+		const k3 = newUser();
+		const composition = await session.createMultisig(
+			[users[0], k3],
+			2,
+		);
+		await setAliases(multisig.address, 'localnet', [
+			multisig.address,
+			composition.address,
+		]);
+		await session.voteOnProposal(
+			users[1],
+			created.digest,
+			created.transactionBytes,
+		);
+
+		const text = await (
+			await session.request(
+				`/v1/proposals/${created.digest}`,
+			)
+		).text();
+
+		const keys = [...users, k3];
+		expect(JSON.parse(text).publicKeys).toEqual(
+			Object.fromEntries(
+				keys.map((user) => [user.address, user.publicKey]),
+			),
+		);
+		for (const { publicKey } of keys)
+			expect(occurrences(text, publicKey)).toBe(1);
 	});
 
 	test('a well-formed digest with no proposal is a 404', async () => {
@@ -319,11 +378,7 @@ describe('GET /v1/proposals/:digest counts per acting set', () => {
 		address: multisig.address,
 		threshold: multisig.threshold,
 		currentWeight,
-		members: multisig.members.map((member) => ({
-			publicKey: member.publicKey,
-			weight: member.weight,
-			order: member.order,
-		})),
+		members: multisig.members.map(memberOf),
 		acting: true,
 		original,
 	});
@@ -535,14 +590,14 @@ describe('GET /v1/proposals/:digest counts per acting set', () => {
 
 		for (const proposal of [read, listed]) {
 			expect(
-				proposal.signatures.map((s) => s.publicKey),
+				proposal.signedBy.map((s) => s.publicKey),
 			).toEqual(
 				expect.arrayContaining([
 					k1.publicKey,
 					k2.publicKey,
 				]),
 			);
-			expect(proposal.signatures).toHaveLength(2);
+			expect(proposal.signedBy).toHaveLength(2);
 			expect(proposal.signerSets).toEqual([
 				setOf(changed, 2),
 				removedOriginal(account),
@@ -598,9 +653,10 @@ describe('/v1 proposal writes, the list and verify on the chain', () => {
 		const created = await response.json();
 
 		expect(response.status).toBe(201);
-		expect(created).toEqual(
-			await client.getProposalByDigest(created.digest),
+		const read = await session.request(
+			`/v1/proposals/${created.digest}`,
 		);
+		expect(created).toEqual(await read.json());
 		const notCanonical = await session.post(
 			'/v1/proposals?network=localnet',
 			{
@@ -629,6 +685,69 @@ describe('/v1 proposal writes, the list and verify on the chain', () => {
 		expect(list.accountAddress).toBe(address);
 		expect(list.proposals.map((p) => p.digest)).toEqual([
 			created.digest,
+		]);
+	});
+
+	test('the list carries each key once for all its proposals, and names who signed each in place of its signatures', async () => {
+		const { k1, k2, address } = await createAccount();
+		const transfers = await Promise.all(
+			(await gasCoins(address, 2)).map((gasCoin) =>
+				buildTransfer(address, { gasCoin }),
+			),
+		);
+		const signedByBoth = await session.createProposal(
+			k1,
+			address,
+			'localnet',
+			transfers[0],
+		);
+		await session.voteOnProposal(
+			k2,
+			signedByBoth.digest,
+			signedByBoth.transactionBytes,
+		);
+		const signedByK2 = await session.createProposal(
+			k2,
+			address,
+			'localnet',
+			transfers[1],
+		);
+
+		const text = await (
+			await session.request(
+				`/v1/proposals?accountAddress=${address}&network=localnet`,
+			)
+		).text();
+		const list = JSON.parse(text);
+
+		expect(list.publicKeys).toEqual({
+			[k1.address]: k1.publicKey,
+			[k2.address]: k2.publicKey,
+		});
+		for (const { publicKey } of [k1, k2])
+			expect(occurrences(text, publicKey)).toBe(1);
+		const reads = await Promise.all(
+			[signedByBoth, signedByK2].map(({ digest }) =>
+				client.getProposalByDigest(digest),
+			),
+		);
+		const signatures = reads.flatMap((r) => r.signatures);
+		expect(signatures).toHaveLength(3);
+		for (const { signature } of signatures)
+			expect(text).not.toContain(signature);
+		// Newest first.
+		expect(list.proposals).toMatchObject([
+			{
+				digest: signedByK2.digest,
+				signedBy: [k2.address],
+			},
+			{
+				digest: signedByBoth.digest,
+				signedBy: expect.arrayContaining([
+					k1.address,
+					k2.address,
+				]),
+			},
 		]);
 	});
 

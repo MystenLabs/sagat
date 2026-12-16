@@ -197,7 +197,11 @@ describe('POST /v1/proposals with a signer change', () => {
 
 		expect(created.status).toBe('PENDING');
 		expect(created.signerChange?.labels).toEqual([
-			{ publicKey: k4.publicKey, label: 'Dee' },
+			{
+				address: k4.address,
+				publicKey: k4.publicKey,
+				label: 'Dee',
+			},
 		]);
 		const labelsAs = async (reader: TestSession) =>
 			(await reader.v1.getProposalByDigest(created.digest))

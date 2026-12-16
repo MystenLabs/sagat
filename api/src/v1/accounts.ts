@@ -39,6 +39,7 @@ import {
 	toV1Account,
 	toV1AccountProposer,
 	toV1RemovedAccount,
+	withPublicKeys,
 } from './serializers';
 
 const addressParams = z.object({
@@ -176,11 +177,15 @@ export const accountRoutes = (app: V1App) => {
 			callerKeys: c.get('publicKeys'),
 			network,
 		});
-		return {
+		return withPublicKeys((addressOf) => ({
 			network,
-			accounts: accounts.map(toV1Account),
-			removed: removed.map(toV1RemovedAccount),
-		};
+			accounts: accounts.map((account) =>
+				toV1Account(account, addressOf),
+			),
+			removed: removed.map((account) =>
+				toV1RemovedAccount(account, addressOf),
+			),
+		}));
 	});
 
 	defineRoute(app, getAccountRoute, async (c) => {
@@ -191,15 +196,15 @@ export const accountRoutes = (app: V1App) => {
 			networks: SUPPORTED_NETWORKS,
 			callerKeys: c.get('publicKeys'),
 		});
-		return {
-			...toV1Account(account),
+		return withPublicKeys((addressOf) => ({
+			...toV1Account(account, addressOf),
 			network,
 			signerChangesEnabled: account.signerChangesEnabled,
 			networksWithDifferentSigners:
 				account.networksWithDifferentSigners,
 			proposers: account.proposers.map(toV1AccountProposer),
 			openSignerChange: account.openSignerChange,
-		};
+		}));
 	});
 
 	defineRoute(app, listInvitationsRoute, async (c) => {
@@ -209,10 +214,12 @@ export const accountRoutes = (app: V1App) => {
 			network,
 			showRejected: showRejected === 'true',
 		});
-		return {
+		return withPublicKeys((addressOf) => ({
 			network,
-			invitations: invitations.map(toV1Account),
-		};
+			invitations: invitations.map((account) =>
+				toV1Account(account, addressOf),
+			),
+		}));
 	});
 
 	for (const [answer, given] of [
