@@ -36,7 +36,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:15.20@sha256:3b20550d48c2ef3e63b1ad306b2189e13cea84344278a91d40ad1ece79ccea81
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_USER: sagat
           POSTGRES_PASSWORD: sagat
