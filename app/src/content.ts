@@ -24,18 +24,6 @@ const SIGNERS_REFUSED = {
 		`These signers don’t control this pod on ${network}.`,
 };
 
-/** A key's type by its signature scheme. */
-const keyType = (scheme: SignatureScheme) =>
-	({
-		ED25519: 'Ed25519',
-		Secp256k1: 'Secp256k1',
-		Secp256r1: 'Secp256r1',
-		MultiSig: 'Multisig',
-		ZkLogin: 'zkLogin',
-		Passkey: 'Passkey',
-		MLDSA65: 'ML-DSA-65',
-	})[scheme];
-
 /** An empty proposals tab, under its title. */
 const IN_THIS_STATE =
 	'Proposals in this state show up here.';
@@ -122,6 +110,7 @@ export const content = {
 			suiAddress: 'Sui address',
 			address: 'Address',
 			publicKey: 'Public key',
+			keyType: 'Key type',
 			network: 'Network',
 			status: 'Status',
 			owner: 'Owner',
@@ -158,7 +147,16 @@ export const content = {
 			`Simulation failed${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
 		unknownKey: 'Unknown key',
 		/** A key's type by its signature scheme: the Me page, the signers list and the Signature Analyzer. */
-		keyType,
+		keyType: (scheme: SignatureScheme) =>
+			({
+				ED25519: 'Ed25519',
+				Secp256k1: 'Secp256k1',
+				Secp256r1: 'Secp256r1',
+				MultiSig: 'Multisig',
+				ZkLogin: 'zkLogin',
+				Passkey: 'Passkey',
+				MLDSA65: 'ML-DSA-65',
+			})[scheme],
 		/** A pod's transaction can't build without SUI for gas. */
 		noGas:
 			'This pod has no SUI to pay gas. Send it some SUI first.',
@@ -309,7 +307,6 @@ export const content = {
 		/** The connect prompt's line on this page, before a wallet is connected. */
 		connect:
 			'Connect the wallet you’ll sign with to see its public key.',
-		keyType: 'Key type',
 		signIn:
 			'Sign in to Pods so anyone can find your key from your address.',
 		signedIn:
@@ -1298,9 +1295,6 @@ export const content = {
 		columns: {
 			invitation: 'Invitation',
 		},
-		/** Over the whole address when a signer's short address is hovered or focused. */
-		keyTypeTooltip: (scheme: SignatureScheme) =>
-			`${keyType(scheme)} key`,
 		openPod: 'Open pod',
 		/** The pod's original signers when they don't act on the selected network. */
 		original: {

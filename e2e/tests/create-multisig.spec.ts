@@ -284,21 +284,27 @@ test('an ML-DSA-65 signer and an Ed25519 signer create a pod and execute a trans
 		page.getByTestId('multisig-detail'),
 	).toHaveAttribute('data-multisig-address', address);
 	await page.getByTestId('multisig-tab-signers').click();
-	// Hovering a signer's address names its key type.
+	// Hovering a signer's address shows its key details.
 	for (const [signer, keyType] of [
-		[alice, 'ML-DSA-65 key'],
-		[bob, 'Ed25519 key'],
+		[alice, 'ML-DSA-65'],
+		[bob, 'Ed25519'],
 	] as const) {
 		await alice
 			.memberItem(signer.address)
 			.locator(`[data-address="${signer.address}"]`)
 			.hover();
+		const details = page
+			.getByTestId('address-details')
+			.filter({ hasText: signer.address });
 		await expect(
-			page
-				.getByTestId('address-popup')
-				.filter({ hasText: signer.address })
-				.getByTestId('address-note'),
+			details.getByTestId('signer-key-type'),
 		).toHaveText(keyType);
+		await expect(
+			details.getByTestId('signer-key-address'),
+		).toHaveText(signer.address);
+		await expect(
+			details.getByTestId('signer-public-key-copy'),
+		).toBeVisible();
 	}
 
 	await acceptInvitation(bob, address);

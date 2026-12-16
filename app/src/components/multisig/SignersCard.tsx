@@ -17,6 +17,7 @@ import {
 	tableHeadRowClass,
 	tableRowClass,
 } from '../ui/table';
+import { SignerKeyDetails } from './SignerKeyDetails';
 import { SignerName } from './SignerName';
 import { SignerStatusChip } from './SignerStatusChip';
 
@@ -134,9 +135,14 @@ export function SignersTable({
 									markerStyle="parens"
 									copy
 									labelTestId="member-label"
-									addressNote={
-										row.scheme &&
-										COPY.keyTypeTooltip(row.scheme)
+									addressDetails={
+										row.address && (
+											<SignerKeyDetails
+												address={row.address}
+												publicKey={row.member.publicKey}
+												scheme={row.scheme}
+											/>
+										)
 									}
 								/>
 							</div>

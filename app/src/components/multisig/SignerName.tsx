@@ -63,7 +63,7 @@ export function SignerName({
 	full = false,
 	labelTestId,
 	badge,
-	addressNote,
+	addressDetails,
 }: {
 	label: string | null;
 	address?: string;
@@ -82,8 +82,8 @@ export function SignerName({
 	labelTestId?: string;
 	/** A chip after the name. */
 	badge?: ReactNode;
-	/** A line above the whole address in the short address's popup. */
-	addressNote?: string;
+	/** A card in place of the short address's whole-address popup. */
+	addressDetails?: ReactNode;
 }) {
 	const s = SIZES[size];
 	// The space keeps "Alice (you)" readable as text; the gap spaces it.
@@ -128,7 +128,7 @@ export function SignerName({
 					>
 						<ShortAddress
 							address={address}
-							note={addressNote}
+							details={addressDetails}
 							className={cn('font-mono', s.bareAddress)}
 						/>
 						{copyButton}
@@ -180,7 +180,7 @@ export function SignerName({
 				>
 					<ShortAddress
 						address={address}
-						note={addressNote}
+						details={addressDetails}
 					/>
 					{copyButton}
 				</span>

@@ -72,7 +72,7 @@ export function MePage() {
 						</Row>
 						{key && (
 							<>
-								<Row label={COPY.keyType}>
+								<Row label={FIELDS.keyType}>
 									<span
 										className="text-14"
 										data-testid="me-key-type"
