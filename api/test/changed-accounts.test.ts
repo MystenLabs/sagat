@@ -14,13 +14,9 @@ import {
 import { eq } from 'drizzle-orm';
 
 import { db } from '../src/db';
-import {
-	SchemaAccountAliasState,
-	SchemaProposalSignatures,
-} from '../src/db/schema';
+import { SchemaAccountAliasState } from '../src/db/schema';
 import { ServedByV1OnlyError } from '../src/errors';
 import { createAliasSetLoaders } from '../src/loaders/alias-set.loader';
-import { registerPublicKeyStrings } from '../src/services/addresses.service';
 import {
 	listChangedAccounts,
 	refuseChangedAccount,
@@ -244,33 +240,5 @@ describe('changed accounts', () => {
 		expect(await legacyConnections(session)).toContain(
 			cast.A,
 		);
-	});
-
-	// Such a signature comes from a set that acted before the pod went back to its original one.
-	test('refuses an Ed25519 account on the legacy routes once a proposal carries an ML-DSA-65 signature', async () => {
-		const { session, users, multisig } =
-			await framework.createFundedVerifiedMultisig(2, 2);
-		const proposal = await session.proposeTransfer(
-			users[0],
-			multisig.address,
-		);
-		const mldsa = newMldsaUser();
-		await registerPublicKeyStrings([mldsa.publicKey]);
-		await db.insert(SchemaProposalSignatures).values({
-			proposalId: proposal.id,
-			publicKey: mldsa.publicKey,
-			signature: await signedBy(
-				mldsa,
-				proposal.transactionBytes,
-			),
-		});
-
-		expect(
-			(
-				await session.request(
-					`/multisig/${multisig.address}`,
-				)
-			).status,
-		).toBe(409);
 	});
 });

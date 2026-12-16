@@ -5,16 +5,12 @@
 // They also refuse an account with an ML-DSA-65 signer, a key the legacy frontend cannot read.
 
 import { SIGNATURE_SCHEME_TO_FLAG } from '@mysten/sui/cryptography';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, inArray, sql } from 'drizzle-orm';
 import { type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../db';
 import { SUPPORTED_NETWORKS } from '../db/env';
-import {
-	SchemaProposals,
-	SchemaProposalSignatures,
-	SchemaSignerSetMembers,
-} from '../db/schema';
+import { SchemaSignerSetMembers } from '../db/schema';
 import { ServedByV1OnlyError } from '../errors';
 import {
 	aliasSetLoaders,
@@ -27,14 +23,13 @@ import {
 	requireFreshAliases,
 	waitForAliasReads,
 } from './aliases.service';
-import { signerChangeIn } from './signer-changes.service';
 import { changedAccounts } from './signers.service';
 
 // A stored key is base64 and starts with its flag byte.
 const isMldsaKey = (publicKey: AnyPgColumn) =>
 	sql`get_byte(decode(${publicKey}, 'base64'), 0) = ${SIGNATURE_SCHEME_TO_FLAG.MLDSA65}`;
 
-// The accounts with an ML-DSA-65 key in their original set, or on a signature of a proposal that is no signer change.
+// The accounts with an ML-DSA-65 key in their original set.
 const accountsWithMldsaSigners = async (
 	accountAddresses: string[],
 ): Promise<Set<string>> => {
@@ -52,38 +47,7 @@ const accountsWithMldsaSigners = async (
 				isMldsaKey(SchemaSignerSetMembers.publicKey),
 			),
 		);
-	const found = new Set(members.map((row) => row.account));
-	const others = accountAddresses.filter(
-		(account) => !found.has(account),
-	);
-	if (others.length === 0) return found;
-	const signed = await db
-		.selectDistinct({
-			account: SchemaProposals.accountAddress,
-			transactionBytes: SchemaProposals.transactionBytes,
-		})
-		.from(SchemaProposals)
-		.innerJoin(
-			SchemaProposalSignatures,
-			eq(
-				SchemaProposalSignatures.proposalId,
-				SchemaProposals.id,
-			),
-		)
-		.where(
-			and(
-				inArray(SchemaProposals.accountAddress, others),
-				isMldsaKey(SchemaProposalSignatures.publicKey),
-			),
-		);
-	// The legacy routes never serve a signer change.
-	for (const { account, transactionBytes } of signed)
-		if (
-			!found.has(account) &&
-			signerChangeIn(transactionBytes) === null
-		)
-			found.add(account);
-	return found;
+	return new Set(members.map((row) => row.account));
 };
 
 type ChangedAccountOptions = {
