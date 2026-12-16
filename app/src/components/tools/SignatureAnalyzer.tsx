@@ -30,6 +30,7 @@ import {
 } from './parts';
 
 const FIELDS = content.common.fields;
+const ACTIONS = content.common.actions;
 const COPY = content.tools.signatureAnalyzer;
 
 interface SignaturePubkeyPair {
@@ -253,7 +254,7 @@ function MultiSigDetails({
 						>
 							<Copyable
 								value={signature.serializedSignature}
-								label={content.common.actions.copySignature}
+								label={ACTIONS.copySignature}
 								testId="signature-copy"
 							/>
 						</DetailRow>
@@ -294,7 +295,7 @@ function SingleSignature({
 			<DetailRow label={FIELDS.signature}>
 				<Copyable
 					value={signature.serializedSignature}
-					label={content.common.actions.copySignature}
+					label={ACTIONS.copySignature}
 					testId="signature-copy"
 				/>
 			</DetailRow>
