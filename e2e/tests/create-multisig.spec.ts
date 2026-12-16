@@ -283,6 +283,23 @@ test('an ML-DSA-65 signer and an Ed25519 signer create a pod and execute a trans
 	await expect(
 		page.getByTestId('multisig-detail'),
 	).toHaveAttribute('data-multisig-address', address);
+	await page.getByTestId('multisig-tab-signers').click();
+	// Hovering a signer's address names its key type.
+	for (const [signer, keyType] of [
+		[alice, 'ML-DSA-65 key'],
+		[bob, 'Ed25519 key'],
+	] as const) {
+		await alice
+			.memberItem(signer.address)
+			.locator(`[data-address="${signer.address}"]`)
+			.hover();
+		await expect(
+			page
+				.getByTestId('address-popup')
+				.filter({ hasText: signer.address })
+				.getByTestId('address-note'),
+		).toHaveText(keyType);
+	}
 
 	await acceptInvitation(bob, address);
 	await chain.fund(address);

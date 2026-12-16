@@ -77,7 +77,7 @@ export function MePage() {
 										className="text-14"
 										data-testid="me-key-type"
 									>
-										{COPY.schemeName(key.scheme)}
+										{content.common.keyType(key.scheme)}
 									</span>
 								</Row>
 								{/* Too long to print; the button below copies it. */}

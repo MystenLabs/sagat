@@ -38,11 +38,14 @@ export function ShortAddress({
 	explorerUrl,
 	className,
 	children,
+	note,
 }: {
 	address: string;
 	explorerUrl?: string | null;
 	className?: string;
 	children?: ReactNode;
+	/** A line above the whole address, such as the key's type. */
+	note?: string;
 }) {
 	return (
 		<Popover>
@@ -66,7 +69,19 @@ export function ShortAddress({
 					'max-w-[calc(100vw-2rem)] gap-2 pr-1.5 font-mono text-11 break-all ring-0 duration-150',
 				)}
 			>
-				{address}
+				{note ? (
+					<span className="flex min-w-0 flex-col gap-0.5">
+						<span
+							className="font-sans text-12"
+							data-testid="address-note"
+						>
+							{note}
+						</span>
+						{address}
+					</span>
+				) : (
+					address
+				)}
 				<CopyButton
 					value={address}
 					className={popupButtonClass}

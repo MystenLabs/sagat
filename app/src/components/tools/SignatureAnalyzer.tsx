@@ -120,10 +120,14 @@ function DetailRow({
 	);
 }
 
-function SchemeChip({ scheme }: { scheme: string }) {
+function SchemeChip({
+	scheme,
+}: {
+	scheme: SignatureScheme;
+}) {
 	return (
-		<Chip variant="tag" className="font-mono">
-			{scheme}
+		<Chip variant="tag">
+			{content.common.keyType(scheme)}
 		</Chip>
 	);
 }
