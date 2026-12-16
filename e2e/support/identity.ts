@@ -3,7 +3,7 @@
 
 import { SagatClient } from '@mysten/sagat';
 import { SagatV1Client } from '@mysten/sagat/v1';
-import { type Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { type Keypair } from '@mysten/sui/cryptography';
 import { fromBase64 } from '@mysten/sui/utils';
 
 import { E2E } from './env';
@@ -21,7 +21,7 @@ export class Identity {
 
 	constructor(
 		readonly name: string,
-		readonly keypair: Ed25519Keypair,
+		readonly keypair: Keypair,
 	) {
 		this.address = keypair.toSuiAddress();
 		this.publicKey = keypair

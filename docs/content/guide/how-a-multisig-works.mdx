@@ -19,7 +19,7 @@ Each signer is one public key, usually the key behind your wallet. When you crea
 2. **Their address has sent a transaction.** The app reads the public key from the signature of a transaction the address has sent on mainnet, testnet or devnet.
 3. **You paste their public key.** If the app shows “No public key found for this address”, ask the signer for their public key and paste it instead of the address.
 
-The app accepts Ed25519, Secp256k1 and Secp256r1 keys.
+The app accepts Ed25519, Secp256k1, Secp256r1 and ML-DSA-65 keys. ML-DSA-65 is Sui’s post-quantum signature scheme. A pod resists an attacker with a quantum computer only if its threshold can’t be met without its ML-DSA-65 keys.
 
 A pod has between 2 and 10 signers. When you create one, any of your own keys in the list accept right away. Every other signer gets an [invitation](/glossary#invitation) to accept or reject, by signing a message with their wallet. The pod shows up in your list once you have accepted, and the app marks signers who have not answered yet as **Invited**.
 

@@ -15,7 +15,7 @@ Picking a wallet only connects it. The app remembers the wallet you connected la
 
 With a wallet connected, the page shows “Sign in to continue” and a **Sign in** button. Signing in is a [signed message](/glossary#signed-message), not a transaction: as the page puts it, “Signing proves you own this wallet. It doesn’t send a transaction or move any funds.” The API checks the signature and starts a session for your address.
 
-Sign-in accepts signatures from Ed25519, Secp256k1 and Secp256r1 keys, the same key types the app accepts for [signers](/guide/how-a-multisig-works#signers-and-public-keys). A zkLogin address cannot sign in: the app shows “zkLogin accounts aren’t supported yet” and asks you to switch to another address in the wallet or connect a different wallet.
+Sign-in accepts signatures from Ed25519, Secp256k1, Secp256r1 and ML-DSA-65 keys, the same key types the app accepts for [signers](/guide/how-a-multisig-works#signers-and-public-keys). A zkLogin address cannot sign in: the app shows “zkLogin accounts aren’t supported yet” and asks you to switch to another address in the wallet or connect a different wallet.
 
 ## Wallets with several addresses
 

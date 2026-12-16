@@ -17,8 +17,11 @@ import {
 	tableHeadRowClass,
 	tableRowClass,
 } from '../ui/table';
+import { SignerKeyDetails } from './SignerKeyDetails';
 import { SignerName } from './SignerName';
 import { SignerStatusChip } from './SignerStatusChip';
+
+const COPY = content.signers;
 
 /**
  * The signer set as a card: a numbered row per key with its name over its
@@ -59,7 +62,7 @@ export function SignersCard({
 		>
 			<CardHeading
 				id={titleId}
-				title={content.signers.title}
+				title={COPY.title}
 				count={rows.length}
 			>
 				<span
@@ -98,7 +101,7 @@ export function SignersTable({
 						{content.common.fields.weight}
 					</th>
 					<th className="w-24 px-3 sm:w-26">
-						{content.signers.columns.invitation}
+						{COPY.columns.invitation}
 					</th>
 					{menu && <th className="w-11" />}
 				</tr>
@@ -132,6 +135,15 @@ export function SignersTable({
 									markerStyle="parens"
 									copy
 									labelTestId="member-label"
+									addressDetails={
+										row.address && (
+											<SignerKeyDetails
+												address={row.address}
+												publicKey={row.member.publicKey}
+												scheme={row.scheme}
+											/>
+										)
+									}
 								/>
 							</div>
 						</td>

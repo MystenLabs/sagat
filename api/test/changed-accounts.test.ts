@@ -1,7 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-// The legacy routes refuse an account whose signers changed on any supported network.
+// The legacy routes refuse an account whose signers changed on any supported network, or with an ML-DSA-65 signer.
 
 import { buildAdd, buildEnable } from '@mysten/sagat';
 import {
@@ -25,8 +25,10 @@ import {
 	ApiTestFramework,
 	buildTransfer,
 	errorOf,
+	newMldsaUser,
 	newUser,
 	signedBy,
+	type TestSession,
 } from './framework/api-test-framework';
 import {
 	ageAliasState,
@@ -43,6 +45,11 @@ import {
 	createTestApp,
 	setupSharedTestEnvironment,
 } from './setup/shared-test-setup';
+import {
+	compositionOf,
+	createCast,
+	proposeCastChange,
+} from './setup/signer-changes';
 
 setupSharedTestEnvironment();
 setDefaultTimeout(60_000);
@@ -52,6 +59,17 @@ let framework: ApiTestFramework;
 beforeEach(async () => {
 	framework = new ApiTestFramework(await createTestApp());
 });
+
+// The addresses of the session's multisigs on the legacy connections list.
+const legacyConnections = async (session: TestSession) => {
+	const connections: Record<string, { address: string }[]> =
+		await (
+			await session.request('/addresses/connections')
+		).json();
+	return Object.values(connections)
+		.flat()
+		.map((multisig) => multisig.address);
+};
 
 describe('changed accounts', () => {
 	test('an account changed on one network is refused on all, and only when that network is checked', async () => {
@@ -150,5 +168,77 @@ describe('changed accounts', () => {
 		);
 		await ageAliasState(account, 'localnet');
 		expect(await read()).toEqual(SERVED_BY_V1);
+	});
+
+	test('refuses an account with an ML-DSA-65 signer on the legacy routes, and serves it on /v1', async () => {
+		const ed = newUser();
+		const mldsa = newMldsaUser();
+		const session = await framework.connectedSession(
+			ed,
+			mldsa,
+		);
+		const { address } = await session.createMultisig(
+			[ed, mldsa],
+			2,
+			{ fund: true },
+		);
+		await session.acceptMultisig(mldsa, address);
+		const { digest } = await session.proposeTransfer(
+			ed,
+			address,
+		);
+		const refused = {
+			status: 409,
+			body: {
+				error:
+					'An account with an ML-DSA-65 signer is served by the /v1 routes only.',
+			},
+		};
+
+		expect(
+			await errorOf(
+				await session.request(`/multisig/${address}`),
+			),
+		).toEqual(refused);
+		expect(
+			await errorOf(
+				await session.request(
+					`/proposals/digest/${digest}`,
+				),
+			),
+		).toEqual(refused);
+		expect(await legacyConnections(session)).not.toContain(
+			address,
+		);
+		expect(
+			(await session.v1.getAccount(address, 'localnet'))
+				.address,
+		).toBe(address);
+		expect(
+			(await session.v1.getProposalByDigest(digest)).status,
+		).toBe('PENDING');
+	});
+
+	test('serves an Ed25519 account on the legacy routes while a signer change that adds an ML-DSA-65 key is pending', async () => {
+		const session = framework.createSession();
+		const cast = await createCast(session);
+		const mldsa = newMldsaUser();
+		const change = await proposeCastChange(
+			session,
+			cast,
+			compositionOf([cast.k1, cast.k2, mldsa], 2),
+		);
+		await session.voteOnProposal(
+			mldsa,
+			change.digest,
+			change.transactionBytes,
+		);
+
+		expect(
+			(await session.request(`/multisig/${cast.A}`)).status,
+		).toBe(200);
+		expect(await legacyConnections(session)).toContain(
+			cast.A,
+		);
 	});
 });

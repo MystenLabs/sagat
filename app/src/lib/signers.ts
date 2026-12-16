@@ -5,12 +5,14 @@ import type {
 	Account,
 	AccountMember,
 } from '@mysten/sagat/v1';
+import type { SignatureScheme } from '@mysten/sui/cryptography';
 import { formatAddress } from '@mysten/sui/utils';
 
 import { content } from '../content';
 import { memberStatus } from './member-status';
 import { shownActingSets } from './proposal-integrity';
 import { validatePublicKey } from './sui-utils';
+import { publicKeyScheme } from './wallet';
 
 const COPY = content.signers;
 
@@ -38,6 +40,8 @@ export interface SignerEntry {
 	isYou: boolean;
 	/** The key that created the account. */
 	isCreator: boolean;
+	/** The key's type, if it parses. */
+	scheme: SignatureScheme | undefined;
 }
 
 /**
@@ -66,6 +70,7 @@ export function signerRows(
 				status: memberStatus(member),
 				isYou: !!address && address === currentAddress,
 				isCreator: !!address && address === creatorAddress,
+				scheme: publicKeyScheme(member.publicKey),
 			};
 		});
 }

@@ -8,6 +8,7 @@ import {
 	type PublicKey,
 } from '@mysten/sui/cryptography';
 import { Ed25519PublicKey } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65PublicKey } from '@mysten/sui/keypairs/mldsa65';
 import { Secp256k1PublicKey } from '@mysten/sui/keypairs/secp256k1';
 import { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
@@ -51,8 +52,14 @@ export const parsePublicKey = (
 			return new Secp256r1PublicKey(data);
 	}
 
+	if (
+		bytes.length === SIGNATURE_SCHEME_TO_SIZE.MLDSA65 + 1 &&
+		bytes[0] === SIGNATURE_SCHEME_TO_FLAG.MLDSA65
+	)
+		return new MLDSA65PublicKey(bytes.slice(1));
+
 	throw new ValidationError(
-		'Only Ed25519, Secp256k1, and Secp256r1 are supported. Also, public keys must have a sui flag. You can export them using `toSuiPublicKey()` instead of `toBase64()`.',
+		'Only Ed25519, Secp256k1, Secp256r1, and ML-DSA-65 are supported. Also, public keys must have a sui flag. You can export them using `toSuiPublicKey()` instead of `toBase64()`.',
 	);
 };
 
@@ -75,6 +82,8 @@ const readSignerKey = (
 			return new Secp256r1PublicKey(
 				signatureData.publicKey,
 			);
+		if (signatureData.signatureScheme === 'MLDSA65')
+			return new MLDSA65PublicKey(signatureData.publicKey);
 
 		return null;
 	} catch {
@@ -90,7 +99,7 @@ export const getPublicKeyFromSerializedSignature = (
 	if (publicKey) return publicKey;
 
 	throw new ValidationError(
-		'Invalid signature scheme. Only Ed25519, Secp256k1, and Secp256r1 are supported. zkLogin wallets are not supported.',
+		'Invalid signature scheme. Only Ed25519, Secp256k1, Secp256r1, and ML-DSA-65 are supported. zkLogin wallets are not supported.',
 	);
 };
 

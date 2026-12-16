@@ -247,7 +247,9 @@ function SignedResultDisplay({
 				explorerUrl={explorerUrl}
 				copyValue={digest ?? signature}
 				copyLabel={
-					digest ? COPY.copyDigest : COPY.sign.copySignature
+					digest
+						? COPY.copyDigest
+						: content.common.actions.copySignature
 				}
 				copyMessage={
 					digest

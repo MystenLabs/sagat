@@ -2,8 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // The legacy routes describe one composition with no network, so they refuse an account whose signers changed on any network.
+// They also refuse an account with an ML-DSA-65 signer, a key the legacy frontend cannot read.
 
+import { SIGNATURE_SCHEME_TO_FLAG } from '@mysten/sui/cryptography';
+import { and, inArray, sql } from 'drizzle-orm';
+import { type AnyPgColumn } from 'drizzle-orm/pg-core';
+
+import { db } from '../db';
 import { SUPPORTED_NETWORKS } from '../db/env';
+import { SchemaSignerSetMembers } from '../db/schema';
 import { ServedByV1OnlyError } from '../errors';
 import {
 	aliasSetLoaders,
@@ -18,12 +25,53 @@ import {
 } from './aliases.service';
 import { changedAccounts } from './signers.service';
 
+// A stored key is base64 and starts with its flag byte.
+const isMldsaKey = (publicKey: AnyPgColumn) =>
+	sql`get_byte(decode(${publicKey}, 'base64'), 0) = ${SIGNATURE_SCHEME_TO_FLAG.MLDSA65}`;
+
+// The accounts with an ML-DSA-65 key in their original set.
+const accountsWithMldsaSigners = async (
+	accountAddresses: string[],
+): Promise<Set<string>> => {
+	const members = await db
+		.selectDistinct({
+			account: SchemaSignerSetMembers.signerSetAddress,
+		})
+		.from(SchemaSignerSetMembers)
+		.where(
+			and(
+				inArray(
+					SchemaSignerSetMembers.signerSetAddress,
+					accountAddresses,
+				),
+				isMldsaKey(SchemaSignerSetMembers.publicKey),
+			),
+		);
+	return new Set(members.map((row) => row.account));
+};
+
 type ChangedAccountOptions = {
 	networks?: SuiNetwork[];
 	loaders?: AliasSetLoaders;
 };
 
 // A failed read, or one still out after the wait, keeps the mirror as it is.
+const refreshedChangedAccounts = async (
+	accounts: string[],
+	networks: SuiNetwork[],
+	loaders: AliasSetLoaders,
+) => {
+	await waitForAliasReads(
+		Promise.all(
+			networks.map((network) =>
+				refreshStaleAliases(accounts, network, loaders),
+			),
+		),
+	);
+	return await changedAccounts(accounts, networks);
+};
+
+// The accounts the legacy routes leave out: changed, or with an ML-DSA-65 signer.
 export const listChangedAccounts = async (
 	accountAddresses: string[],
 	{
@@ -33,14 +81,11 @@ export const listChangedAccounts = async (
 ): Promise<Set<string>> => {
 	const accounts = [...new Set(accountAddresses)];
 	if (accounts.length === 0) return new Set();
-	await waitForAliasReads(
-		Promise.all(
-			networks.map((network) =>
-				refreshStaleAliases(accounts, network, loaders),
-			),
-		),
-	);
-	return changedAccounts(accounts, networks);
+	const [changed, mldsa] = await Promise.all([
+		refreshedChangedAccounts(accounts, networks, loaders),
+		accountsWithMldsaSigners(accounts),
+	]);
+	return new Set([...changed, ...mldsa]);
 };
 
 // A write needs a fresh alias state on every network, or fails with a 503.
@@ -52,6 +97,13 @@ export const refuseChangedAccount = async (
 		loaders = aliasSetLoaders,
 	}: ChangedAccountOptions = {},
 ) => {
+	const mldsa = await accountsWithMldsaSigners([
+		accountAddress,
+	]);
+	if (mldsa.size > 0)
+		throw new ServedByV1OnlyError(
+			'An account with an ML-DSA-65 signer',
+		);
 	if (use === 'write')
 		await Promise.all(
 			networks.map((network) =>
@@ -65,10 +117,11 @@ export const refuseChangedAccount = async (
 	const changed =
 		use === 'write'
 			? await changedAccounts([accountAddress], networks)
-			: await listChangedAccounts([accountAddress], {
+			: await refreshedChangedAccounts(
+					[accountAddress],
 					networks,
 					loaders,
-				});
+				);
 	if (changed.size > 0)
 		throw new ServedByV1OnlyError(
 			'An account whose signers changed',

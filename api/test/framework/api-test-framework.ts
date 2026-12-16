@@ -13,7 +13,9 @@ import {
 	type Network,
 	type Proposal,
 } from '@mysten/sagat/v1';
+import { type Keypair } from '@mysten/sui/cryptography';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { Transaction } from '@mysten/sui/transactions';
 import {
 	fromBase64,
@@ -38,19 +40,22 @@ import {
 const client = getLocalClient();
 
 export interface TestUser {
-	keypair: Ed25519Keypair;
+	keypair: Keypair;
 	publicKey: string;
 	address: string;
 }
 
-export const newUser = (): TestUser => {
-	const keypair = new Ed25519Keypair();
-	return {
-		keypair,
-		publicKey: keypair.getPublicKey().toSuiPublicKey(),
-		address: keypair.toSuiAddress(),
-	};
-};
+export const userOf = (keypair: Keypair): TestUser => ({
+	keypair,
+	publicKey: keypair.getPublicKey().toSuiPublicKey(),
+	address: keypair.toSuiAddress(),
+});
+
+export const newUser = (): TestUser =>
+	userOf(new Ed25519Keypair());
+
+export const newMldsaUser = (): TestUser =>
+	userOf(MLDSA65Keypair.generate());
 
 // The same user on every run: its secret key is 32 bytes of `n`. Test only.
 export const seededUser = (n: number): TestUser => {

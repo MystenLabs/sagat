@@ -82,6 +82,7 @@ export const content = {
 			copy: 'Copy',
 			copyAddress: 'Copy address',
 			copyPublicKey: 'Copy public key',
+			copySignature: 'Copy signature',
 			copyLink: 'Copy link',
 			viewOnExplorer: 'View on explorer',
 			review: 'Review',
@@ -109,6 +110,7 @@ export const content = {
 			suiAddress: 'Sui address',
 			address: 'Address',
 			publicKey: 'Public key',
+			keyType: 'Key type',
 			network: 'Network',
 			status: 'Status',
 			owner: 'Owner',
@@ -144,6 +146,17 @@ export const content = {
 		simulationRefused: (reason: string) =>
 			`Simulation failed${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
 		unknownKey: 'Unknown key',
+		/** A key's type by its signature scheme: the Me page, the signers list and the Signature Analyzer. */
+		keyType: (scheme: SignatureScheme) =>
+			({
+				ED25519: 'Ed25519',
+				Secp256k1: 'Secp256k1',
+				Secp256r1: 'Secp256r1',
+				MultiSig: 'Multisig',
+				ZkLogin: 'zkLogin',
+				Passkey: 'Passkey',
+				MLDSA65: 'ML-DSA-65',
+			})[scheme],
 		/** A pod's transaction can't build without SUI for gas. */
 		noGas:
 			'This pod has no SUI to pay gas. Send it some SUI first.',
@@ -294,7 +307,6 @@ export const content = {
 		/** The connect prompt's line on this page, before a wallet is connected. */
 		connect:
 			'Connect the wallet you’ll sign with to see its public key.',
-		keyType: 'Key type',
 		signIn:
 			'Sign in to Pods so anyone can find your key from your address.',
 		signedIn:
@@ -302,16 +314,6 @@ export const content = {
 		/** The wallet's key doesn't derive the account's address. */
 		keyUnreadable:
 			'Your wallet didn’t share a public key that matches this address.',
-		schemeName: (scheme: SignatureScheme) =>
-			({
-				ED25519: 'Ed25519',
-				Secp256k1: 'Secp256k1',
-				Secp256r1: 'Secp256r1',
-				MultiSig: 'Multisig',
-				ZkLogin: 'zkLogin',
-				Passkey: 'Passkey',
-				MLDSA65: 'ML-DSA-65',
-			})[scheme],
 	},
 	firstUse: {
 		loading: 'Loading pods',
@@ -1578,7 +1580,6 @@ export const content = {
 			signed:
 				'Signed. Copy the signature and share it with the other signers.',
 			startOver: 'Start over',
-			copySignature: 'Copy signature',
 			connectWallet:
 				'Connect a wallet to sign this transaction.',
 			thresholdNote: (
@@ -1851,6 +1852,11 @@ export const content = {
 				? 'This is a zkLogin account. zkLogin accounts aren’t supported yet.'
 				: scheme === 'Passkey'
 					? 'This is a passkey account. Passkey accounts aren’t supported yet.'
-					: 'This account’s key type isn’t supported yet. Signers need an Ed25519, Secp256k1 or Secp256r1 key.',
+					: 'This account’s key type isn’t supported yet. Signers need an Ed25519, Secp256k1, Secp256r1 or ML-DSA-65 key.',
+		/** A key of a supported length that lacks the Sui flag byte. */
+		publicKeyWithoutFlag:
+			'This public key has no Sui flag. Export it with toSuiPublicKey(), not toBase64().',
+		unsupportedPublicKey:
+			'Only Ed25519, Secp256k1, Secp256r1 and ML-DSA-65 public keys are supported, with the Sui flag. Export them with toSuiPublicKey(), not toBase64().',
 	},
 } as const;

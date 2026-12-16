@@ -10,6 +10,7 @@ import {
 	type SignatureScheme,
 } from '@mysten/sui/cryptography';
 import { Ed25519PublicKey } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65PublicKey } from '@mysten/sui/keypairs/mldsa65';
 import { Secp256k1PublicKey } from '@mysten/sui/keypairs/secp256k1';
 import { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
 import { fromBase64 } from '@mysten/sui/utils';
@@ -17,6 +18,10 @@ import {
 	publicKeyFromRawBytes,
 	publicKeyFromSuiBytes,
 } from '@mysten/sui/verify';
+
+import { content } from '../content';
+
+const ERRORS = content.errors;
 
 // Format the expiry time for the signature message
 export function getExpiryTime(): string {
@@ -44,9 +49,7 @@ export const extractPublicKeyFromBase64 = (
 		const data = bytes.slice(1);
 
 		if (flag !== SIGNATURE_SCHEME_TO_FLAG.ED25519)
-			throw new Error(
-				'Public keys must have a sui flag. You can export them using `toSuiPublicKey()` instead of `toBase64()`.',
-			);
+			throw new Error(ERRORS.publicKeyWithoutFlag);
 
 		return new Ed25519PublicKey(data);
 	}
@@ -65,10 +68,26 @@ export const extractPublicKeyFromBase64 = (
 			return new Secp256r1PublicKey(data);
 	}
 
-	throw new Error(
-		'Only Ed25519, Secp256k1, and Secp256r1 are supported. Also, public keys must have a sui flag. You can export them using `toSuiPublicKey()` instead of `toBase64()`.',
-	);
+	if (
+		bytes.length === SIGNATURE_SCHEME_TO_SIZE.MLDSA65 + 1 &&
+		bytes[0] === SIGNATURE_SCHEME_TO_FLAG.MLDSA65
+	)
+		return new MLDSA65PublicKey(bytes.slice(1));
+
+	throw new Error(ERRORS.unsupportedPublicKey);
 };
+
+/** Whether a Sui public key or serialized signature starts with ML-DSA's flag. */
+export function isMlDsa(value: string): boolean {
+	try {
+		return (
+			fromBase64(value.slice(0, 4))[0] ===
+			SIGNATURE_SCHEME_TO_FLAG.MLDSA65
+		);
+	} catch {
+		return false;
+	}
+}
 
 /**
  * The scheme of a wallet account's key when it's certainly one we can't
@@ -112,6 +131,7 @@ const RAW_SCHEMES: SignatureScheme[] = [
 	'ED25519',
 	'Secp256k1',
 	'Secp256r1',
+	'MLDSA65',
 	'Passkey',
 	'ZkLogin',
 ];

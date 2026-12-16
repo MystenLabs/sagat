@@ -3,7 +3,6 @@
 
 import { type SuiClientTypes } from '@mysten/sui/client';
 import { type Keypair } from '@mysten/sui/cryptography';
-import { type Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
 import {
 	Transaction,
@@ -97,7 +96,7 @@ export const combinedSignature = (
 
 export function keySigner(
 	label: string,
-	key: Ed25519Keypair,
+	key: Keypair,
 ): Signer {
 	return {
 		label,

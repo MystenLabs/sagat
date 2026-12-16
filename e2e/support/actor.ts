@@ -1,7 +1,7 @@
 // Copyright (c) Mysten Labs, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
-import { type Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { type Keypair } from '@mysten/sui/cryptography';
 import {
 	expect,
 	type Browser,
@@ -60,7 +60,7 @@ export interface RecognizedCoin {
 export class Actor extends Identity {
 	private constructor(
 		name: string,
-		keypair: Ed25519Keypair,
+		keypair: Keypair,
 		readonly otherAccounts: Identity[],
 		readonly context: BrowserContext,
 		readonly page: Page,
@@ -73,7 +73,7 @@ export class Actor extends Identity {
 	static async create(
 		browser: Browser,
 		name: string,
-		keypair: Ed25519Keypair,
+		keypair: Keypair,
 		otherAccounts: Identity[] = [],
 		{
 			walletChains,

@@ -72,21 +72,26 @@ export function MePage() {
 						</Row>
 						{key && (
 							<>
-								<Row label={COPY.keyType}>
+								<Row label={FIELDS.keyType}>
 									<span
 										className="text-14"
 										data-testid="me-key-type"
 									>
-										{COPY.schemeName(key.scheme)}
+										{content.common.keyType(key.scheme)}
 									</span>
 								</Row>
-								<Row label={FIELDS.publicKey}>
-									<Value
-										value={key.publicKey}
-										successMessage={TOASTS.publicKeyCopied}
-										testId="me-public-key"
-									/>
-								</Row>
+								{/* Too long to print; the button below copies it. */}
+								{key.scheme !== 'MLDSA65' && (
+									<Row label={FIELDS.publicKey}>
+										<Value
+											value={key.publicKey}
+											successMessage={
+												TOASTS.publicKeyCopied
+											}
+											testId="me-public-key"
+										/>
+									</Row>
+								)}
 							</>
 						)}
 					</dl>
