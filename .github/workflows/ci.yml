@@ -157,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_USER: sagat
           POSTGRES_PASSWORD: sagat
@@ -258,7 +258,7 @@ jobs:
         shard: [1, 2]
     services:
       postgres:
-        image: postgres:15
+        image: public.ecr.aws/docker/library/postgres:15
         env:
           POSTGRES_USER: sagat
           POSTGRES_PASSWORD: sagat
@@ -340,7 +340,7 @@ jobs:
     # Inside a container job, services are reached by name, not on localhost.
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: sagat
           POSTGRES_PASSWORD: sagat
