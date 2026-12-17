@@ -34,6 +34,7 @@ import { CardHeading } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SkeletonLine } from '@/components/ui/skeleton';
 import { content } from '@/content';
+import { SimulationFailedError } from '@/hooks/useDryRun';
 import { type useTransactionAnalysis } from '@/hooks/useTransactionAnalysis';
 import { useTransactionPreview } from '@/hooks/useTransactionPreview';
 import { useUserMultisigs } from '@/hooks/useUserMultisigs';
@@ -82,14 +83,9 @@ function senderOf(transactionData: string): string | null {
 
 /**
  * The input as base64 transaction bytes for the preview, which are also
- * the bytes signed. Bytes stay as pasted. JSON is built offline only when
- * it is fully resolved, since then the dry run builds it without the
- * resolver and so to the same bytes; otherwise the resolver may still set
- * fields (gas, or the expiration an address-balance gas payment needs),
- * so these are the bytes the dry run of this input built (with the gas
- * the node selected, when they set none), checked against the node's
- * answer; only there once it settled. Null until then, or when none of
- * these work.
+ * the bytes signed: bytes as pasted, fully resolved JSON built offline,
+ * and other JSON as the dry run built it (see `simulatedBytes`), once it
+ * settled. Null until then, or when none of these work.
  */
 function previewBytes(
 	input: string,
@@ -101,12 +97,15 @@ function previewBytes(
 			Transaction.from(trimmed);
 			return trimmed;
 		}
-		if (simulated) return toBase64(simulated);
 		const tx = Transaction.from(trimmed);
-		if (!tx.isFullyResolved()) return null;
-		return toBase64(
-			TransactionDataBuilder.restore(tx.getData()).build(),
-		);
+		if (tx.isFullyResolved()) {
+			return toBase64(
+				TransactionDataBuilder.restore(
+					tx.getData(),
+				).build(),
+			);
+		}
+		return simulated ? toBase64(simulated) : null;
 	} catch {
 		return null;
 	}
@@ -295,8 +294,12 @@ export default function SigningTool() {
 	const simulation = current
 		? simulationProps(dryRun)
 		: pendingSimulation;
-	// The bytes the dry run built, checked against the node's answer.
-	const simulated = simulation?.result?.bcs;
+	// The bytes this input's dry run simulated, once it settled.
+	const simulated = !current
+		? undefined
+		: dryRun.error instanceof SimulationFailedError
+			? dryRun.error.bytes
+			: dryRun.data?.bytes;
 
 	// What the preview shows and what is signed, so the digest and Ledger
 	// hash the user checked are those of the signed bytes.
@@ -426,17 +429,24 @@ export default function SigningTool() {
 		resetPreview();
 	};
 
+	// The sender of the bytes to sign, or of the input until there are some.
+	const signedSender = useMemo(
+		() => (bytes ? senderOf(bytes) : sender),
+		[bytes, sender],
+	);
 	// A sender other than the wallet needs more signatures than this one,
 	// so the transaction can only be signed here, not executed.
 	const foreignSender =
 		!!currentAccount &&
-		!!sender &&
-		sender !== normalizeSuiAddress(currentAccount.address);
+		!!signedSender &&
+		signedSender !==
+			normalizeSuiAddress(currentAccount.address);
 	const senderMultisig = foreignSender
 		? multisigs?.find(
 				(multisig) =>
 					!multisig.refused &&
-					normalizeSuiAddress(multisig.address) === sender,
+					normalizeSuiAddress(multisig.address) ===
+						signedSender,
 			)
 		: undefined;
 

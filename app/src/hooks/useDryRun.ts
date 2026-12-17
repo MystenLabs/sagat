@@ -19,13 +19,14 @@ import type { SimulatedTransaction } from '@/lib/transaction-preview';
 
 /**
  * The simulation ran and the transaction failed; the message says why,
- * and `transaction` is the failed run's payload (digest, epoch, gas,
- * effects).
+ * `transaction` is the failed run's payload (digest, epoch, gas,
+ * effects) and `bytes` the transaction it ran (see `simulatedBytes`).
  */
 export class SimulationFailedError extends Error {
 	constructor(
 		message: string,
 		readonly transaction: SimulatedTransaction,
+		readonly bytes: Uint8Array,
 	) {
 		super(message);
 		this.name = 'SimulationFailedError';
@@ -48,30 +49,32 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
- * Whether the simulated payload is the transaction of these bytes. Bytes
- * with an empty gas payment may come back with the gas the node selected,
- * and nothing else changed.
+ * The built bytes the node simulated, with its gas payment when it may
+ * fill an empty one; null when it answered for other bytes.
  */
-function simulatedFor(
-	transaction: SimulatedTransaction,
-	bytes: Uint8Array,
-): boolean {
-	const simulated = transaction.bcs;
-	if (!simulated) return false;
-	if (sameBytes(simulated, bytes)) return true;
-	if (
-		TransactionDataBuilder.fromBytes(bytes).gasData.payment
-			?.length !== 0
-	) {
-		return false;
-	}
+export function simulatedBytes(
+	built: Uint8Array,
+	answer: Uint8Array | undefined,
+	{ nodeGasPayment }: { nodeGasPayment: boolean },
+): Uint8Array | null {
+	if (!answer) return null;
+	if (sameBytes(answer, built)) return built;
+	if (!nodeGasPayment) return null;
 	try {
+		const transaction =
+			TransactionDataBuilder.fromBytes(built);
+		if (transaction.gasData.payment?.length !== 0)
+			return null;
 		const answered =
-			TransactionDataBuilder.fromBytes(simulated);
+			TransactionDataBuilder.fromBytes(answer);
+		if (!sameBytes(answered.build(), answer)) return null;
+		const payment = answered.gasData.payment;
 		answered.gasData.payment = [];
-		return sameBytes(answered.build(), bytes);
+		if (!sameBytes(answered.build(), built)) return null;
+		transaction.gasData.payment = payment;
+		return transaction.build();
 	} catch {
-		return false;
+		return null;
 	}
 }
 
@@ -123,9 +126,14 @@ export function useDryRun() {
 
 	return useMutation({
 		mutationKey: [MutationKeys.DryRun],
-		meta: { expected: (error) => !couldNotSimulate(error) },
+		meta: {
+			expected: (error) =>
+				!couldNotSimulate(error) &&
+				!(error instanceof SimulationMismatchError),
+		},
 		mutationFn: async (transactionData: string) => {
 			const tx = Transaction.from(transactionData);
+			const nodeGasPayment = !tx.isFullyResolved();
 
 			const bytes = await tx.build({
 				client,
@@ -148,22 +156,24 @@ export function useDryRun() {
 				},
 			});
 
-			// The node must answer for the bytes built here.
-			const simulated =
-				result.Transaction ?? result.FailedTransaction;
-			if (!simulatedFor(simulated, bytes)) {
-				throw new SimulationMismatchError();
-			}
+			const simulated = simulatedBytes(
+				bytes,
+				(result.Transaction ?? result.FailedTransaction)
+					.bcs,
+				{ nodeGasPayment },
+			);
+			if (!simulated) throw new SimulationMismatchError();
 
 			if (result.FailedTransaction) {
 				throw new SimulationFailedError(
 					result.FailedTransaction.effects.status.error
 						?.message ?? '',
 					result.FailedTransaction,
+					simulated,
 				);
 			}
 
-			return result;
+			return { ...result, bytes: simulated };
 		},
 		retry: false,
 	});

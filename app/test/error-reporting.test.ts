@@ -22,6 +22,7 @@ import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import {
 	couldNotSimulate,
 	SimulationFailedError,
+	SimulationMismatchError,
 } from '../src/hooks/useDryRun';
 import {
 	isExpectedError,
@@ -146,6 +147,7 @@ test('a dry run reports a node it could not reach, not a verdict on the transact
 			new SimulationFailedError(
 				'MoveAbort',
 				{} as SimulatedTransaction,
+				new Uint8Array(),
 			),
 		),
 	).rejects.toThrow('MoveAbort');
@@ -155,6 +157,9 @@ test('a dry run reports a node it could not reach, not a verdict on the transact
 		),
 	).rejects.toThrow('No such object');
 	expect(Sentry.captureException).not.toHaveBeenCalled();
+	expect(
+		couldNotSimulate(new SimulationMismatchError()),
+	).toBe(false);
 
 	await expect(
 		dryRun(new RpcError('Unreachable', 'UNAVAILABLE')),
