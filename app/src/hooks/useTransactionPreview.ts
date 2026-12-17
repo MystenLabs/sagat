@@ -6,8 +6,10 @@ import { useCallback } from 'react';
 import { useDryRun } from './useDryRun';
 import { useTransactionAnalysis } from './useTransactionAnalysis';
 
-export function useTransactionPreview() {
-	const dryRun = useDryRun();
+export function useTransactionPreview(
+	options?: Parameters<typeof useDryRun>[0],
+) {
+	const dryRun = useDryRun(options);
 	const analysis = useTransactionAnalysis();
 	const { mutate: dryRunTransaction, reset: resetDryRun } =
 		dryRun;

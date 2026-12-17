@@ -145,6 +145,12 @@ export const content = {
 		/** In place of `simulationFailed` when the node refused the transaction before running it; `reason` from `withReason`. */
 		simulationRefused: (reason: string) =>
 			`Simulation failed${reason}. As things stand, the network refuses it before it runs, so no gas is paid.`,
+		/** The node simulated other bytes than the ones built from the input. */
+		simulationMismatch:
+			'The node simulated a different transaction from the one built, so it can’t be previewed.',
+		/** The node had to choose gas for bytes that name none. */
+		simulationNeedsGas:
+			'The transaction can’t pay its gas as it stands: the network would have to choose gas it doesn’t name.',
 		unknownKey: 'Unknown key',
 		/** A key's type by its signature scheme: the Me page, the signers list and the Signature Analyzer. */
 		keyType: (scheme: SignatureScheme) =>
