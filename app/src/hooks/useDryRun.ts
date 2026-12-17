@@ -74,7 +74,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 /**
  * The built bytes the node simulated, with its gas payment when it may
  * fill an empty one; 'needsGas' when it filled one it may not; null when
- * it answered for other bytes.
+ * it answered for other bytes or sent none.
  */
 export function simulatedBytes(
 	built: Uint8Array,

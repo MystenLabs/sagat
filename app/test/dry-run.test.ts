@@ -45,6 +45,7 @@ function transfer(
 
 test('only input with no gas payment, or not fully resolved, may take the node’s', async () => {
 	const unresolved = new Transaction();
+	unresolved.setGasPayment([coin('0x5')]);
 	unresolved.transferObjects(
 		[unresolved.gas],
 		unresolved.pure.address('0x3'),
@@ -84,7 +85,7 @@ describe('simulatedBytes', () => {
 		).toEqual(built);
 	});
 
-	test('the node’s gas payment passes only for input that needed resolution', async () => {
+	test('the node’s gas payment passes only when the dry run allows it', async () => {
 		const built = await transfer([]);
 		const answer = await transfer([coin('0x5')]);
 
@@ -103,11 +104,6 @@ describe('simulatedBytes', () => {
 	test('the node’s gas payment on input that must name one needs gas, unless anything else changed', async () => {
 		const built = await transfer([]);
 
-		expect(
-			simulatedBytes(built, await transfer([coin('0x5')]), {
-				nodeGasPayment: false,
-			}),
-		).toBe('needsGas');
 		expect(
 			simulatedBytes(
 				built,

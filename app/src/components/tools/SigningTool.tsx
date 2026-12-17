@@ -87,9 +87,9 @@ function senderOf(transactionData: string): string | null {
 /**
  * The input as base64 transaction bytes for the preview, which are also
  * the bytes signed: input that may take the node's gas payment as the
- * dry run built it (see `simulatedBytes`) once it settled, other bytes
- * as pasted, and other JSON built offline. Null until then, or when none
- * of these work.
+ * dry run built it (see `simulatedBytes`) once it settled, other input
+ * built offline, as the dry run built it too. Null until then, or when
+ * none of these work.
  */
 function previewBytes(
 	input: string,
@@ -100,7 +100,6 @@ function previewBytes(
 		if (mayTakeNodeGasPayment(trimmed)) {
 			return simulated ? toBase64(simulated) : null;
 		}
-		if (!trimmed.startsWith('{')) return trimmed;
 		return toBase64(
 			TransactionDataBuilder.restore(
 				Transaction.from(trimmed).getData(),
