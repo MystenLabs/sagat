@@ -10,12 +10,13 @@ import { SuiGrpcClient } from '@mysten/sui/grpc';
 import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
 
+export const LOCALNET_RPC_URL =
+	process.env.E2E_SUI_RPC_URL ?? 'http://127.0.0.1:9000';
+
 export function getLocalClient(): SuiGrpcClient {
 	return new SuiGrpcClient({
 		network: 'localnet',
-		baseUrl:
-			process.env.E2E_SUI_RPC_URL ??
-			'http://127.0.0.1:9000',
+		baseUrl: LOCALNET_RPC_URL,
 		restrictedMoveCalls: [],
 	});
 }

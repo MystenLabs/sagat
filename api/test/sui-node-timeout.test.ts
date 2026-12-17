@@ -15,6 +15,7 @@ import {
 	errorOf,
 	signedBy,
 } from './framework/api-test-framework';
+import { loadWithEnv } from './setup/load-with-env';
 import { metricValue, rpcCalls } from './setup/rpc-calls';
 import { offlineTransfer } from './setup/v1-proposals';
 
@@ -41,16 +42,20 @@ const server = Bun.serve({
 });
 afterAll(() => server.stop(true));
 
-// The app reads this on load; restore it for this worker's other files.
-const previousRpcUrl = process.env.SUI_RPC_URL_localnet;
-process.env.SUI_RPC_URL_localnet = `http://127.0.0.1:${server.port}`;
-const { createTestApp, setupSharedTestEnvironment } =
-	await import('./setup/shared-test-setup');
-const { getSuiClient } =
-	await import('../src/utils/client');
-if (previousRpcUrl === undefined)
-	delete process.env.SUI_RPC_URL_localnet;
-else process.env.SUI_RPC_URL_localnet = previousRpcUrl;
+const {
+	createTestApp,
+	setupSharedTestEnvironment,
+	getSuiClient,
+} = await loadWithEnv(
+	{
+		SUI_RPC_URL_localnet: `http://127.0.0.1:${server.port}`,
+		SUI_RPC_FALLBACK_URL_localnet: undefined,
+	},
+	async () => ({
+		...(await import('./setup/shared-test-setup')),
+		...(await import('../src/utils/client')),
+	}),
+);
 
 setupSharedTestEnvironment();
 

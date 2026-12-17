@@ -52,6 +52,17 @@ export const SUI_RPC_URL = {
 	localnet: SUI_RPC_URL_localnet,
 };
 
+// Takes a call the node above could not be reached for or did not answer in time.
+export const SUI_RPC_FALLBACK_URL: Record<
+	SuiNetwork,
+	string | undefined
+> = {
+	mainnet: optionalEnv('SUI_RPC_FALLBACK_URL_mainnet'),
+	testnet: optionalEnv('SUI_RPC_FALLBACK_URL_testnet'),
+	devnet: optionalEnv('SUI_RPC_FALLBACK_URL_devnet'),
+	localnet: optionalEnv('SUI_RPC_FALLBACK_URL_localnet'),
+};
+
 // Only the indexer's first fill reads GraphQL.
 export const SUI_GRAPHQL_URL: Record<
 	SuiNetwork,

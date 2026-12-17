@@ -18,6 +18,12 @@ bun test:e2e
 
 open http://localhost:3000
 
+## Sui nodes
+
+`SUI_RPC_URL_<network>` is the gRPC node the API reads and writes through. Each call to it has a 5 s deadline.
+
+`SUI_RPC_FALLBACK_URL_<network>` is optional. When set, a call whose node could not be reached (`UNAVAILABLE`) or did not answer in time (`DEADLINE_EXCEEDED`) is sent once more to this node, with its own deadline. Any other error is the node's answer and is not retried. The `endpoint` label of `rpc_request_duration_seconds` and `rpc_request_errors_total` says which node served or failed a call.
+
 ## Migrations
 
 The API applies pending migrations from `drizzle/` when it starts, before it serves any request. Replicas that start together take turns on a Postgres advisory lock, so only one of them applies the migrations. If a migration fails, the API exits instead of serving an outdated schema.
@@ -49,7 +55,7 @@ bun run dist/indexer/index.js      # built, in the API image
 `bun run dev` does not start it.
 
 - It does not apply migrations; the API does. Until then it stops with `database` and tries again.
-- `SUPPORTED_NETWORKS` is required. `DATABASE_URL` and `SUI_RPC_URL_<network>` work as for the API, and so do the `DATABASE_POOL_*` settings. It needs neither `JWT_SECRET` nor `CORS_ALLOWED_ORIGINS`.
+- `SUPPORTED_NETWORKS` is required. `DATABASE_URL` and `SUI_RPC_URL_<network>` work as for the API, and so do the `DATABASE_POOL_*` settings. Its transaction stream, and the object reads that go with it, use `SUI_RPC_URL_<network>` only, never the fallback. It needs neither `JWT_SECRET` nor `CORS_ALLOWED_ORIGINS`.
 - `SUI_GRAPHQL_URL_<network>` is optional and read for the first fill only. Mainnet and testnet default to Sui's public GraphQL. Without one, as on devnet and localnet by default, the first fill reads the node from checkpoint 0, so the node must still have all its history.
 - `PORT` is where it serves `/health` and `/metrics`, 3000 by default.
 - The node must serve filtered transaction streams: Sui 1.85.2 does, 1.81.1 does not.
