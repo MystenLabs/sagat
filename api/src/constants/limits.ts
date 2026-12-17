@@ -29,4 +29,8 @@ export const LIMITS = {
 	/** How long one call to a Sui node may take before it fails as timed
 	 * out. */
 	nodeCallDeadlineMs: 5_000,
+	/** How long the server waits for a request's response before it drops
+	 * the connection. Several node calls in a row, each waiting out the
+	 * primary node and then the fallback, fit in it. */
+	requestIdleTimeoutS: 30,
 };

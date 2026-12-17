@@ -102,14 +102,19 @@ export const dbQueryErrors = new Counter({
 export const rpcRequestDuration = new Histogram({
 	name: 'rpc_request_duration_seconds',
 	help: 'Duration of RPC requests in seconds',
-	labelNames: ['network', 'method'],
+	labelNames: ['network', 'method', 'endpoint'],
 	registers: [register],
 });
 
 export const rpcRequestErrors = new Counter({
 	name: 'rpc_request_errors_total',
 	help: 'Total number of RPC request errors',
-	labelNames: ['network', 'method', 'error_type'],
+	labelNames: [
+		'network',
+		'method',
+		'endpoint',
+		'error_type',
+	],
 	registers: [register],
 });
 

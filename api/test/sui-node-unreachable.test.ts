@@ -22,6 +22,7 @@ import {
 	sign,
 	signedBy,
 } from './framework/api-test-framework';
+import { loadWithEnv } from './setup/load-with-env';
 import { metricValue } from './setup/rpc-calls';
 import { changeProposer } from './setup/v1-accounts';
 import {
@@ -29,16 +30,22 @@ import {
 	offlineTransfer,
 } from './setup/v1-proposals';
 
-// The app reads this on load; restore it for this worker's other files.
-const previousRpcUrl = process.env.SUI_RPC_URL_localnet;
-process.env.SUI_RPC_URL_localnet = 'http://127.0.0.1:1';
-const { createTestApp, setupSharedTestEnvironment } =
-	await import('./setup/shared-test-setup');
-const { ageAliasState, SERVED_BY_V1, setAliases } =
-	await import('./setup/acting-sets');
-if (previousRpcUrl === undefined)
-	delete process.env.SUI_RPC_URL_localnet;
-else process.env.SUI_RPC_URL_localnet = previousRpcUrl;
+const {
+	createTestApp,
+	setupSharedTestEnvironment,
+	ageAliasState,
+	SERVED_BY_V1,
+	setAliases,
+} = await loadWithEnv(
+	{
+		SUI_RPC_URL_localnet: 'http://127.0.0.1:1',
+		SUI_RPC_FALLBACK_URL_localnet: undefined,
+	},
+	async () => ({
+		...(await import('./setup/shared-test-setup')),
+		...(await import('./setup/acting-sets')),
+	}),
+);
 
 setupSharedTestEnvironment();
 

@@ -9,13 +9,13 @@ import {
 	test,
 } from 'bun:test';
 
-import { rpcRequestErrors } from '../src/metrics';
 import {
 	ApiTestFramework,
 	errorOf,
 	signedBy,
 } from './framework/api-test-framework';
-import { metricValue, rpcCalls } from './setup/rpc-calls';
+import { loadWithEnv } from './setup/load-with-env';
+import { rpcCalls, rpcTimeouts } from './setup/rpc-calls';
 import { offlineTransfer } from './setup/v1-proposals';
 
 setDefaultTimeout(30_000);
@@ -41,25 +41,22 @@ const server = Bun.serve({
 });
 afterAll(() => server.stop(true));
 
-// The app reads this on load; restore it for this worker's other files.
-const previousRpcUrl = process.env.SUI_RPC_URL_localnet;
-process.env.SUI_RPC_URL_localnet = `http://127.0.0.1:${server.port}`;
-const { createTestApp, setupSharedTestEnvironment } =
-	await import('./setup/shared-test-setup');
-const { getSuiClient } =
-	await import('../src/utils/client');
-if (previousRpcUrl === undefined)
-	delete process.env.SUI_RPC_URL_localnet;
-else process.env.SUI_RPC_URL_localnet = previousRpcUrl;
+const {
+	createTestApp,
+	setupSharedTestEnvironment,
+	getSuiClient,
+} = await loadWithEnv(
+	{
+		SUI_RPC_URL_localnet: `http://127.0.0.1:${server.port}`,
+		SUI_RPC_FALLBACK_URL_localnet: undefined,
+	},
+	async () => ({
+		...(await import('./setup/shared-test-setup')),
+		...(await import('../src/utils/client')),
+	}),
+);
 
 setupSharedTestEnvironment();
-
-const timeouts = async (method: string) =>
-	(await metricValue(rpcRequestErrors, {
-		network: 'localnet',
-		method,
-		error_type: 'timeout',
-	})) ?? 0;
 
 test('a legacy write whose node read outlasts the deadline is refused with a 503 and counted as a timeout', async () => {
 	const framework = new ApiTestFramework(
@@ -70,7 +67,7 @@ test('a legacy write whose node read outlasts the deadline is refused with a 503
 	const transactionBytes = await offlineTransfer(
 		multisig.address,
 	);
-	const before = await timeouts('getObjects');
+	const before = await rpcTimeouts('getObjects');
 
 	expect(
 		await errorOf(
@@ -90,7 +87,7 @@ test('a legacy write whose node read outlasts the deadline is refused with a 503
 			error: `The signers of account ${multisig.address} on localnet could not be checked. Please try again.`,
 		},
 	});
-	expect(await timeouts('getObjects')).toBe(before + 1);
+	expect(await rpcTimeouts('getObjects')).toBe(before + 1);
 });
 
 test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are counted', async () => {
@@ -100,7 +97,7 @@ test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are
 	] as const;
 	const before = await Promise.all(
 		methods.map(async (method) => [
-			await timeouts(method),
+			await rpcTimeouts(method),
 			await rpcCalls(method),
 		]),
 	);
@@ -122,7 +119,7 @@ test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are
 	expect(
 		await Promise.all(
 			methods.map(async (method) => [
-				await timeouts(method),
+				await rpcTimeouts(method),
 				await rpcCalls(method),
 			]),
 		),
