@@ -5,10 +5,14 @@ import { Transaction } from '@mysten/sui/transactions';
 import {
 	normalizeSuiAddress,
 	toBase58,
+	toBase64,
 } from '@mysten/sui/utils';
 import { describe, expect, test } from 'vitest';
 
-import { simulatedBytes } from '../src/hooks/useDryRun';
+import {
+	mayTakeNodeGasPayment,
+	simulatedBytes,
+} from '../src/hooks/useDryRun';
 
 const coin = (id: string) => ({
 	objectId: normalizeSuiAddress(id),
@@ -16,8 +20,8 @@ const coin = (id: string) => ({
 	digest: toBase58(new Uint8Array(32).fill(1)),
 });
 
-// A transfer's bytes with the given gas payment and budget.
-function transfer(
+// A fully resolved transfer with the given gas payment and budget.
+function transferTransaction(
 	payment: ReturnType<typeof coin>[],
 	budget = 10_000_000,
 ) {
@@ -28,8 +32,41 @@ function transfer(
 	tx.setGasPayment(payment);
 	tx.setExpiration({ Epoch: 1 });
 	tx.transferObjects([tx.gas], tx.pure.address('0x3'));
-	return tx.build();
+	return tx;
 }
+
+// A transfer's bytes with the given gas payment and budget.
+function transfer(
+	payment: ReturnType<typeof coin>[],
+	budget = 10_000_000,
+) {
+	return transferTransaction(payment, budget).build();
+}
+
+test('only JSON with no gas payment, or not fully resolved, may take the node’s', async () => {
+	const unresolved = new Transaction();
+	unresolved.transferObjects(
+		[unresolved.gas],
+		unresolved.pure.address('0x3'),
+	);
+
+	expect(
+		mayTakeNodeGasPayment(await unresolved.toJSON()),
+	).toBe(true);
+	expect(
+		mayTakeNodeGasPayment(
+			await transferTransaction([]).toJSON(),
+		),
+	).toBe(true);
+	expect(
+		mayTakeNodeGasPayment(
+			await transferTransaction([coin('0x5')]).toJSON(),
+		),
+	).toBe(false);
+	expect(
+		mayTakeNodeGasPayment(toBase64(await transfer([]))),
+	).toBe(false);
+});
 
 describe('simulatedBytes', () => {
 	test('an answer identical to the built bytes passes', async () => {
@@ -55,6 +92,23 @@ describe('simulatedBytes', () => {
 			simulatedBytes(built, answer, {
 				nodeGasPayment: false,
 			}),
+		).toBe('needsGas');
+	});
+
+	test('the node’s gas payment on input that must name one needs gas, unless anything else changed', async () => {
+		const built = await transfer([]);
+
+		expect(
+			simulatedBytes(built, await transfer([coin('0x5')]), {
+				nodeGasPayment: false,
+			}),
+		).toBe('needsGas');
+		expect(
+			simulatedBytes(
+				built,
+				await transfer([coin('0x5')], 20_000_000),
+				{ nodeGasPayment: false },
+			),
 		).toBeNull();
 	});
 

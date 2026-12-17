@@ -41,6 +41,29 @@ export class SimulationMismatchError extends Error {
 	}
 }
 
+/** The node had to choose a gas payment that the bytes must already name. */
+export class SimulationNeedsGasError extends Error {
+	constructor() {
+		super(content.common.simulationNeedsGas);
+		this.name = 'SimulationNeedsGasError';
+	}
+}
+
+/**
+ * Whether the input may take the node's gas payment: JSON whose payment
+ * is unset or empty, or that isn't fully resolved. Bytes never may.
+ */
+export function mayTakeNodeGasPayment(
+	transactionData: string,
+): boolean {
+	if (!transactionData.startsWith('{')) return false;
+	const tx = Transaction.from(transactionData);
+	return (
+		!tx.isFullyResolved() ||
+		!tx.getData().gasData.payment?.length
+	);
+}
+
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 	return (
 		a.length === b.length &&
@@ -50,16 +73,16 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 
 /**
  * The built bytes the node simulated, with its gas payment when it may
- * fill an empty one; null when it answered for other bytes.
+ * fill an empty one; 'needsGas' when it filled one it may not; null when
+ * it answered for other bytes.
  */
 export function simulatedBytes(
 	built: Uint8Array,
 	answer: Uint8Array | undefined,
 	{ nodeGasPayment }: { nodeGasPayment: boolean },
-): Uint8Array | null {
+): Uint8Array | 'needsGas' | null {
 	if (!answer) return null;
 	if (sameBytes(answer, built)) return built;
-	if (!nodeGasPayment) return null;
 	try {
 		const transaction =
 			TransactionDataBuilder.fromBytes(built);
@@ -71,6 +94,7 @@ export function simulatedBytes(
 		const payment = answered.gasData.payment;
 		answered.gasData.payment = [];
 		if (!sameBytes(answered.build(), built)) return null;
+		if (!nodeGasPayment) return 'needsGas';
 		transaction.gasData.payment = payment;
 		return transaction.build();
 	} catch {
@@ -110,14 +134,26 @@ export function refusedByNode(error: unknown): boolean {
 
 /**
  * Whether a failed dry run couldn't be run at all (offline, a timeout, a
- * 5xx), where trying again may help. False when the error is a verdict
- * on the transaction: it ran and failed, or the node refused it.
+ * 5xx), where trying again may help. False when retrying won't help: it
+ * ran and failed, the node refused it, needed to choose its gas, or
+ * answered for other bytes.
  */
 export function couldNotSimulate(error: unknown): boolean {
 	return !(
 		error instanceof SimulationFailedError ||
 		error instanceof SimulationMismatchError ||
+		error instanceof SimulationNeedsGasError ||
 		refusedByNode(error)
+	);
+}
+
+/** Whether a dry run's error stays out of error reports. */
+export function expectedDryRunError(
+	error: unknown,
+): boolean {
+	return (
+		!couldNotSimulate(error) &&
+		!(error instanceof SimulationMismatchError)
 	);
 }
 
@@ -126,14 +162,11 @@ export function useDryRun() {
 
 	return useMutation({
 		mutationKey: [MutationKeys.DryRun],
-		meta: {
-			expected: (error) =>
-				!couldNotSimulate(error) &&
-				!(error instanceof SimulationMismatchError),
-		},
+		meta: { expected: expectedDryRunError },
 		mutationFn: async (transactionData: string) => {
 			const tx = Transaction.from(transactionData);
-			const nodeGasPayment = !tx.isFullyResolved();
+			const nodeGasPayment =
+				mayTakeNodeGasPayment(transactionData);
 
 			const bytes = await tx.build({
 				client,
@@ -162,6 +195,8 @@ export function useDryRun() {
 					.bcs,
 				{ nodeGasPayment },
 			);
+			if (simulated === 'needsGas')
+				throw new SimulationNeedsGasError();
 			if (!simulated) throw new SimulationMismatchError();
 
 			if (result.FailedTransaction) {

@@ -21,8 +21,10 @@ import {
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import {
 	couldNotSimulate,
+	expectedDryRunError,
 	SimulationFailedError,
 	SimulationMismatchError,
+	SimulationNeedsGasError,
 } from '../src/hooks/useDryRun';
 import {
 	isExpectedError,
@@ -136,9 +138,7 @@ test('a dry run reports a node it could not reach, not a verdict on the transact
 			.build(client, {
 				mutationKey: ['dry-run'],
 				mutationFn: () => Promise.reject(error),
-				meta: {
-					expected: (error) => !couldNotSimulate(error),
-				},
+				meta: { expected: expectedDryRunError },
 			})
 			.execute(undefined);
 
@@ -156,15 +156,30 @@ test('a dry run reports a node it could not reach, not a verdict on the transact
 			new RpcError('No such object', 'INVALID_ARGUMENT'),
 		),
 	).rejects.toThrow('No such object');
+	await expect(
+		dryRun(new SimulationNeedsGasError()),
+	).rejects.toThrow(SimulationNeedsGasError);
 	expect(Sentry.captureException).not.toHaveBeenCalled();
 	expect(
 		couldNotSimulate(new SimulationMismatchError()),
 	).toBe(false);
+	expect(
+		couldNotSimulate(new SimulationNeedsGasError()),
+	).toBe(false);
+
+	await expect(
+		dryRun(new SimulationMismatchError()),
+	).rejects.toThrow(SimulationMismatchError);
+	expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+	expect(Sentry.captureException).toHaveBeenCalledWith(
+		expect.any(SimulationMismatchError),
+		expect.anything(),
+	);
 
 	await expect(
 		dryRun(new RpcError('Unreachable', 'UNAVAILABLE')),
 	).rejects.toThrow('Unreachable');
-	expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+	expect(Sentry.captureException).toHaveBeenCalledTimes(2);
 	expect(Sentry.captureException).toHaveBeenCalledWith(
 		expect.any(RpcError),
 		{

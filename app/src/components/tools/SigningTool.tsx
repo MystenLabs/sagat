@@ -34,7 +34,10 @@ import { CardHeading } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SkeletonLine } from '@/components/ui/skeleton';
 import { content } from '@/content';
-import { SimulationFailedError } from '@/hooks/useDryRun';
+import {
+	mayTakeNodeGasPayment,
+	SimulationFailedError,
+} from '@/hooks/useDryRun';
 import { type useTransactionAnalysis } from '@/hooks/useTransactionAnalysis';
 import { useTransactionPreview } from '@/hooks/useTransactionPreview';
 import { useUserMultisigs } from '@/hooks/useUserMultisigs';
@@ -83,9 +86,10 @@ function senderOf(transactionData: string): string | null {
 
 /**
  * The input as base64 transaction bytes for the preview, which are also
- * the bytes signed: bytes as pasted, fully resolved JSON built offline,
- * and other JSON as the dry run built it (see `simulatedBytes`), once it
- * settled. Null until then, or when none of these work.
+ * the bytes signed: bytes as pasted, JSON that may take the node's gas
+ * payment as the dry run built it (see `simulatedBytes`) once it
+ * settled, and other JSON built offline. Null until then, or when none
+ * of these work.
  */
 function previewBytes(
 	input: string,
@@ -97,15 +101,14 @@ function previewBytes(
 			Transaction.from(trimmed);
 			return trimmed;
 		}
-		const tx = Transaction.from(trimmed);
-		if (tx.isFullyResolved()) {
-			return toBase64(
-				TransactionDataBuilder.restore(
-					tx.getData(),
-				).build(),
-			);
+		if (mayTakeNodeGasPayment(trimmed)) {
+			return simulated ? toBase64(simulated) : null;
 		}
-		return simulated ? toBase64(simulated) : null;
+		return toBase64(
+			TransactionDataBuilder.restore(
+				Transaction.from(trimmed).getData(),
+			).build(),
+		);
 	} catch {
 		return null;
 	}
