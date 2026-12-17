@@ -37,8 +37,7 @@ export type ProposalFilter =
 	| 'all';
 
 // The status each tab asks the API for. The pending tabs all load the
-// pending proposals and split them here; Executed adds failed executions
-// from a second query, since the endpoint takes one status.
+// pending proposals and split them here, Expired too.
 const API_STATUS: Record<
 	ProposalFilter,
 	ProposalStatusName | undefined
@@ -50,6 +49,15 @@ const API_STATUS: Record<
 	cancelled: 'CANCELLED',
 	expired: 'PENDING',
 	all: undefined,
+};
+
+// A second status a tab merges in, since the endpoint takes one: Executed
+// adds failed executions, Expired the ones the API closed as expired.
+const MERGED_STATUS: Partial<
+	Record<ProposalFilter, ProposalStatusName>
+> = {
+	executed: 'FAILURE',
+	expired: 'EXPIRED',
 };
 
 /** Router state that opens the proposals page on a given tab. */
@@ -105,12 +113,13 @@ export function useProposalsQueries({
 		perPage: PROPOSALS_PAGE_SIZE,
 		enabled,
 	});
-	const failedQuery = usePaginatedProposals({
+	const mergedStatus = MERGED_STATUS[activeFilter];
+	const mergedQuery = usePaginatedProposals({
 		multisigAddress: multisig.address,
 		network,
-		status: 'FAILURE',
+		status: mergedStatus ?? 'FAILURE',
 		perPage: PROPOSALS_PAGE_SIZE,
-		enabled: enabled && activeFilter === 'executed',
+		enabled: enabled && !!mergedStatus,
 	});
 	// Always loaded, for the pending tabs' counts. The pending tabs' own
 	// query has the same key, so they share it.
@@ -122,10 +131,9 @@ export function useProposalsQueries({
 		enabled,
 	});
 
-	const shownQueries =
-		activeFilter === 'executed'
-			? [proposalsQuery, failedQuery]
-			: [proposalsQuery];
+	const shownQueries = mergedStatus
+		? [proposalsQuery, mergedQuery]
+		: [proposalsQuery];
 
 	const publicKey = currentAddress?.publicKey;
 	const signerAddress = currentAddress?.address;
@@ -174,29 +182,29 @@ export function useProposalsQueries({
 		() => counted(proposalsQuery.data?.pages),
 		[counted, proposalsQuery.data],
 	);
-	const failedPages = useMemo(
-		() => counted(failedQuery.data?.pages),
-		[counted, failedQuery.data],
+	const mergedPages = useMemo(
+		() => counted(mergedQuery.data?.pages),
+		[counted, mergedQuery.data],
 	);
-	const executedHasNext = proposalsQuery.hasNextPage;
-	const failedHasNext = failedQuery.hasNextPage;
-	// On Executed, the executed and failed lists, in `shownQueries` order.
-	const executedLists = useMemo(
+	const firstHasNext = proposalsQuery.hasNextPage;
+	const mergedHasNext = mergedQuery.hasNextPage;
+	// On a tab with a second status, both lists, in `shownQueries` order.
+	const mergedLists = useMemo(
 		() => [
 			{
 				rows: proposalPages ?? [],
-				hasNextPage: executedHasNext,
+				hasNextPage: firstHasNext,
 			},
 			{
-				rows: failedPages ?? [],
-				hasNextPage: failedHasNext,
+				rows: mergedPages ?? [],
+				hasNextPage: mergedHasNext,
 			},
 		],
 		[
 			proposalPages,
-			failedPages,
-			executedHasNext,
-			failedHasNext,
+			mergedPages,
+			firstHasNext,
+			mergedHasNext,
 		],
 	);
 	const filteredProposals = useMemo(() => {
@@ -206,19 +214,24 @@ export function useProposalsQueries({
 			case 'pending':
 			case 'waiting':
 			case 'ready':
-			case 'expired':
 				return loaded.filter(
 					(proposal) =>
 						classifyPending(proposal) === activeFilter,
 				);
+			case 'expired':
+				return mergeNewestFirst(mergedLists).filter(
+					(proposal) =>
+						proposal.status === 'EXPIRED' ||
+						classifyPending(proposal) === 'expired',
+				);
 			case 'executed':
-				return mergeNewestFirst(executedLists);
+				return mergeNewestFirst(mergedLists);
 			default:
 				return loaded;
 		}
 	}, [
 		proposalPages,
-		executedLists,
+		mergedLists,
 		activeFilter,
 		classifyPending,
 	]);
@@ -283,10 +296,10 @@ export function useProposalsQueries({
 			hasNextPage: shownQueries.some(
 				(query) => query.hasNextPage,
 			),
-			// On Executed, only the lists whose next page can show more.
+			// With a second status, only the lists whose next page can show more.
 			fetchNextPage: () => {
-				if (activeFilter === 'executed')
-					for (const index of listsAtCutoff(executedLists))
+				if (mergedStatus)
+					for (const index of listsAtCutoff(mergedLists))
 						shownQueries[index].fetchNextPage();
 				else if (proposalsQuery.hasNextPage)
 					proposalsQuery.fetchNextPage();

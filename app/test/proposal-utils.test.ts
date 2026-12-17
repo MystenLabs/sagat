@@ -66,6 +66,14 @@ describe('proposalStatusKey', () => {
 				],
 			}),
 		).toBe('failed');
+		expect(
+			proposalStatusKey({
+				status: 'EXPIRED',
+				checkedSignerSets: [
+					{ currentWeight: 0, threshold: 2 },
+				],
+			}),
+		).toBe('expired');
 	});
 
 	it('splits pending proposals by whether they reach the threshold', () => {

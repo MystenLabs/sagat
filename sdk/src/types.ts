@@ -88,6 +88,8 @@ export enum ProposalStatus {
 	CANCELLED = 1,
 	SUCCESS = 2,
 	FAILURE = 3,
+	// `/v1` only: the legacy routes report it as CANCELLED.
+	EXPIRED = 4,
 }
 
 export interface CreateProposalRequest {

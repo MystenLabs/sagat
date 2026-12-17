@@ -777,6 +777,16 @@ describe('approvalsNote', () => {
 		);
 	});
 
+	it('no longer asks to cancel a proposal the API closed as expired', () => {
+		expect(
+			approvalsNote({
+				...base,
+				status: 'expired',
+				proposal: { ...proposal(), status: 'EXPIRED' },
+			}),
+		).toBe('Expired, so it can’t be signed or executed.');
+	});
+
 	it('names nobody once the viewer signed a held signer change', () => {
 		expect(
 			approvalsNote({

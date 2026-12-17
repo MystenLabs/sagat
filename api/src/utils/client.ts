@@ -110,6 +110,36 @@ export const getSuiClient = (network: SuiNetwork) => {
 	return client;
 };
 
+// When a checkpoint was made, in ms rounded up, so never before it.
+export const checkpointTimeOf = async (
+	network: SuiNetwork,
+	sequenceNumber: bigint,
+) => {
+	const { response } = await getSuiClient(
+		network,
+	).ledgerService.getCheckpoint(
+		{
+			checkpointId: {
+				oneofKind: 'sequenceNumber',
+				sequenceNumber,
+			},
+			readMask: { paths: ['summary.timestamp'] },
+		},
+		{
+			abort: AbortSignal.timeout(LIMITS.nodeCallDeadlineMs),
+		},
+	);
+	const timestamp = response.checkpoint?.summary?.timestamp;
+	if (!timestamp)
+		throw new Error(
+			`Checkpoint ${sequenceNumber} has no timestamp`,
+		);
+	return (
+		Number(timestamp.seconds) * 1000 +
+		Math.ceil(timestamp.nanos / 1_000_000)
+	);
+};
+
 // Query a list of objects
 // TODO: use a data loader to share queries across requests.
 export const queryAllOwnedObjects = async (

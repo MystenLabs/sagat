@@ -59,7 +59,10 @@ import {
 	MultisigEventType,
 	multisigProposalEvents,
 } from '../metrics';
-import { type SuiNetwork } from '../utils/client';
+import {
+	checkpointTimeOf,
+	type SuiNetwork,
+} from '../utils/client';
 import {
 	paginateResponse,
 	wholeNumberUpTo,
@@ -92,13 +95,17 @@ import {
 } from './membership.service';
 import {
 	getExclusiveObjects,
+	getPendingProposals,
 	isCanonicalSuiAddress,
 	validateProposedTransaction,
 } from './multisig.service';
 import {
 	aliasCallsOf,
-	lookUpOnChainOutcome,
+	lookUpOnChain,
+	provesNeverExecuted,
+	recordExpired,
 	recordOnChainOutcome,
+	type NodeWatermarks,
 } from './onchain-outcomes.service';
 import {
 	assertCanonicalSignature,
@@ -110,8 +117,11 @@ import {
 	assertNamesChain,
 	assertNoPendingAliasProposal,
 	assertSameChain,
+	canExpire,
+	chainTimeOf,
 	checkAndWriteSignerChange,
-	currentEpochOf,
+	hasExpired,
+	lastEpochIn,
 	signerChangeIn,
 	signerChangeLabels,
 	signerChangeNote,
@@ -367,8 +377,11 @@ const getProposalsByAccountAddress = async ({
 	cursor,
 	// Rows it leaves out still move the cursor.
 	keep = () => true,
+	matching = (status) => [status],
 }: Omit<ListInput, 'callerKeys'> & {
 	keep?: (proposal: Proposal) => boolean;
+	// The statuses a status filter matches.
+	matching?: (status: ProposalStatus) => ProposalStatus[];
 }) => {
 	const status = statusName
 		? proposalStatusFromString(statusName)
@@ -385,7 +398,10 @@ const getProposalsByAccountAddress = async ({
 			where: and(
 				eq(SchemaProposals.accountAddress, multisigAddress),
 				status !== undefined
-					? eq(SchemaProposals.status, status)
+					? inArray(
+							SchemaProposals.status,
+							matching(status),
+						)
 					: undefined,
 				eq(SchemaProposals.network, network),
 				nextCursor
@@ -433,13 +449,83 @@ const getProposalsByAccountAddress = async ({
 	);
 };
 
+// Reads the chain only for a transaction that can expire.
+const expiredNow = async (
+	transactionBytes: string,
+	network: SuiNetwork,
+) => {
+	const data = Transaction.from(transactionBytes).getData();
+	return (
+		canExpire(data) &&
+		hasExpired(data, await chainTimeOf(network))
+	);
+};
+
+// Whether the node's answer proves the transaction never ran; a failed read proves nothing.
+const neverExecuted = async (
+	proposal: Proposal,
+	watermarks: NodeWatermarks | null,
+) => {
+	const lastEpoch = lastEpochIn(proposal.transactionBytes);
+	if (!watermarks || lastEpoch === null) return false;
+	const lowestCheckpointAt = await checkpointTimeOf(
+		proposal.network as SuiNetwork,
+		watermarks.lowestCheckpoint,
+	).catch(() => null);
+	return (
+		lowestCheckpointAt !== null &&
+		provesNeverExecuted({
+			nodeEpoch: watermarks.epoch,
+			lastEpoch,
+			lowestCheckpointAt,
+			createdAt: proposal.createdAt,
+		})
+	);
+};
+
+// Records the on-chain outcome, or EXPIRED for an `expired` one the chain shows never ran; null when neither.
+const settleProposal = async (
+	proposal: Proposal,
+	expired: boolean,
+): Promise<ProposalStatus | null> => {
+	const network = proposal.network as SuiNetwork;
+	const result = await lookUpOnChain(
+		network,
+		proposal.digest,
+	);
+	if ('notFound' in result) {
+		if (
+			!expired ||
+			!(await neverExecuted(proposal, result.notFound))
+		)
+			return null;
+		await recordExpired(db, proposal);
+		return ProposalStatus.EXPIRED;
+	}
+
+	await recordOnChainOutcome(db, proposal, result);
+
+	// The status is recorded; a failed refresh leaves the mirror to the next one.
+	if (
+		result.status === ProposalStatus.SUCCESS &&
+		aliasCallsOf(proposal.transactionBytes).length > 0
+	)
+		await refreshAliases(
+			[proposal.accountAddress],
+			network,
+		).catch(() => undefined);
+
+	return result.status;
+};
+
 /**
  * Checks a pending proposal on-chain, and records whether it succeeded and
- * the address that signed for the account. With `checkThreshold`, it first
- * needs enough signatures under the original set. A cancelled proposal that
- * calls the alias module is looked up too, and stays cancelled when not on
- * chain. Returns the proposal's status afterwards; any other proposal that is
- * no longer pending is returned as is.
+ * the address that signed for the account, or that it expired without
+ * running. With `checkThreshold`, one that has not expired first needs
+ * enough signatures under the original set. A cancelled proposal that calls
+ * the alias module is looked up too, and stays cancelled when not on chain.
+ * Returns the proposal's status afterwards; any other proposal that is no
+ * longer pending is returned as is.
  */
 const lookupAndVerifyProposal = async (
 	proposal: ProposalWithSignatures,
@@ -452,12 +538,20 @@ const lookupAndVerifyProposal = async (
 		proposal.status !== ProposalStatus.CANCELLED
 	)
 		return proposal.status;
-	const callsAliasModule =
-		aliasCallsOf(proposal.transactionBytes).length > 0;
-	if (!isPending && !callsAliasModule)
+	if (
+		!isPending &&
+		aliasCallsOf(proposal.transactionBytes).length === 0
+	)
 		return proposal.status;
 
-	if (isPending && checkThreshold) {
+	const expired =
+		isPending &&
+		(await expiredNow(
+			proposal.transactionBytes,
+			proposal.network as SuiNetwork,
+		));
+
+	if (isPending && checkThreshold && !expired) {
 		const signers = await getAccountSigners(
 			proposal.accountAddress,
 			ORIGINAL_SET,
@@ -474,36 +568,18 @@ const lookupAndVerifyProposal = async (
 			);
 	}
 
-	const outcome = await lookUpOnChainOutcome(
-		proposal.network as SuiNetwork,
-		proposal.digest,
+	const status = await settleProposal(proposal, expired);
+	if (status !== null) return status;
+	if (!isPending) return proposal.status;
+	// TODO: a transaction that isn't on-chain may also never be able to
+	// run, e.g. when one of its owned inputs was spent elsewhere. Such a
+	// proposal stays pending and blocks new proposals that use the same
+	// objects. Detect it (an input's version changed or it was deleted)
+	// and move the proposal to a new terminal status for it (not
+	// FAILURE, which means the transaction failed on-chain).
+	throw new ValidationError(
+		'The transaction has not been executed yet.',
 	);
-	if (!outcome) {
-		if (!isPending) return proposal.status;
-		// TODO: a transaction that isn't on-chain may also never be able to
-		// run, e.g. when one of its owned inputs was spent elsewhere. Such a
-		// proposal stays pending and blocks new proposals that use the same
-		// objects. Detect it (an input's version changed or it was deleted)
-		// and move the proposal to a new terminal status for it (not
-		// FAILURE, which means the transaction failed on-chain).
-		throw new ValidationError(
-			'The transaction has not been executed yet.',
-		);
-	}
-
-	await recordOnChainOutcome(db, proposal, outcome);
-
-	// The status is recorded; a failed refresh leaves the mirror to the next one.
-	if (
-		outcome.status === ProposalStatus.SUCCESS &&
-		callsAliasModule
-	)
-		await refreshAliases(
-			[proposal.accountAddress],
-			proposal.network as SuiNetwork,
-		).catch(() => undefined);
-
-	return outcome.status;
 };
 
 // Whether the address is in the account's proposers list.
@@ -731,11 +807,38 @@ export const createProposal = async ({
 	// A signer change must; without owned objects nothing else ties the bytes to the network.
 	if (note || exclusiveObjects.length === 0)
 		assertNamesChain(data);
-	const epoch = callsAliasModule
-		? await currentEpochOf(network)
-		: null;
+
+	// Read before the lock, so settling expired ones never holds it during node calls.
+	const pending = (
+		await getPendingProposals(multisigAddress, network, db)
+	).map((proposal) => ({
+		proposal,
+		data: Transaction.from(
+			proposal.transactionBytes,
+		).getData(),
+	}));
+	const now =
+		callsAliasModule ||
+		canExpire(data) ||
+		pending.some((entry) => canExpire(entry.data))
+			? await chainTimeOf(network)
+			: null;
+	if (now && hasExpired(data, now))
+		throw new ValidationError(
+			'The transaction has expired. Build it again.',
+		);
+	const epoch = callsAliasModule && now ? now.epoch : null;
 	if (note && epoch !== null)
 		assertExpiresSoon(data, epoch);
+	// So they stop counting and holding objects; one that is not settled stays pending.
+	if (now)
+		await Promise.all(
+			pending
+				.filter((entry) => hasExpired(entry.data, now))
+				.map(({ proposal }) =>
+					settleProposal(proposal, true).catch(() => null),
+				),
+		);
 
 	const proposal = await db.transaction(async (tx) => {
 		// Validate the proposed transaction for:
@@ -1150,6 +1253,15 @@ type ListInput = {
 	callerKeys: PublicKey[];
 };
 
+// Legacy knows an expired proposal only as cancelled.
+const legacyMatching = (status: ProposalStatus) => {
+	if (status === ProposalStatus.EXPIRED)
+		throw new ValidationError('Invalid status');
+	return status === ProposalStatus.CANCELLED
+		? [ProposalStatus.CANCELLED, ProposalStatus.EXPIRED]
+		: [status];
+};
+
 // Its rows carry their signatures as stored, so signer changes are left out.
 export const listProposals = async (
 	input: ListInput,
@@ -1171,6 +1283,7 @@ export const listProposals = async (
 		...input,
 		keep: (proposal) =>
 			signerChangeIn(proposal.transactionBytes) === null,
+		matching: legacyMatching,
 	});
 };
 

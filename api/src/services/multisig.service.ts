@@ -624,20 +624,19 @@ export const validateQuorum = async (
 };
 
 // Get a list of pending proposals for a given multisig address.
-const getPendingProposals = async (
+export const getPendingProposals = async (
 	multisigAddress: string,
 	network: string,
-	tx: DatabaseTransaction,
+	executor: Pick<DatabaseTransaction, 'query'>,
 ) => {
-	const proposals = await tx.query.SchemaProposals.findMany(
-		{
+	const proposals =
+		await executor.query.SchemaProposals.findMany({
 			where: and(
 				eq(SchemaProposals.accountAddress, multisigAddress),
 				eq(SchemaProposals.status, ProposalStatus.PENDING),
 				eq(SchemaProposals.network, network),
 			),
-		},
-	);
+		});
 	return proposals;
 };
 
