@@ -21,70 +21,19 @@ import {
 export type SuiNetwork =
 	'mainnet' | 'testnet' | 'devnet' | 'localnet';
 
-type Endpoint = 'primary' | 'fallback';
+// The client's own methods; most call a node.
+const isClientMethod = (
+	property: string | symbol,
+): property is string =>
+	typeof property === 'string' &&
+	property !== 'constructor' &&
+	Object.hasOwn(SuiGrpcClient.prototype, property);
 
-// Gives a node call a deadline and records its duration and errors.
-const callNode = (
-	network: SuiNetwork,
-	endpoint: Endpoint,
-	client: SuiGrpcClient,
-	method: string,
-	options?: { signal?: AbortSignal },
-): unknown => {
-	const call = Reflect.get(client, method, client) as (
-		options: object,
-	) => unknown;
-	const deadline = AbortSignal.timeout(
-		LIMITS.nodeCallDeadlineMs,
-	);
-	const start = Date.now();
-	const result = call.call(client, {
-		...options,
-		signal: options?.signal
-			? AbortSignal.any([options.signal, deadline])
-			: deadline,
-	});
-	// resolveTransactionPlugin calls no node.
-	if (!(result instanceof Promise)) return result;
-	return result
-		.catch((error: unknown) => {
-			rpcRequestErrors.inc({
-				network,
-				method,
-				endpoint,
-				error_type: deadline.aborted
-					? 'timeout'
-					: error instanceof Error
-						? error.name
-						: 'unknown',
-			});
-			// The shared chain identifier read rejects with the signal's reason.
-			if (deadline.aborted && !(error instanceof RpcError))
-				throw new RpcError(
-					`${method} timed out`,
-					'DEADLINE_EXCEEDED',
-				);
-			throw error;
-		})
-		.finally(() =>
-			rpcRequestDuration.observe(
-				{ network, method, endpoint },
-				(Date.now() - start) / 1000,
-			),
-		);
-};
-
-// The node was not reached or did not answer in time; any other error is its answer.
-const isUnreachable = (error: unknown) =>
-	error instanceof RpcError &&
-	(error.code === 'UNAVAILABLE' ||
-		error.code === 'DEADLINE_EXCEEDED');
-
-// Sends each node call through callNode, and once more to the fallback when the primary was unreachable.
+// Gives every node call a deadline and records its duration and errors.
 const withDeadlineAndMetrics = (
 	network: SuiNetwork,
+	endpoint: 'primary' | 'fallback',
 	client: SuiGrpcClient,
-	fallback?: SuiGrpcClient,
 ) =>
 	new Proxy(client, {
 		get(target, property) {
@@ -94,34 +43,92 @@ const withDeadlineAndMetrics = (
 				target,
 			);
 			if (
-				typeof property !== 'string' ||
-				property === 'constructor' ||
-				!Object.hasOwn(SuiGrpcClient.prototype, property) ||
+				!isClientMethod(property) ||
 				typeof value !== 'function'
 			)
 				return value;
 			return (options?: { signal?: AbortSignal }) => {
-				const result = callNode(
-					network,
-					'primary',
-					target,
-					property,
-					options,
+				const deadline = AbortSignal.timeout(
+					LIMITS.nodeCallDeadlineMs,
 				);
-				if (!fallback || !(result instanceof Promise))
-					return result;
+				const start = Date.now();
+				const result: unknown = value.call(target, {
+					...options,
+					signal: options?.signal
+						? AbortSignal.any([options.signal, deadline])
+						: deadline,
+				});
+				// resolveTransactionPlugin calls no node.
+				if (!(result instanceof Promise)) return result;
+				return result
+					.catch((error: unknown) => {
+						rpcRequestErrors.inc({
+							network,
+							method: property,
+							endpoint,
+							error_type: deadline.aborted
+								? 'timeout'
+								: error instanceof Error
+									? error.name
+									: 'unknown',
+						});
+						// The shared chain identifier read rejects with the signal's reason.
+						if (
+							deadline.aborted &&
+							!(error instanceof RpcError)
+						)
+							throw new RpcError(
+								`${property} timed out`,
+								'DEADLINE_EXCEEDED',
+							);
+						throw error;
+					})
+					.finally(() =>
+						rpcRequestDuration.observe(
+							{ network, method: property, endpoint },
+							(Date.now() - start) / 1000,
+						),
+					);
+			};
+		},
+	});
+
+// The node was not reached or did not answer in time; any other error is its answer.
+const isUnreachable = (error: unknown) =>
+	error instanceof RpcError &&
+	(error.code === 'UNAVAILABLE' ||
+		error.code === 'DEADLINE_EXCEEDED');
+
+// Sends a call the primary node was unreachable for to the fallback, once.
+const withFallback = (
+	primary: SuiGrpcClient,
+	fallback: SuiGrpcClient,
+) =>
+	new Proxy(primary, {
+		get(target, property) {
+			const value: unknown = Reflect.get(
+				target,
+				property,
+				target,
+			);
+			if (
+				!isClientMethod(property) ||
+				typeof value !== 'function'
+			)
+				return value;
+			return (options?: { signal?: AbortSignal }) => {
+				const result: unknown = value.call(target, options);
+				if (!(result instanceof Promise)) return result;
 				return result.catch((error: unknown) => {
 					if (
 						options?.signal?.aborted ||
 						!isUnreachable(error)
 					)
 						throw error;
-					return callNode(
-						network,
-						'fallback',
+					return Reflect.apply(
+						Reflect.get(fallback, property, fallback),
 						fallback,
-						property,
-						options,
+						[options],
 					);
 				});
 			};
@@ -146,14 +153,23 @@ export const createSuiClient = (
 	network: SuiNetwork,
 	baseUrl: string,
 	fallbackUrl?: string,
-) =>
-	withDeadlineAndMetrics(
+) => {
+	const primary = withDeadlineAndMetrics(
 		network,
+		'primary',
 		grpcClient(network, baseUrl),
-		fallbackUrl
-			? grpcClient(network, fallbackUrl)
-			: undefined,
 	);
+	return fallbackUrl
+		? withFallback(
+				primary,
+				withDeadlineAndMetrics(
+					network,
+					'fallback',
+					grpcClient(network, fallbackUrl),
+				),
+			)
+		: primary;
+};
 
 // One client per network, shared between requests.
 const clients = new Map<SuiNetwork, SuiGrpcClient>();
