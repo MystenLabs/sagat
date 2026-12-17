@@ -9,14 +9,13 @@ import {
 	test,
 } from 'bun:test';
 
-import { rpcRequestErrors } from '../src/metrics';
 import {
 	ApiTestFramework,
 	errorOf,
 	signedBy,
 } from './framework/api-test-framework';
 import { loadWithEnv } from './setup/load-with-env';
-import { metricValue, rpcCalls } from './setup/rpc-calls';
+import { rpcCalls, rpcTimeouts } from './setup/rpc-calls';
 import { offlineTransfer } from './setup/v1-proposals';
 
 setDefaultTimeout(30_000);
@@ -59,13 +58,6 @@ const {
 
 setupSharedTestEnvironment();
 
-const timeouts = async (method: string) =>
-	(await metricValue(rpcRequestErrors, {
-		network: 'localnet',
-		method,
-		error_type: 'timeout',
-	})) ?? 0;
-
 test('a legacy write whose node read outlasts the deadline is refused with a 503 and counted as a timeout', async () => {
 	const framework = new ApiTestFramework(
 		await createTestApp(),
@@ -75,7 +67,7 @@ test('a legacy write whose node read outlasts the deadline is refused with a 503
 	const transactionBytes = await offlineTransfer(
 		multisig.address,
 	);
-	const before = await timeouts('getObjects');
+	const before = await rpcTimeouts('getObjects');
 
 	expect(
 		await errorOf(
@@ -95,7 +87,7 @@ test('a legacy write whose node read outlasts the deadline is refused with a 503
 			error: `The signers of account ${multisig.address} on localnet could not be checked. Please try again.`,
 		},
 	});
-	expect(await timeouts('getObjects')).toBe(before + 1);
+	expect(await rpcTimeouts('getObjects')).toBe(before + 1);
 });
 
 test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are counted', async () => {
@@ -105,7 +97,7 @@ test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are
 	] as const;
 	const before = await Promise.all(
 		methods.map(async (method) => [
-			await timeouts(method),
+			await rpcTimeouts(method),
 			await rpcCalls(method),
 		]),
 	);
@@ -127,7 +119,7 @@ test('node calls that outlast the deadline reject with DEADLINE_EXCEEDED and are
 	expect(
 		await Promise.all(
 			methods.map(async (method) => [
-				await timeouts(method),
+				await rpcTimeouts(method),
 				await rpcCalls(method),
 			]),
 		),

@@ -9,14 +9,13 @@ import {
 	test,
 } from 'bun:test';
 
-import { rpcRequestErrors } from '../src/metrics';
 import {
 	ApiTestFramework,
 	buildTransfer,
 	signedBy,
 } from './framework/api-test-framework';
 import { loadWithEnv } from './setup/load-with-env';
-import { metricValue, rpcCalls } from './setup/rpc-calls';
+import { rpcCalls, rpcTimeouts } from './setup/rpc-calls';
 import {
 	getLocalClient,
 	LOCALNET_RPC_URL,
@@ -65,14 +64,6 @@ const {
 
 setupSharedTestEnvironment();
 
-const timeouts = async (method: string) =>
-	(await metricValue(rpcRequestErrors, {
-		network: 'localnet',
-		method,
-		endpoint: 'primary',
-		error_type: 'timeout',
-	})) ?? 0;
-
 test('a request whose primary node cannot be reached is served by the fallback', async () => {
 	const framework = new ApiTestFramework(
 		await createTestApp(),
@@ -107,12 +98,12 @@ test('a call the primary node does not answer in time is served by the fallback'
 		`http://127.0.0.1:${hung.port}`,
 		LOCALNET_RPC_URL,
 	);
-	const before = await timeouts('getChainIdentifier');
+	const before = await rpcTimeouts('getChainIdentifier');
 
 	expect(await client.getChainIdentifier()).toEqual(
 		await getLocalClient().getChainIdentifier(),
 	);
-	expect(await timeouts('getChainIdentifier')).toBe(
+	expect(await rpcTimeouts('getChainIdentifier')).toBe(
 		before + 1,
 	);
 });

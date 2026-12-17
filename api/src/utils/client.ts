@@ -21,19 +21,16 @@ import {
 export type SuiNetwork =
 	'mainnet' | 'testnet' | 'devnet' | 'localnet';
 
-// The client's own methods; most call a node.
-const isClientMethod = (
-	property: string | symbol,
-): property is string =>
-	typeof property === 'string' &&
-	property !== 'constructor' &&
-	Object.hasOwn(SuiGrpcClient.prototype, property);
+type CallOptions = { signal?: AbortSignal };
 
-// Gives every node call a deadline and records its duration and errors.
-const withDeadlineAndMetrics = (
-	network: SuiNetwork,
-	endpoint: 'primary' | 'fallback',
+// Passes each call to one of the client's own methods through `wrap`; other properties are left alone.
+// A method that returns no promise, like resolveTransactionPlugin, calls no node.
+const wrapMethods = (
 	client: SuiGrpcClient,
+	wrap: (
+		method: string,
+		call: (options?: CallOptions) => unknown,
+	) => (options?: CallOptions) => unknown,
 ) =>
 	new Proxy(client, {
 		get(target, property) {
@@ -43,54 +40,65 @@ const withDeadlineAndMetrics = (
 				target,
 			);
 			if (
-				!isClientMethod(property) ||
+				typeof property !== 'string' ||
+				property === 'constructor' ||
+				!Object.hasOwn(SuiGrpcClient.prototype, property) ||
 				typeof value !== 'function'
 			)
 				return value;
-			return (options?: { signal?: AbortSignal }) => {
-				const deadline = AbortSignal.timeout(
-					LIMITS.nodeCallDeadlineMs,
-				);
-				const start = Date.now();
-				const result: unknown = value.call(target, {
-					...options,
-					signal: options?.signal
-						? AbortSignal.any([options.signal, deadline])
-						: deadline,
-				});
-				// resolveTransactionPlugin calls no node.
-				if (!(result instanceof Promise)) return result;
-				return result
-					.catch((error: unknown) => {
-						rpcRequestErrors.inc({
-							network,
-							method: property,
-							endpoint,
-							error_type: deadline.aborted
-								? 'timeout'
-								: error instanceof Error
-									? error.name
-									: 'unknown',
-						});
-						// The shared chain identifier read rejects with the signal's reason.
-						if (
-							deadline.aborted &&
-							!(error instanceof RpcError)
-						)
-							throw new RpcError(
-								`${property} timed out`,
-								'DEADLINE_EXCEEDED',
-							);
-						throw error;
-					})
-					.finally(() =>
-						rpcRequestDuration.observe(
-							{ network, method: property, endpoint },
-							(Date.now() - start) / 1000,
-						),
-					);
-			};
+			return wrap(property, (options) =>
+				value.call(target, options),
+			);
 		},
+	});
+
+// Gives every node call a deadline and records its duration and errors.
+const withDeadlineAndMetrics = (
+	network: SuiNetwork,
+	endpoint: 'primary' | 'fallback',
+	client: SuiGrpcClient,
+) =>
+	wrapMethods(client, (method, call) => (options) => {
+		const deadline = AbortSignal.timeout(
+			LIMITS.nodeCallDeadlineMs,
+		);
+		const start = Date.now();
+		const result = call({
+			...options,
+			signal: options?.signal
+				? AbortSignal.any([options.signal, deadline])
+				: deadline,
+		});
+		if (!(result instanceof Promise)) return result;
+		return result
+			.catch((error: unknown) => {
+				rpcRequestErrors.inc({
+					network,
+					method,
+					endpoint,
+					error_type: deadline.aborted
+						? 'timeout'
+						: error instanceof Error
+							? error.name
+							: 'unknown',
+				});
+				// The shared chain identifier read rejects with the signal's reason.
+				if (
+					deadline.aborted &&
+					!(error instanceof RpcError)
+				)
+					throw new RpcError(
+						`${method} timed out`,
+						'DEADLINE_EXCEEDED',
+					);
+				throw error;
+			})
+			.finally(() =>
+				rpcRequestDuration.observe(
+					{ network, method, endpoint },
+					(Date.now() - start) / 1000,
+				),
+			);
 	});
 
 // The node was not reached or did not answer in time; any other error is its answer.
@@ -104,35 +112,18 @@ const withFallback = (
 	primary: SuiGrpcClient,
 	fallback: SuiGrpcClient,
 ) =>
-	new Proxy(primary, {
-		get(target, property) {
-			const value: unknown = Reflect.get(
-				target,
-				property,
-				target,
+	wrapMethods(primary, (method, call) => (options) => {
+		const result = call(options);
+		if (!(result instanceof Promise)) return result;
+		return result.catch((error: unknown) => {
+			if (options?.signal?.aborted || !isUnreachable(error))
+				throw error;
+			return Reflect.apply(
+				Reflect.get(fallback, method, fallback),
+				fallback,
+				[options],
 			);
-			if (
-				!isClientMethod(property) ||
-				typeof value !== 'function'
-			)
-				return value;
-			return (options?: { signal?: AbortSignal }) => {
-				const result: unknown = value.call(target, options);
-				if (!(result instanceof Promise)) return result;
-				return result.catch((error: unknown) => {
-					if (
-						options?.signal?.aborted ||
-						!isUnreachable(error)
-					)
-						throw error;
-					return Reflect.apply(
-						Reflect.get(fallback, property, fallback),
-						fallback,
-						[options],
-					);
-				});
-			};
-		},
+		});
 	});
 
 const grpcClient = (network: SuiNetwork, baseUrl: string) =>
