@@ -3,9 +3,13 @@
 
 import { useDAppKit } from '@mysten/dapp-kit-react';
 import { RpcError } from '@mysten/sui/grpc';
-import { Transaction } from '@mysten/sui/transactions';
+import {
+	Transaction,
+	TransactionDataBuilder,
+} from '@mysten/sui/transactions';
 import { useMutation } from '@tanstack/react-query';
 
+import { content } from '@/content';
 import {
 	aliasCallsIn,
 	ALLOW_ALIAS_CALLS,
@@ -25,6 +29,49 @@ export class SimulationFailedError extends Error {
 	) {
 		super(message);
 		this.name = 'SimulationFailedError';
+	}
+}
+
+/** The node's answer is for other bytes than the ones built and sent. */
+export class SimulationMismatchError extends Error {
+	constructor() {
+		super(content.common.simulationMismatch);
+		this.name = 'SimulationMismatchError';
+	}
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+	return (
+		a.length === b.length &&
+		a.every((byte, i) => byte === b[i])
+	);
+}
+
+/**
+ * Whether the simulated payload is the transaction of these bytes. Bytes
+ * with an empty gas payment may come back with the gas the node selected,
+ * and nothing else changed.
+ */
+function simulatedFor(
+	transaction: SimulatedTransaction,
+	bytes: Uint8Array,
+): boolean {
+	const simulated = transaction.bcs;
+	if (!simulated) return false;
+	if (sameBytes(simulated, bytes)) return true;
+	if (
+		TransactionDataBuilder.fromBytes(bytes).gasData.payment
+			?.length !== 0
+	) {
+		return false;
+	}
+	try {
+		const answered =
+			TransactionDataBuilder.fromBytes(simulated);
+		answered.gasData.payment = [];
+		return sameBytes(answered.build(), bytes);
+	} catch {
+		return false;
 	}
 }
 
@@ -66,6 +113,7 @@ export function refusedByNode(error: unknown): boolean {
 export function couldNotSimulate(error: unknown): boolean {
 	return !(
 		error instanceof SimulationFailedError ||
+		error instanceof SimulationMismatchError ||
 		refusedByNode(error)
 	);
 }
@@ -79,15 +127,17 @@ export function useDryRun() {
 		mutationFn: async (transactionData: string) => {
 			const tx = Transaction.from(transactionData);
 
+			const bytes = await tx.build({
+				client,
+				// Callers show the alias warning for these calls, or checked
+				// the signer change. Calls only the resolver would reveal
+				// (a named package) stay refused.
+				...(aliasCallsIn(transactionData).length > 0 &&
+					ALLOW_ALIAS_CALLS),
+			});
+
 			const result = await client.simulateTransaction({
-				transaction: await tx.build({
-					client,
-					// Callers show the alias warning for these calls, or checked
-					// the signer change. Calls only the resolver would reveal
-					// (a named package) stay refused.
-					...(aliasCallsIn(transactionData).length > 0 &&
-						ALLOW_ALIAS_CALLS),
-				}),
+				transaction: bytes,
 				include: {
 					effects: true,
 					balanceChanges: true,
@@ -97,6 +147,13 @@ export function useDryRun() {
 					objectTypes: true,
 				},
 			});
+
+			// The node must answer for the bytes built here.
+			const simulated =
+				result.Transaction ?? result.FailedTransaction;
+			if (!simulatedFor(simulated, bytes)) {
+				throw new SimulationMismatchError();
+			}
 
 			if (result.FailedTransaction) {
 				throw new SimulationFailedError(

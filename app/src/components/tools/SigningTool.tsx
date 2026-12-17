@@ -86,9 +86,10 @@ function senderOf(transactionData: string): string | null {
  * it is fully resolved, since then the dry run builds it without the
  * resolver and so to the same bytes; otherwise the resolver may still set
  * fields (gas, or the expiration an address-balance gas payment needs),
- * so these are the bytes of the transaction the dry run of this input
- * simulated, which is only there once it settled. Null until then, or
- * when none of these work.
+ * so these are the bytes the dry run of this input built (with the gas
+ * the node selected, when they set none), checked against the node's
+ * answer; only there once it settled. Null until then, or when none of
+ * these work.
  */
 function previewBytes(
 	input: string,
@@ -294,6 +295,7 @@ export default function SigningTool() {
 	const simulation = current
 		? simulationProps(dryRun)
 		: pendingSimulation;
+	// The bytes the dry run built, checked against the node's answer.
 	const simulated = simulation?.result?.bcs;
 
 	// What the preview shows and what is signed, so the digest and Ledger
