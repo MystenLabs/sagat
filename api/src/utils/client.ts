@@ -24,7 +24,6 @@ export type SuiNetwork =
 type CallOptions = { signal?: AbortSignal };
 
 // Passes each call to one of the client's own methods through `wrap`; other properties are left alone.
-// A method that returns no promise, like resolveTransactionPlugin, calls no node.
 const wrapMethods = (
 	client: SuiGrpcClient,
 	wrap: (
@@ -69,6 +68,7 @@ const withDeadlineAndMetrics = (
 				? AbortSignal.any([options.signal, deadline])
 				: deadline,
 		});
+		// resolveTransactionPlugin calls no node.
 		if (!(result instanceof Promise)) return result;
 		return result
 			.catch((error: unknown) => {

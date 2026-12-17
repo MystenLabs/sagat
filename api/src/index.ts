@@ -147,4 +147,10 @@ app.route('/', v1App);
 // Map known errors
 app.onError(appErrorHandler);
 
-export default app;
+export { app };
+
+// Bun serves this.
+export default {
+	fetch: app.fetch,
+	idleTimeout: LIMITS.requestIdleTimeoutS,
+};
