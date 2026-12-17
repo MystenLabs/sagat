@@ -1168,6 +1168,9 @@ export const content = {
 				outsider: 'Only this pod’s signers can sign it.',
 				expired:
 					'This proposal can’t be signed or executed. Cancel it to take it off the open proposals.',
+				/** Once the API closed it as expired. */
+				expiredClosed:
+					'Expired, so it can’t be signed or executed.',
 				readyFailing:
 					'Execute simulates it again first, in case something has changed, like the pod’s balance.',
 				gasPaidAbout: (gas: string) =>

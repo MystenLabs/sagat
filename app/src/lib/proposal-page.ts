@@ -668,7 +668,7 @@ export type SimulationVerdict =
 export interface ApprovalsNoteInput {
 	proposal: Pick<
 		PageProposal,
-		'checkedSignerSets' | 'signatures'
+		'status' | 'checkedSignerSets' | 'signatures'
 	>;
 	status: ProposalStatusKey;
 	labels: Labels;
@@ -710,6 +710,8 @@ export function approvalsNote({
 	if (status === 'executed') return null;
 	if (status === 'failed') return NOTES.failed;
 	if (status === 'cancelled') return NOTES.cancelled;
+	if (proposal.status === 'EXPIRED')
+		return NOTES.expiredClosed;
 	if (viewer === 'outsider') return NOTES.outsider;
 	if (viewer === 'elsewhere' || viewer === 'newSigner')
 		return null;

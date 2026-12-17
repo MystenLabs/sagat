@@ -121,7 +121,8 @@
 					"PENDING",
 					"CANCELLED",
 					"SUCCESS",
-					"FAILURE"
+					"FAILURE",
+					"EXPIRED"
 				]
 			},
 			"SignerSet": {
@@ -1224,7 +1225,7 @@
 		"/v1/proposals/{digest}/verify": {
 			"post": {
 				"summary": "Record the on-chain outcome of a proposal",
-				"description": "Open to anyone: it only reads the chain. A proposal that is no longer pending is returned as is, except a cancelled one that calls `0x2::address_alias`, which takes its on-chain outcome when the chain has it.",
+				"description": "Open to anyone: it only reads the chain. A pending proposal whose transaction expired becomes `EXPIRED` once the node shows it never ran. A proposal that is no longer pending is returned as is, except a cancelled one that calls `0x2::address_alias`, which takes its on-chain outcome when the chain has it.",
 				"parameters": [
 					{
 						"schema": {

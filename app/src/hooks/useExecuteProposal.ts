@@ -64,7 +64,10 @@ export function useExecuteProposal() {
 				proposal.digest,
 			);
 			// An executed one resends to its existing effects, and verify records them.
-			if (current.status === 'CANCELLED')
+			if (
+				current.status === 'CANCELLED' ||
+				current.status === 'EXPIRED'
+			)
 				throw new Error(
 					content.proposal.execute.notPending,
 				);

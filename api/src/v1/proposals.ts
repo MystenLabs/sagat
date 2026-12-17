@@ -179,7 +179,7 @@ const verifyRoute = createRoute({
 	summary: 'Record the on-chain outcome of a proposal',
 	...sessionIfAny,
 	description:
-		'Open to anyone: it only reads the chain. A proposal that is no longer pending is returned as is, except a cancelled one that calls `0x2::address_alias`, which takes its on-chain outcome when the chain has it.',
+		'Open to anyone: it only reads the chain. A pending proposal whose transaction expired becomes `EXPIRED` once the node shows it never ran. A proposal that is no longer pending is returned as is, except a cancelled one that calls `0x2::address_alias`, which takes its on-chain outcome when the chain has it.',
 	request: { params: digestParams },
 	responses: {
 		200: proposalResponse(

@@ -15,15 +15,16 @@ import {
 	type PublicProposal,
 } from '@mysten/sagat';
 
-import type {
-	AccountProposer,
-	Proposal,
-	ProposalSignature,
-	ProposalWithSignatures,
-	SignerSet,
-	SignerSetMember,
-	SignerSetOrigin,
-	SignerSetWithMembers,
+import {
+	ProposalStatus,
+	type AccountProposer,
+	type Proposal,
+	type ProposalSignature,
+	type ProposalWithSignatures,
+	type SignerSet,
+	type SignerSetMember,
+	type SignerSetOrigin,
+	type SignerSetWithMembers,
 } from '../db/schema';
 import type {
 	AccountEventRecord,
@@ -204,7 +205,11 @@ export const toLegacyProposal = (
 	id: proposal.id,
 	multisigAddress: proposal.accountAddress,
 	digest: proposal.digest,
-	status: proposal.status,
+	// Legacy knows an expired proposal only as cancelled.
+	status:
+		proposal.status === ProposalStatus.EXPIRED
+			? ProposalStatus.CANCELLED
+			: proposal.status,
 	transactionBytes: proposal.transactionBytes,
 	proposerAddress: proposal.proposerAddress,
 	description: proposal.description,

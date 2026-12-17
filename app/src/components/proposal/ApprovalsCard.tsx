@@ -588,7 +588,10 @@ export function ApprovalsCard({
 					</Button>
 				</ButtonRow>
 			);
-		} else if (status === 'expired') {
+		} else if (
+			status === 'expired' &&
+			proposal.status === 'PENDING'
+		) {
 			actions = (
 				<ButtonRow>{cancelButton('outline')}</ButtonRow>
 			);

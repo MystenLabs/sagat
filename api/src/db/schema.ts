@@ -28,6 +28,8 @@ export enum ProposalStatus {
 	CANCELLED = 1,
 	SUCCESS = 2,
 	FAILURE = 3,
+	// Its transaction expired, and the chain shows it never ran.
+	EXPIRED = 4,
 }
 
 export const proposalStatusFromString = (
@@ -42,6 +44,8 @@ export const proposalStatusFromString = (
 			return ProposalStatus.FAILURE;
 		case 'CANCELLED':
 			return ProposalStatus.CANCELLED;
+		case 'EXPIRED':
+			return ProposalStatus.EXPIRED;
 	}
 	throw new ValidationError('Invalid status');
 };

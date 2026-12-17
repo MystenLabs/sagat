@@ -6,6 +6,7 @@ import {
 	TransactionError,
 	type SuiClientTypes,
 } from '@mysten/sui/client';
+import { RpcError } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -61,21 +62,81 @@ const onChainOutcomeOf = (
 	};
 };
 
+// Sent with a node's answer after it handled the request, so at or ahead of what it saw.
+export type NodeWatermarks = {
+	epoch: bigint;
+	lowestCheckpoint: bigint;
+};
+
+export const watermarksOf = (
+	meta: Record<string, string | string[]> | undefined,
+): NodeWatermarks | null => {
+	const epoch = meta?.['x-sui-epoch'];
+	const lowest =
+		meta?.['x-sui-lowest-available-checkpoint'];
+	if (
+		typeof epoch !== 'string' ||
+		typeof lowest !== 'string' ||
+		!/^\d+$/.test(epoch) ||
+		!/^\d+$/.test(lowest)
+	)
+		return null;
+	return {
+		epoch: BigInt(epoch),
+		lowestCheckpoint: BigInt(lowest),
+	};
+};
+
+// A node without the transaction proves it never ran once it is a whole epoch past the last one it could run in, and still holds every checkpoint since the proposal was created.
+export const provesNeverExecuted = ({
+	nodeEpoch,
+	lastEpoch,
+	lowestCheckpointAt,
+	createdAt,
+}: {
+	nodeEpoch: bigint;
+	lastEpoch: bigint;
+	lowestCheckpointAt: number;
+	createdAt: Date;
+}) =>
+	nodeEpoch >= lastEpoch + 2n &&
+	lowestCheckpointAt <= createdAt.getTime();
+
+// The outcome, or for a transaction the node does not have, the watermarks of that answer.
+export const lookUpOnChain = async (
+	network: SuiNetwork,
+	digest: string,
+): Promise<
+	OnChainOutcome | { notFound: NodeWatermarks | null }
+> => {
+	try {
+		return onChainOutcomeOf(
+			await getSuiClient(network).getTransaction({
+				digest,
+			}),
+		);
+	} catch (error) {
+		if (
+			error instanceof TransactionError &&
+			error.reason === 'notFound'
+		)
+			return {
+				notFound: watermarksOf(
+					error.cause instanceof RpcError
+						? error.cause.meta
+						: undefined,
+				),
+			};
+		throw error;
+	}
+};
+
 export const lookUpOnChainOutcome = async (
 	network: SuiNetwork,
 	digest: string,
 ): Promise<OnChainOutcome | null> => {
-	const tx = await getSuiClient(network)
-		.getTransaction({ digest })
-		.catch((error) => {
-			if (
-				error instanceof TransactionError &&
-				error.reason === 'notFound'
-			)
-				return null;
-			throw error;
-		});
-	return tx && onChainOutcomeOf(tx);
+	const result = await lookUpOnChain(network, digest);
+	return 'notFound' in result ? null : result;
 };
 
 // False when the proposal already had an outcome.
@@ -108,6 +169,30 @@ export const recordOnChainOutcome = async (
 			outcome.status === ProposalStatus.SUCCESS
 				? MultisigEventType.PROPOSAL_SUCCESS
 				: MultisigEventType.PROPOSAL_FAILURE,
+	});
+	return true;
+};
+
+// False when the proposal was no longer pending.
+export const recordExpired = async (
+	executor: Pick<DatabaseTransaction, 'update'>,
+	proposal: Pick<Proposal, 'id' | 'network'>,
+) => {
+	const recorded = await executor
+		.update(SchemaProposals)
+		.set({ status: ProposalStatus.EXPIRED })
+		.where(
+			and(
+				eq(SchemaProposals.id, proposal.id),
+				eq(SchemaProposals.status, ProposalStatus.PENDING),
+			),
+		)
+		.returning({ id: SchemaProposals.id });
+	if (recorded.length === 0) return false;
+
+	multisigProposalEvents.inc({
+		network: proposal.network,
+		event_type: MultisigEventType.PROPOSAL_EXPIRED,
 	});
 	return true;
 };

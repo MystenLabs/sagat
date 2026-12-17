@@ -169,7 +169,13 @@ export const ProposalSignerChangeSchema = z
 	});
 
 export const ProposalStatusNameSchema = z
-	.enum(['PENDING', 'CANCELLED', 'SUCCESS', 'FAILURE'])
+	.enum([
+		'PENDING',
+		'CANCELLED',
+		'SUCCESS',
+		'FAILURE',
+		'EXPIRED',
+	])
 	.meta({ id: 'ProposalStatusName' });
 export type ProposalStatusName = z.infer<
 	typeof ProposalStatusNameSchema

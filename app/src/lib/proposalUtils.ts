@@ -230,10 +230,10 @@ export function toProposalCardInput<
 }
 
 /**
- * Where a proposal stands. `expired` is a pending proposal whose
- * transaction can no longer execute; that takes the chain's current epoch,
- * so `proposalStatusKey` never returns it and callers that know the epoch
- * use `isProposalExpired` on top.
+ * Where a proposal stands. `expired` is one the API closed as expired, or
+ * a pending proposal whose transaction can no longer execute; the latter
+ * takes the chain's current epoch, so callers that know it use
+ * `isProposalExpired` on top of `proposalStatusKey`.
  */
 export type ProposalStatusKey =
 	| 'executed'
@@ -257,6 +257,7 @@ export function proposalStatusKey(proposal: {
 	if (proposal.status === 'SUCCESS') return 'executed';
 	if (proposal.status === 'CANCELLED') return 'cancelled';
 	if (proposal.status === 'FAILURE') return 'failed';
+	if (proposal.status === 'EXPIRED') return 'expired';
 	if (proposal.checkedSignerSets.some(reachesThreshold))
 		return 'ready';
 	return 'pending';

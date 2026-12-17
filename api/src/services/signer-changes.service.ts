@@ -154,11 +154,58 @@ export const assertNamesChain = (
 		);
 };
 
+// The chain's current epoch, and when it started.
+export type ChainTime = {
+	epoch: bigint;
+	epochStartMs: bigint;
+};
+
+// Kept per network until the epoch is due to end, and at least this long once it is overdue.
+const CHAIN_TIME_MIN_TTL_MS = 10_000;
+
+type KeptChainTime = {
+	time: Promise<ChainTime>;
+	until: number;
+};
+// Epochs only move forward, so a kept one can only notice an expiry late; a failed read is tried again.
+const chainTimes = new Map<SuiNetwork, KeptChainTime>();
+
+export const chainTimeOf = (
+	network: SuiNetwork,
+): Promise<ChainTime> => {
+	const kept = chainTimes.get(network);
+	if (kept && Date.now() < kept.until) return kept.time;
+	const entry: KeptChainTime = {
+		until: Infinity,
+		time: getSuiClient(network)
+			.getCurrentSystemState()
+			.then(({ systemState }) => {
+				const epochStartMs = BigInt(
+					systemState.epochStartTimestampMs,
+				);
+				const dueMs =
+					Number(epochStartMs) +
+					Number(systemState.parameters.epochDurationMs);
+				entry.until = Math.max(
+					dueMs || 0,
+					Date.now() + CHAIN_TIME_MIN_TTL_MS,
+				);
+				return {
+					epoch: BigInt(systemState.epoch),
+					epochStartMs,
+				};
+			}),
+	};
+	entry.time.catch(() => {
+		if (chainTimes.get(network) === entry)
+			chainTimes.delete(network);
+	});
+	chainTimes.set(network, entry);
+	return entry.time;
+};
+
 export const currentEpochOf = async (network: SuiNetwork) =>
-	BigInt(
-		(await getSuiClient(network).getCurrentSystemState())
-			.systemState.epoch,
-	);
+	(await chainTimeOf(network)).epoch;
 
 const lastEpochOf = ({
 	expiration,
@@ -187,6 +234,29 @@ export const assertExpiresSoon = (
 // The last epoch a transaction can execute in, or null when it never expires.
 export const lastEpochIn = (transactionBytes: string) =>
 	lastEpochOf(Transaction.from(transactionBytes).getData());
+
+export const canExpire = ({
+	expiration,
+}: Pick<TransactionData, 'expiration'>) =>
+	!!expiration && expiration.$kind !== 'None';
+
+// Its last epoch is over, or its latest time came before the current epoch started.
+export const hasExpired = (
+	data: Pick<TransactionData, 'expiration'>,
+	now: ChainTime,
+) => {
+	const last = lastEpochOf(data);
+	const maxTimestamp = (
+		data.expiration?.ValidDuring ??
+		data.expiration?.Validity
+	)?.maxTimestamp;
+	return (
+		(last !== null && now.epoch > last) ||
+		(maxTimestamp !== undefined &&
+			maxTimestamp !== null &&
+			now.epochStartMs > BigInt(maxTimestamp))
+	);
+};
 
 // Whether a pending proposal can still execute at `epoch`.
 export const unexpiredAt =
