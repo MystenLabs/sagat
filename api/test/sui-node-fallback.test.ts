@@ -9,17 +9,14 @@ import {
 	test,
 } from 'bun:test';
 
-import {
-	rpcRequestDuration,
-	rpcRequestErrors,
-} from '../src/metrics';
+import { rpcRequestErrors } from '../src/metrics';
 import {
 	ApiTestFramework,
 	buildTransfer,
 	signedBy,
 } from './framework/api-test-framework';
 import { loadWithEnv } from './setup/load-with-env';
-import { metricValue } from './setup/rpc-calls';
+import { metricValue, rpcCalls } from './setup/rpc-calls';
 import {
 	getLocalClient,
 	LOCALNET_RPC_URL,
@@ -68,13 +65,6 @@ const {
 
 setupSharedTestEnvironment();
 
-const calls = async (method: string, endpoint: string) =>
-	(await metricValue(
-		rpcRequestDuration,
-		{ network: 'localnet', method, endpoint },
-		'rpc_request_duration_seconds_count',
-	)) ?? 0;
-
 const timeouts = async (method: string) =>
 	(await metricValue(rpcRequestErrors, {
 		network: 'localnet',
@@ -96,7 +86,7 @@ test('a request whose primary node cannot be reached is served by the fallback',
 	const transactionBytes = await buildTransfer(
 		multisig.address,
 	);
-	const before = await calls('getObjects', 'fallback');
+	const before = await rpcCalls('getObjects', 'fallback');
 
 	const response = await session.post('/proposals', {
 		multisigAddress: multisig.address,
@@ -106,7 +96,7 @@ test('a request whose primary node cannot be reached is served by the fallback',
 	});
 
 	expect(response.status).toBe(201);
-	expect(await calls('getObjects', 'fallback')).toBe(
+	expect(await rpcCalls('getObjects', 'fallback')).toBe(
 		before + 1,
 	);
 });
