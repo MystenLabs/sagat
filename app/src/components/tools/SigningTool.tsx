@@ -86,9 +86,9 @@ function senderOf(transactionData: string): string | null {
 
 /**
  * The input as base64 transaction bytes for the preview, which are also
- * the bytes signed: bytes as pasted, JSON that may take the node's gas
- * payment as the dry run built it (see `simulatedBytes`) once it
- * settled, and other JSON built offline. Null until then, or when none
+ * the bytes signed: input that may take the node's gas payment as the
+ * dry run built it (see `simulatedBytes`) once it settled, other bytes
+ * as pasted, and other JSON built offline. Null until then, or when none
  * of these work.
  */
 function previewBytes(
@@ -97,13 +97,10 @@ function previewBytes(
 ): string | null {
 	const trimmed = input.trim();
 	try {
-		if (!trimmed.startsWith('{')) {
-			Transaction.from(trimmed);
-			return trimmed;
-		}
 		if (mayTakeNodeGasPayment(trimmed)) {
 			return simulated ? toBase64(simulated) : null;
 		}
+		if (!trimmed.startsWith('{')) return trimmed;
 		return toBase64(
 			TransactionDataBuilder.restore(
 				Transaction.from(trimmed).getData(),
@@ -289,7 +286,7 @@ export default function SigningTool() {
 		analysis,
 		preview,
 		reset: resetPreview,
-	} = useTransactionPreview();
+	} = useTransactionPreview({ nodeGasPayment: true });
 
 	// A dry run of an earlier input counts as pending, so its result never
 	// stands in for this input's.

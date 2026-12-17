@@ -50,13 +50,13 @@ export class SimulationNeedsGasError extends Error {
 }
 
 /**
- * Whether the input may take the node's gas payment: JSON whose payment
- * is unset or empty, or that isn't fully resolved. Bytes never may.
+ * Whether the input, bytes or JSON, may take the node's gas payment when
+ * the dry run allows it: its payment is unset or empty, or it isn't fully
+ * resolved.
  */
 export function mayTakeNodeGasPayment(
 	transactionData: string,
 ): boolean {
-	if (!transactionData.startsWith('{')) return false;
 	const tx = Transaction.from(transactionData);
 	return (
 		!tx.isFullyResolved() ||
@@ -157,7 +157,13 @@ export function expectedDryRunError(
 	);
 }
 
-export function useDryRun() {
+/**
+ * `nodeGasPayment`: the bytes built may take the gas payment the node
+ * chose for an empty one; otherwise they must stay byte for byte.
+ */
+export function useDryRun({
+	nodeGasPayment = false,
+}: { nodeGasPayment?: boolean } = {}) {
 	const client = useDAppKit().getClient();
 
 	return useMutation({
@@ -165,8 +171,6 @@ export function useDryRun() {
 		meta: { expected: expectedDryRunError },
 		mutationFn: async (transactionData: string) => {
 			const tx = Transaction.from(transactionData);
-			const nodeGasPayment =
-				mayTakeNodeGasPayment(transactionData);
 
 			const bytes = await tx.build({
 				client,

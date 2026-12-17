@@ -43,7 +43,7 @@ function transfer(
 	return transferTransaction(payment, budget).build();
 }
 
-test('only JSON with no gas payment, or not fully resolved, may take the node’s', async () => {
+test('only input with no gas payment, or not fully resolved, may take the node’s', async () => {
 	const unresolved = new Transaction();
 	unresolved.transferObjects(
 		[unresolved.gas],
@@ -65,6 +65,11 @@ test('only JSON with no gas payment, or not fully resolved, may take the node’
 	).toBe(false);
 	expect(
 		mayTakeNodeGasPayment(toBase64(await transfer([]))),
+	).toBe(true);
+	expect(
+		mayTakeNodeGasPayment(
+			toBase64(await transfer([coin('0x5')])),
+		),
 	).toBe(false);
 });
 
